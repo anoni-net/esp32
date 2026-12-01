@@ -3,10 +3,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["jinja2>=3.1", "markdown>=3.5"]
 # ///
-"""用無頭瀏覽器拍下模擬面板各個情境的截圖，存在 <工具>/site/shots/<情境>.png，
-再用第一個工具的警示畫面做網站的分享卡 site/static/og.png（1200x630，同 anoni-net/www 的 og.png）。
+"""用無頭瀏覽器拍下模擬面板各個情境的截圖，存在 <工具>/site/shots/<情境>.png（簡體中文與英文在
+shots/zh-CN/、shots/en/，用那個語系的面板與假資料），再用第一個工具的警示畫面做網站的分享卡
+site/static/og.png（1200x630，同 anoni-net/www 的 og.png；其他語系是 og-zh-cn.png、og-en.png）。
 
-    uv run site/shots.py                    # 全部的工具與情境
+    uv run site/shots.py                    # 全部的工具、語系與情境
     uv run site/shots.py pocket-detector    # 只拍指定的工具
     CHROME=/path/to/chrome uv run site/shots.py
 
@@ -21,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import load_tools  # noqa: E402
+from build import LANGS, SITE, Site, load_strings  # noqa: E402
 
 W, H = 390, 844
 
@@ -52,7 +53,7 @@ def shoot(browser, page, dest, tmp):
                 raise
 
 
-OG = """<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><style>
+OG = """<!doctype html><html lang="HTMLLANG"><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#00202d;color:#fff;
   font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
 .wrap{display:flex;height:630px;padding:0 72px;gap:56px;align-items:center}
@@ -66,17 +67,27 @@ p{font-size:34px;line-height:1.5;margin:0;color:#d8eef7}
 .phone img{width:100%;display:block}
 </style></head><body><div class="wrap"><div class="text">
 <div class="brand"><img src="LOGO" alt="">anoni.net</div>
-<h1>ESP32 工坊</h1>
-<p>隨身偵測器：找出一直跟著你的藍牙追蹤器，也能檢查旅館房間與會議室</p>
-<div class="url">anoni.net/esp32</div>
+<h1>TITLE</h1>
+<p>TAGLINE</p>
+<div class="url">URL</div>
 </div><div class="phone"><img src="SHOT" alt=""></div></div></body></html>"""
 
 
-def og(browser, tool, tmp):
+def og_name(lang):
+    return "og.png" if lang["code"] == "zh-TW" else f"og-{lang['code'].lower()}.png"
+
+
+def og(browser, tool, lang, tmp):
+    import html
+    s = load_strings()[lang["code"]]
+    sub = "" if lang["code"] == "zh-TW" else lang["code"] + "/"
     page = tmp / "og.html"
-    page.write_text(OG.replace("LOGO", (Path(__file__).resolve().parent / "static" / "logo.svg").as_uri())
-                    .replace("SHOT", (tool["dir"] / "site" / "shots" / "alert.png").as_uri()), encoding="utf-8")
-    dest = Path(__file__).resolve().parent / "static" / "og.png"
+    page.write_text(OG.replace("LOGO", (SITE / "static" / "logo.svg").as_uri())
+                    .replace("SHOT", (tool["dir"] / "site" / "shots" / f"{sub}alert.png").as_uri())
+                    .replace("HTMLLANG", lang["html"]).replace("TITLE", html.escape(s["site_name"]))
+                    .replace("TAGLINE", html.escape(s["og_tagline"])).replace("URL", "anoni.net/esp32/" + lang["prefix"].rstrip("/")),
+                    encoding="utf-8")
+    dest = SITE / "static" / og_name(lang)
     cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--window-size=1200,630",
            f"--user-data-dir={tmp / 'profile'}", "--virtual-time-budget=2000", f"--screenshot={dest}", page.as_uri()]
     for attempt in range(3):
@@ -86,22 +97,26 @@ def og(browser, tool, tmp):
         except subprocess.TimeoutExpired:
             if attempt == 2:
                 raise
-    print(f"site/static/og.png（{dest.stat().st_size // 1024} KB）")
+    print(f"site/static/{dest.name}（{dest.stat().st_size // 1024} KB）")
 
 
 def main(only):
     browser = find_browser()
-    tools = [t for t in load_tools() if t["scenarios"] and (not only or t["slug"] in only)]
+    # 面板的翻譯與各語系的情境照網站的做法（build.py 的 Site），還沒有網站翻譯的語系也拍
+    site = Site(offline=True, pseudo=True)
+    tools = [t for t in site.tools if t["scenarios"] and (not only or t["slug"] in only)]
+    strings = load_strings()
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        for t in tools:
-            panel = (t["dir"] / t["demo"]["page"]).read_text(encoding="utf-8")
+        for t, lang in [(t, L) for t in tools for L in LANGS]:
+            panel = site.panel_page(t, lang)
             marker = "<script>\nconst $"
-            out = t["dir"] / "site" / "shots"
+            out = t["dir"] / "site" / "shots" / ("" if lang["code"] == "zh-TW" else lang["code"])
             out.mkdir(parents=True, exist_ok=True)
-            for s in t["scenarios"].DEMO:
+            for s in site.demo_scenarios(t, lang):
+                script = t["scenarios"].demo_script(s, shot=True, lang=lang["code"])
                 page = tmp / f"{t['slug']}-{s['key']}.html"
-                page.write_text(panel.replace(marker, t["scenarios"].demo_script(s, shot=True) + marker, 1), encoding="utf-8")
+                page.write_text(panel.replace(marker, script + marker, 1), encoding="utf-8")
                 # 無頭瀏覽器的視窗最窄 500px，面板放進置中、手機寬度的 iframe，截圖後裁掉兩側
                 # （sips 的裁切固定從中間取，--cropOffset 沒有作用）
                 frame = tmp / f"{t['slug']}-{s['key']}-frame.html"
@@ -114,7 +129,9 @@ def main(only):
                                capture_output=True, check=True)
                 print(f"{dest.relative_to(t['dir'].parent)}（{dest.stat().st_size // 1024} KB）")
         if tools and not only:
-            og(browser, tools[0], tmp)
+            for lang in LANGS:
+                if lang["code"] in strings:
+                    og(browser, tools[0], lang, tmp)
 
 
 if __name__ == "__main__":

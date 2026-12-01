@@ -12,6 +12,8 @@ site_name = "ESP32 工坊"
 site_desc = "匿名網路社群 anoni.net 用 ESP32-S3 開發板做的隱私工具：隨身偵測器找出跟著你的藍牙追蹤器，也能檢查旅館房間與會議室。原始碼公開。"
 title_suffix = "anoni.net ESP32 工坊"
 og_image_alt = "ESP32 工坊：用 ESP32-S3 開發板做的隱私工具"
+# 分享卡（site/shots.py 產生 og.png）上的一句話
+og_tagline = "隨身偵測器：找出一直跟著你的藍牙追蹤器，也能檢查旅館房間與會議室"
 skip = "跳到主要內容"
 nav_label = "主要"
 lang_label = "語言"
@@ -26,6 +28,7 @@ anoni_url = "https://anoni.net/"
 footer_pgp = "PGP 公鑰"
 footer_pgp_url = "https://anoni.net/contact/#pgp"
 footer_newsletter = "訂閱電子報"
+footer_newsletter_url = "https://form.anoni.net/s/cmc9ceju1000dlj017fiathzq"
 footer_contact = "聯絡方式"
 footer_contact_url = "https://anoni.net/contact/"
 footer_docs = "文件 anoni.net/docs"
@@ -137,3 +140,273 @@ nf_title = "找不到這一頁"
 nf_body = "這個網址沒有對應的頁面，可能是打錯了，或頁面已經搬走。"
 nf_home = "回到 ESP32 工坊"
 colon = "："
+
+[zh-CN]
+_source = "b95f3f9823"
+site_name = "ESP32 工坊"
+site_desc = "匿名网络社区 anoni.net 用 ESP32-S3 开发板做的隐私工具：随身探测器找出跟着你的蓝牙追踪器，也能检查酒店房间与会议室。源代码公开。"
+title_suffix = "anoni.net ESP32 工坊"
+og_image_alt = "ESP32 工坊：用 ESP32-S3 开发板做的隐私工具"
+# 分享卡（site/shots.py 生成 og.png）上的一句话
+og_tagline = "随身探测器：找出一直跟着你的蓝牙追踪器，也能检查酒店房间与会议室"
+skip = "跳到主要内容"
+nav_label = "主要"
+lang_label = "语言"
+nav_install = "安装固件"
+nav_connect = "连接设备"
+nav_about = "ESP32 是什么"
+nav_dev = "给开发者"
+list_sep = "、"
+
+# 页尾，连到社区其他网站时用这个语言的版本
+anoni_url = "https://anoni.net/zh-cn/"
+footer_pgp = "PGP 公钥"
+footer_pgp_url = "https://anoni.net/zh-cn/contact/#pgp"
+footer_newsletter = "订阅电子报"
+footer_newsletter_url = "https://form.anoni.net/s/cmc9ceju1000dlj017fiathzq"
+footer_contact = "联系方式"
+footer_contact_url = "https://anoni.net/zh-cn/contact/"
+footer_docs = "文档 anoni.net/docs"
+footer_docs_url = "https://anoni.net/docs/zh-cn/"
+footer_news = "新闻导读 anoni.net/news"
+footer_news_url = "https://anoni.net/news/zh-cn/"
+footer_onion = "Onion 地址："
+footer_onion_note = "。网页安装需要 Chrome 或 Edge 的 Web Serial，Tor Browser 没有这个功能"
+footer_license = '由<a href="{anoni}">匿名网络社区 anoni.net</a> 开发，<a href="{repo}">源代码</a>以 MIT 许可证发布'
+
+# 工具卡片与共用的段落
+tag_privacy = "隐私工具"
+tag_dev = "开发用"
+needs = "需要：{hardware}"
+needs_pio = "需要：{hardware}，从源代码构建安装"
+needs_no_web = "需要：{hardware}，不提供网页安装"
+link_build = "从源代码构建的步骤"
+link_demo = "在网页上试试操作页面"
+need_title = "你需要"
+need_board = '<strong>1 块开发板</strong>ESP32-S3 N16R8<a class="more" href="{home}about-esp32/#choose">挑选开发板的方法</a>'
+need_cable = "<strong>1 根 USB-C 线</strong>要能传输数据，只能充电的不行"
+need_computer = "<strong>1 台电脑</strong>用 Chrome 或 Edge，手机不行"
+need_time = "<strong>约 10 分钟</strong>安装本身约 2 分钟"
+board_alt_small = "Espressif 的 ESP32-S3-DevKitC-1 开发板照片：左边是印着 ESPRESSIF 的金属壳模组，右侧有两个 USB 口与 Reset、Boot 两个按钮，上下两排排针"
+board_caption_small = '要买的就是这样的开发板。照片是 Espressif 原厂的 <span class="nw">ESP32-S3-DevKitC-1</span>，社区常用的兼容板外形相同，接口换成 <span class="nw">USB-C</span>。'
+board_alt = "Espressif 的 ESP32-S3-DevKitC-1 开发板照片，右侧有两个 USB 口：上面是 USB Port，下面是 USB-to-UART Port。两个口左边各有一个按钮，上面是 Reset，下面是 Boot。"
+board_caption = 'Espressif 原厂的 ESP32-S3-DevKitC-1（照片取自 <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html">Espressif 的说明文档</a>）。安装时接右下角的 <strong>USB-to-UART Port</strong>，原厂板的丝印是 <code>UART</code>，社区常用的兼容板是 USB-C 接口、丝印 <code>COM</code>。旁边的 <strong>Boot Button</strong> 就是 BOOT 键。'
+
+# 首页
+home_lead = "用一块几十元的 ESP32-S3 开发板，做出可以带在身上的隐私工具。不需要会写代码：用电脑接上 USB 线，在网页上点一下就能安装，之后用手机连上开发板就能操作。"
+home_hero_alt = "{name}的操作页面，显示一个跟着你的 Find My 配件触发了警报（演示数据）"
+home_hero_caption = "{name}的操作页面（演示数据）"
+home_tools = "工具"
+home_steps = "三个步骤开始使用"
+home_step1 = '<strong>准备开发板</strong>：买一块 ESP32-S3 N16R8 开发板与一根能传输数据的 USB-C 线（<a href="{home}about-esp32/#choose">挑选的方法</a>）。'
+home_step2 = '<strong>安装固件</strong>：用电脑的 Chrome 或 Edge 打开<a href="{home}install/">安装页</a>，接上开发板点一下，约两分钟装好。'
+home_step3 = '<strong>连接设备</strong>：长按开发板上的 BOOT 键，开发板会开启一个 Wi-Fi，用手机或电脑连上就能操作，<a href="{home}connect/">连接的步骤</a>。'
+home_update = '之后要更新，在操作页面设置家里的 Wi-Fi、按一下开发板上的 BOOT 键确认，开发板就会从网络下载社区发布的版本，不必再接电脑（<a href="{home}connect/#update">更新的步骤</a>）。'
+home_devs_title = "给会写代码的人"
+home_devs = '所有工具的源代码放在 <a href="{repo}">anoni-net/esp32</a>，以 MIT 许可证发布。从源代码构建、开发板的引脚、固件的发布与验证方法，写在<a href="{home}developers/">给开发者</a>。'
+
+# 安装页（install/）
+install_desc = "用电脑的 Chrome 或 Edge，接上 ESP32-S3 开发板，点一下就能安装社区的固件，不需要写代码。"
+install_lead = "选一个工具，用电脑的 Chrome 或 Edge 接上开发板，点一下就能安装，不需要写代码。"
+install_choose = "选择要安装的工具"
+install_tool_title = "安装{name}"
+install_card_langs = "操作页面的语言：{langs}"
+install_go = "前往安装"
+install_after = '装好之后，按照<a href="{home}connect/">连接设备</a>的步骤用手机或电脑打开操作页面。'
+install_devs = '每个工具的安装页用 ESP Web Tools 写入正式通道的固件，版本与 SHA-256 写在各安装页的最后。从源代码构建与烧录的方法见<a href="{home}developers/#build">给开发者</a>。'
+
+# 各工具的安装页（install/<工具>/）
+it_desc = "用电脑的 Chrome 或 Edge，接上 ESP32-S3 开发板，点一下就能安装{name}，不需要写代码。"
+it_lead = "不需要写代码，按照四个步骤操作，装好之后用手机就能操作。"
+it_steps = "你的步骤"
+it_s1 = "接上开发板"
+it_s3 = "打开开发板的 Wi-Fi"
+it_s4 = "用手机连上"
+it_plug_1 = "找到开发板右侧、靠近 BOOT 键的那个 USB 口，丝印是 <code>COM</code> 或 <code>UART</code>，把线插进去"
+it_plug_2 = "线的另一端接电脑"
+it_plug_3 = "开发板上的灯亮起来，就是通电了"
+it_plug_if = "如果灯没有亮，换一根线或换电脑上的另一个 USB 口再试。"
+it_choose_lang = "选择操作页面的语言："
+it_button = "接上开发板并安装{name}"
+it_button_lang = "接上开发板并安装（{label}）"
+it_unsupported = "这个浏览器不能直接安装，手机、Safari、Firefox 与 Tor Browser 都没有网页烧录的功能。请在电脑上用 Chrome 或 Edge 打开 <strong>anoni.net/esp32/zh-cn/install/</strong>。"
+it_not_allowed = "网页安装要在 https 的网址下才能使用，请从 https://anoni.net/esp32/zh-cn/install/ 打开。"
+it_lang_note = "语言由装进开发板的固件决定，之后想换，回到这里安装另一个语言即可，设置与记录都会保留。"
+it_i1 = "点击上面的按钮，浏览器弹出一个窗口，选 <code>USB Single Serial</code>（或名称带有 usbmodem、usbserial 的那一个），点击“连接”"
+it_i2 = "点击“安装{name}”"
+it_i2_multi = "（其他语言的名称不同，点击“安装”开头的那一个）"
+it_i3 = "在确认画面再点击一次“安装”"
+it_i4 = "等进度条走完，大约两分钟。这段时间不要拔线，也让这个标签页留在屏幕上"
+it_if1 = "如果窗口里没有任何设备，换一根能传输数据的线，或确认接的是 <code>COM</code>（<code>UART</code>）那个口。有些开发板在 Mac 上要先装驱动程序，窗口里有下载链接。"
+it_if2 = "如果连接失败或停在一半，拔掉线，按住开发板上的 <code>BOOT</code> 键再接上线，松开之后重新点击安装。关掉 Arduino IDE 这类也在使用开发板的程序。"
+it_done = "看到“安装完成！”就装好了，点击“下一步”再关掉窗口。开发板上原本的设置与记录都会保留。下一步要打开开发板的 Wi-Fi。"
+it_wifi_1 = "拔掉 USB 线，改接充电宝或手机充电器。想继续接着电脑也可以"
+it_wifi_2 = "长按开发板上的 <code>BOOT</code> 键 2 秒，灯的颜色改变时松开"
+it_wifi_done = "灯每 3 秒亮一下青色，开发板的 Wi-Fi 就开好了。下一步改用手机。"
+# 手机扫描二维码之后打开的页面，这个语言的“连接设备”
+it_connect_url = "anoni.net/esp32/zh-cn/connect/"
+it_phone_qr = "接下来要用手机操作。用手机的相机扫描这个二维码，在手机上打开连接的步骤，或在手机的浏览器输入 <code>{url}</code>。"
+it_phone_1 = "在手机的 Wi-Fi 设置里找到 <code>BLE-Tracker-</code> 开头的名称，输入密码 <code>anoni-tracker</code>"
+it_phone_2 = "操作页面会自动弹出来。没有的话，用浏览器打开 <code>http://192.168.4.1</code>"
+it_phone_done = '看到操作页面就完成了！第一件事是到“设置 → 名称与密码”改掉默认的密码。iPhone、Android 的注意事项与连不上时的处理，见<a href="{home}connect/">连接设备</a>。'
+it_devs = '网页安装用 <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>，写入引导程序、分区表、otadata 与程序槽四段，不碰 NVS 与 flash 记录。安装的文件与正式通道相同：'
+fw_heading = "{label}（{lang}）"
+it_devs_build = '要从源代码构建，在 <a href="{repo}">anoni-net/esp32</a> 的 <code>{slug}</code> 文件夹执行 <code>pio run -t upload</code>，<a href="{home}developers/#build">构建与烧录的细节</a>。'
+
+# 模拟面板（demo/<工具>/）
+demo_title = "{name}的操作页面（演示）"
+demo_desc = "在网页上试试{name}的操作页面，用的是虚构的演示数据。"
+demo_lead = "这是{name}的操作页面，和固件里的是同一份网页。数据是虚构的演示，按钮不会连到任何设备。选一个情境，看看各种状况下的画面。"
+demo_scenarios = "情境"
+demo_after = '实际使用时，手机或电脑连上开发板的 Wi-Fi 后会自动打开这个页面（<a href="{home}connect/">连接的步骤</a>）。准备好开发板之后，<a href="{home}install/{slug}/">前往安装</a>。'
+demo_button = "在网页上试试操作页面"
+shot_alt = "模拟面板的“{title}”画面：{desc}"
+shot_caption = "{title}（演示数据）"
+oled_alt = "OLED 画面：{caption}"
+
+# 版本信息
+ver_unavailable = "当前的版本信息暂时读取不到，请到源代码的页面查看。"
+ver_build = "构建时间"
+ver_file = "文件"
+ver_old_commit = "{commit}（搬到这个 repo 之前构建的版本，源代码里查不到这个 commit）"
+
+# 404，三个语言写在同一页
+nf_title = "找不到这一页"
+nf_body = "这个网址没有对应的页面，可能是输入错误，或页面已经搬走。"
+nf_home = "回到 ESP32 工坊"
+colon = "："
+
+[en]
+_source = "b95f3f9823"
+site_name = "ESP32 Workshop"
+site_desc = "Privacy tools the anoni.net community builds on ESP32-S3 boards. Pocket Detector finds Bluetooth trackers that follow you, and can also check hotel rooms and meeting rooms. The source code is open."
+title_suffix = "anoni.net ESP32 Workshop"
+og_image_alt = "ESP32 Workshop: privacy tools built on ESP32-S3 boards"
+# The one-line tagline on the share card (og.png, generated by site/shots.py)
+og_tagline = "Pocket Detector: finds Bluetooth trackers that keep following you, and checks hotel rooms and meeting rooms"
+skip = "Skip to main content"
+nav_label = "Main"
+lang_label = "Language"
+nav_install = "Install firmware"
+nav_connect = "Connect to the device"
+nav_about = "What is ESP32"
+nav_dev = "For developers"
+list_sep = ", "
+
+# Footer: links to the community's other sites use this language's version
+anoni_url = "https://anoni.net/en/"
+footer_pgp = "PGP key"
+footer_pgp_url = "https://anoni.net/en/contact/#pgp"
+footer_newsletter = "Newsletter"
+footer_newsletter_url = "https://form.anoni.net/s/w21855zpca072rvgp0s2govj"
+footer_contact = "Contact"
+footer_contact_url = "https://anoni.net/en/contact/"
+footer_docs = "Docs anoni.net/docs"
+footer_docs_url = "https://anoni.net/docs/en/"
+footer_news = "News anoni.net/news"
+footer_news_url = "https://anoni.net/news/en/"
+footer_onion = "Onion address: "
+footer_onion_note = ". Installing from the web needs Web Serial in Chrome or Edge, which Tor Browser does not have"
+footer_license = 'Developed by <a href="{anoni}">anoni.net</a>. The <a href="{repo}">source code</a> is released under the MIT License'
+
+# Tool cards and shared paragraphs
+tag_privacy = "Privacy tool"
+tag_dev = "For development"
+needs = "Needs: {hardware}"
+needs_pio = "Needs: {hardware}. Build and install from source"
+needs_no_web = "Needs: {hardware}. No web install"
+link_build = "How to build from source"
+link_demo = "Try the panel on the web"
+need_title = "What you need"
+need_board = '<strong>1 board</strong> ESP32-S3 N16R8<a class="more" href="{home}about-esp32/#choose">How to choose a board</a>'
+need_cable = "<strong>1 USB-C cable</strong> It must carry data. A charge-only cable will not work"
+need_computer = "<strong>1 computer</strong> With Chrome or Edge. A phone will not work"
+need_time = "<strong>About 10 minutes</strong> The install itself takes about 2 minutes"
+board_alt_small = "Photo of the Espressif ESP32-S3-DevKitC-1 board: on the left a metal-shielded module printed with ESPRESSIF, on the right two USB ports and two buttons, Reset and Boot, with a row of pin headers along the top and bottom"
+board_caption_small = 'This is the kind of board to buy. The photo shows the original Espressif <span class="nw">ESP32-S3-DevKitC-1</span>. The compatible boards the community often uses look the same, with <span class="nw">USB-C</span> ports.'
+board_alt = "Photo of the Espressif ESP32-S3-DevKitC-1 board with two USB ports on the right: the upper one is the USB Port, the lower one is the USB-to-UART Port. To the left of each port is a button: Reset above, Boot below."
+board_caption = 'The original Espressif ESP32-S3-DevKitC-1 (photo from <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html">Espressif’s documentation</a>). To install, use the <strong>USB-to-UART Port</strong> at the lower right. It is labeled <code>UART</code> on the original board. The compatible boards the community often uses have a USB-C port labeled <code>COM</code>. The <strong>Boot Button</strong> next to it is the BOOT button.'
+
+# Home page
+home_lead = "Turn an inexpensive ESP32-S3 board into privacy tools you can carry with you. No coding needed: plug the board into a computer with a USB cable, click once on a web page to install, then use your phone to connect to the board and control it."
+home_hero_alt = "The {name} panel showing an alert for a Find My accessory that is following you (sample data)"
+home_hero_caption = "The {name} panel (sample data)"
+home_tools = "Tools"
+home_steps = "Get started in three steps"
+home_step1 = '<strong>Get a board</strong>: buy an ESP32-S3 N16R8 board and a USB-C cable that can carry data (<a href="{home}about-esp32/#choose">how to choose</a>).'
+home_step2 = '<strong>Install the firmware</strong>: open the <a href="{home}install/">install page</a> in Chrome or Edge on a computer, plug in the board and click once. It takes about two minutes.'
+home_step3 = '<strong>Connect to the device</strong>: press and hold the BOOT button on the board. The board opens its own Wi-Fi. Connect a phone or computer to it to use it (<a href="{home}connect/">how to connect</a>).'
+home_update = 'To update later, set your home Wi-Fi in the panel and press the BOOT button on the board to confirm. The board then downloads the version the community has published, with no computer needed (<a href="{home}connect/#update">how to update</a>).'
+home_devs_title = "For people who write code"
+home_devs = 'The source code of all the tools is at <a href="{repo}">anoni-net/esp32</a>, released under the MIT License. Building from source, the board’s pins, and how firmware is published and verified are covered in <a href="{home}developers/">For developers</a>.'
+
+# Install page (install/)
+install_desc = "Plug an ESP32-S3 board into a computer and install the community’s firmware with one click in Chrome or Edge. No coding needed."
+install_lead = "Pick a tool, plug the board into a computer and install it with one click in Chrome or Edge. No coding needed."
+install_choose = "Choose a tool to install"
+install_tool_title = "Install {name}"
+install_card_langs = "Panel languages: {langs}"
+install_go = "Go to install"
+install_after = 'Once it is installed, follow the steps in <a href="{home}connect/">Connect to the device</a> to open the panel on a phone or computer.'
+install_devs = 'Each tool’s install page uses ESP Web Tools to write the stable channel firmware. The version and SHA-256 are listed at the end of each install page. For building and flashing from source, see <a href="{home}developers/#build">For developers</a>.'
+
+# Install page of each tool (install/<tool>/)
+it_desc = "Plug an ESP32-S3 board into a computer and install {name} with one click in Chrome or Edge. No coding needed."
+it_lead = "No coding needed. Follow the four steps, and once it is installed you can control it from your phone."
+it_steps = "Your steps"
+it_s1 = "Plug in the board"
+it_s3 = "Turn on the board’s Wi-Fi"
+it_s4 = "Connect your phone"
+it_plug_1 = "Find the USB port on the right side of the board, next to the BOOT button, labeled <code>COM</code> or <code>UART</code>, and plug the cable in"
+it_plug_2 = "Plug the other end into the computer"
+it_plug_3 = "When the light on the board comes on, it has power"
+it_plug_if = "If the light does not come on, try another cable or another USB port on the computer."
+it_choose_lang = "Choose the panel language:"
+it_button = "Plug in the board and install {name}"
+it_button_lang = "Plug in the board and install ({label})"
+it_unsupported = "This browser cannot install firmware. Phones, Safari, Firefox and Tor Browser cannot flash boards from a web page. Open <strong>anoni.net/esp32/en/install/</strong> in Chrome or Edge on a computer."
+it_not_allowed = "Installing from the web only works on an https address. Open https://anoni.net/esp32/en/install/ instead."
+it_lang_note = "The language comes from the firmware installed on the board. To change it later, come back here and install another language. Your settings and logs are kept."
+it_i1 = "Click the button above. The browser opens a window. Choose <code>USB Single Serial</code> (or the one whose name contains usbmodem or usbserial) and click “Connect”"
+it_i2 = "Click “Install {name}”"
+it_i2_multi = " (the name differs in other languages: click the one that starts with “Install”)"
+it_i3 = "On the confirmation screen, click “Install” again"
+it_i4 = "Wait for the progress bar to finish, about two minutes. Do not unplug the cable, and keep this tab visible on the screen"
+it_if1 = "If the window shows no devices, try a cable that can carry data, or check that the cable is in the <code>COM</code> (<code>UART</code>) port. Some boards need a driver on a Mac first. The window has a download link."
+it_if2 = "If connecting fails or stops halfway, unplug the cable, hold down the <code>BOOT</code> button on the board while you plug it back in, let go, and click install again. Close programs such as the Arduino IDE that may also be using the board."
+it_done = "When you see “Installation complete!”, it is installed. Click “Next”, then close the window. The settings and logs already on the board are kept. Next, turn on the board’s Wi-Fi."
+it_wifi_1 = "Unplug the USB cable and plug the board into a power bank or phone charger. You can also leave it plugged into the computer"
+it_wifi_2 = "Press and hold the <code>BOOT</code> button on the board for 2 seconds, and let go when the light changes color"
+it_wifi_done = "When the light flashes cyan every 3 seconds, the board’s Wi-Fi is on. Next, switch to your phone."
+# The page a phone opens after scanning the QR code: Connect to the device, in this language
+it_connect_url = "anoni.net/esp32/en/connect/"
+it_phone_qr = "The next steps are on your phone. Scan this QR code with the phone’s camera to open the connection steps on the phone, or type <code>{url}</code> into the phone’s browser."
+it_phone_1 = "In the phone’s Wi-Fi settings, find the network whose name starts with <code>BLE-Tracker-</code> and enter the password <code>anoni-tracker</code>"
+it_phone_2 = "The panel opens automatically. If it does not, open <code>http://192.168.4.1</code> in the browser"
+it_phone_done = 'When you see the panel, you are done! First, go to “Settings → Name and password” and change the default password. For notes on iPhone and Android, and what to do if you cannot connect, see <a href="{home}connect/">Connect to the device</a>.'
+it_devs = 'The web install uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> and writes four parts: the bootloader, the partition table, otadata and the app slot. It does not touch NVS or the flash log. The files installed are the same as the stable channel:'
+fw_heading = "{label} ({lang})"
+it_devs_build = 'To build from source, go to the <a href="{repo}">anoni-net/esp32</a> repository, open its <code>{slug}</code> folder and run <code>pio run -t upload</code> (<a href="{home}developers/#build">details on building and flashing</a>).'
+
+# Simulated panel (demo/<tool>/)
+demo_title = "{name} panel (demo)"
+demo_desc = "Try the {name} panel on the web, with made-up sample data."
+demo_lead = "This is the {name} panel, the same web page that is in the firmware. The data is made up for the demo, and the buttons are not connected to any device. Pick a scenario to see the screen in different situations."
+demo_scenarios = "Scenarios"
+demo_after = 'In real use, this page opens automatically when a phone or computer joins the board’s Wi-Fi (<a href="{home}connect/">how to connect</a>). Once you have a board, <a href="{home}install/{slug}/">go to install</a>.'
+demo_button = "Try the panel on the web"
+shot_alt = "The “{title}” screen of the simulated panel: {desc}"
+shot_caption = "{title} (sample data)"
+oled_alt = "OLED screen: {caption}"
+
+# Version information
+ver_unavailable = "The current version information cannot be loaded right now. Please check the source code page."
+ver_build = "Build time"
+ver_file = "File"
+ver_old_commit = "{commit} (built before the move to this repo, so this commit is not in the source code)"
+
+# 404: all three languages are on the same page
+nf_title = "Page not found"
+nf_body = "There is no page at this address. It may be mistyped, or the page has moved."
+nf_home = "Back to ESP32 Workshop"
+colon = ": "

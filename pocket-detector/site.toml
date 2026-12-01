@@ -1,8 +1,8 @@
 # 專案網頁 anoni.net/esp32/ 上的卡片與介紹頁（site/build.py 讀這份）。介紹頁的內文在 site.md。
-name = "隨身偵測器"
+name = { zh-TW = "隨身偵測器", zh-CN = "随身探测器", en = "Pocket Detector" }
 order = 1
-summary = "找出一直跟著你的 AirTag、SmartTag、Tile 與 DULT 追蹤器，也能檢查旅館房間的攝影機與會議室裡沒交出的手機。"
-hardware = "ESP32-S3 N16R8 開發板，蜂鳴器與 OLED 選用"
+summary = { zh-TW = "找出一直跟著你的 AirTag、SmartTag、Tile 與 DULT 追蹤器，也能檢查旅館房間的攝影機與會議室裡沒交出的手機。", zh-CN = "找出一直跟着你的 AirTag、SmartTag、Tile 与 DULT 追踪器，也能检查酒店房间里的摄像头与会议室里没交出的手机。", en = "Finds AirTag, SmartTag, Tile and DULT trackers that keep following you. It can also check hotel rooms for cameras and meeting rooms for phones that were not handed in." }
+hardware = { zh-TW = "ESP32-S3 N16R8 開發板，蜂鳴器與 OLED 選用", zh-CN = "ESP32-S3 N16R8 开发板，蜂鸣器与 OLED 可选", en = "ESP32-S3 N16R8 board, buzzer and OLED optional" }
 # 正式通道在 assets.anoni.net 上的目錄，介紹頁與安裝頁寫出目前的版本
 channel = "esp32-tracker"
 # web：安裝頁用 ESP Web Tools 從網頁安裝。pio：只提供從原始碼建置
@@ -30,21 +30,23 @@ channel = "esp32-tracker-en"
 [demo]
 page = "pocket_detector/panel.html"
 scenarios = "tests/panel/scenarios.py"
+# 簡體中文與英文的模擬面板用韌體同一份翻譯（i18n/panel.toml），由這個模組的 translate_panel() 產生
+translate = "tools/i18n_lib.py"
 
 # OLED 的畫面（site.md 的 <!-- oled -->）。圖片在 site/oled/，由 oled demo 印出的緩衝區用
 # tools/oled_to_png.py 轉成，用的是韌體裡寫死的假資料，不要換成 oled dump 的實際畫面
 [[oled]]
 file = "oled_normal.png"
-caption = "平常：附近的追蹤器、訊號與出現比例"
+caption = { zh-TW = "平常：附近的追蹤器、訊號與出現比例", zh-CN = "平时：附近的追踪器、信号与出现比例", en = "Normal: nearby trackers, signal and presence" }
 
 [[oled]]
 file = "oled_alert.png"
-caption = "警示：第一列是觸發警示的追蹤器"
+caption = { zh-TW = "警示：第一列是觸發警示的追蹤器", zh-CN = "警报：第一行是触发警报的追踪器", en = "Alert: the first row is the tracker that triggered the alert" }
 
 [[oled]]
 file = "oled_find.png"
-caption = "尋找：訊號越強，嗶聲越快"
+caption = { zh-TW = "尋找：訊號越強，嗶聲越快", zh-CN = "寻找：信号越强，哔声越快", en = "Find: the stronger the signal, the faster the beeps" }
 
 [[oled]]
 file = "oled_roomdone.png"
-caption = "房間檢查完成：建議找出來與可以留意的數量"
+caption = { zh-TW = "房間檢查完成：建議找出來與可以留意的數量", zh-CN = "房间检查完成：建议找出来与可以留意的数量", en = "Room check done: how many are worth finding and how many to keep an eye on" }

@@ -299,3 +299,5 @@ figure.board figcaption { font-size: .88rem; color: var(--c-muted); margin-top: 
 .handoff figcaption { font-size: .75rem; color: var(--c-muted); margin-top: .3rem; }
 .handoff p { margin: 0; }
 @media (max-width: 479px) { .handoff { flex-direction: column; align-items: flex-start; } }
+/* 手機上開啟的網址（簡體中文、英文多了語系路徑）在窄螢幕上可以斷行 */
+.step .handoff code { white-space: normal; overflow-wrap: anywhere; }

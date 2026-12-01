@@ -317,8 +317,26 @@ class Site:
                                                     "body_md": body, "tools": tools}
 
     def demo_scenarios(self, tool, lang):
-        """模擬面板的情境（標題、說明與假資料）。第二階段換成每個語系各自的版本"""
-        return tool["scenarios"].DEMO
+        """模擬面板的情境（標題、說明與假資料），情境模組的 demo_for() 換成這個語系的版本"""
+        mod = tool["scenarios"]
+        if lang["code"] == "zh-TW" or not hasattr(mod, "demo_for"):
+            return mod.DEMO
+        return mod.demo_for(lang["code"])
+
+    def panel_page(self, tool, lang):
+        """模擬面板用的面板網頁：正體中文是原檔，其他語系用工具自己的翻譯（site.toml 的 [demo] translate，
+        例如 pocket-detector/tools/i18n_lib.py 的 translate_panel()），跟那個語系的韌體裡的面板相同"""
+        panel = (tool["dir"] / tool["demo"]["page"]).read_text(encoding="utf-8")
+        if lang["code"] == "zh-TW" or not tool["demo"].get("translate"):
+            return panel
+        path = tool["dir"] / tool["demo"]["translate"]
+        spec = importlib.util.spec_from_file_location(f"i18n_{tool['slug'].replace('-', '_')}", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        page, missing = mod.translate_panel(panel, lang["code"], mod.load(mod.PANEL_CATALOG))
+        if missing and not self.pseudo:
+            raise SystemExit(f"{tool['slug']}：面板有 {len(missing)} 個片段沒有 {lang['code']} 的翻譯")
+        return page
 
     def firmware_info(self, tool, fw, lang):
         """安裝按鈕要的資料。manifest.json 在 assets.anoni.net 快取 12 小時，網址帶那個通道韌體的 SHA-256，
@@ -375,9 +393,14 @@ class Site:
         return hashlib.sha256(path.read_bytes()).hexdigest()[:10] if path.exists() else "0"
 
     def shot_url(self, tool, key, lang, root):
-        """模擬面板的截圖。第二階段每個語系各一組"""
-        v = self.file_v(tool["dir"] / "site" / "shots" / f"{key}.png")
-        return f"{root}shots/{tool['slug']}/{key}.png?v={v}"
+        """模擬面板的截圖（site/shots.py 產生）：正體中文在 <工具>/site/shots/，其他語系在 shots/<語系>/"""
+        sub = "" if lang["code"] == "zh-TW" else lang["code"] + "/"
+        f = tool["dir"] / "site" / "shots" / f"{sub}{key}.png"
+        if not f.exists():
+            if not self.pseudo:
+                raise SystemExit(f"沒有 {f.relative_to(ROOT)}，執行 uv run site/shots.py")
+            sub, f = "", tool["dir"] / "site" / "shots" / f"{key}.png"
+        return f"{root}shots/{tool['slug']}/{sub}{key}.png?v={self.file_v(f)}"
 
     def shot(self, tool, key, lang, root):
         S = self.s_for(lang, root)
@@ -428,6 +451,15 @@ class Site:
             files = [SITE / "static" / name]
         return hashlib.sha256(b"".join(x.read_bytes() for x in files)).hexdigest()[:10]
 
+    def og_image(self, cfg, lang):
+        """分享卡（site/shots.py 產生）：正體中文 og.png，其他語系 og-<語系>.png"""
+        name = "og.png" if lang["code"] == "zh-TW" else f"og-{lang['code'].lower()}.png"
+        if not (SITE / "static" / name).exists():
+            if not self.pseudo:
+                raise SystemExit(f"沒有 site/static/{name}，執行 uv run site/shots.py")
+            name = "og.png"
+        return f"{cfg['base']}static/{name}?v={self.static_v(name)}"
+
     def render(self, tpl, lang, rel, root, cfg, target, **ctx):
         path = rel if rel == "404.html" else lang["prefix"] + rel
         S = self.s_for(lang, root)
@@ -443,7 +475,7 @@ class Site:
             repo=REPO_URL, target=target, nav_tools=self.user_tools(lang),
             shot_url=lambda t, key: self.shot_url(t, key, lang, root),
             asset=lambda name: f"{root}static/{name}?v={self.static_v(name)}",
-            og_image=f"{cfg['base']}static/og.png?v={self.static_v('og.png')}", **ctx)
+            og_image=self.og_image(cfg, lang), **ctx)
         for old, new in cfg["rewrite"]:
             page = page.replace(old, new)
         return path, page
@@ -496,14 +528,15 @@ class Site:
                     self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame")
 
     def build_frames(self, tool, lang, out):
-        """模擬面板：真正的面板網頁，fetch 換成回傳情境的假資料。第二階段換成各語系翻譯過的面板"""
+        """模擬面板：這個語系的面板網頁，fetch 換成回傳情境的假資料。"""
         out.mkdir(parents=True, exist_ok=True)
-        panel = (tool["dir"] / tool["demo"]["page"]).read_text(encoding="utf-8")
+        panel = self.panel_page(tool, lang)
         marker = "<script>\nconst $"
         if marker not in panel:
             raise SystemExit(f"{tool['demo']['page']} 裡找不到插入點 {marker!r}")
         for s in self.demo_scenarios(tool, lang):
-            page = panel.replace(marker, tool["scenarios"].demo_script(s) + marker, 1)
+            script = tool["scenarios"].demo_script(s) if lang["code"] == "zh-TW" else tool["scenarios"].demo_script(s, lang=lang["code"])
+            page = panel.replace(marker, script + marker, 1)
             page = page.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
             (out / f"{s['key']}.html").write_text(page, encoding="utf-8")
 
@@ -536,7 +569,8 @@ def check(out, target, langs, pseudo=False):
         parts = rel.parts[1:] if lang else rel.parts
         if lang and not frame and not pseudo:
             body = re.sub(r'<(\w+)\b[^>]*\blang="(?!' + re.escape(lang["html"]) + r')[^"]*"[^>]*>.*?</\1>', "", text, flags=re.S)
-            body = re.sub(r"<script\b.*?</script>|<!--.*?-->", "", body, flags=re.S)
+            # script、註解與連結的網址不算（連到只有中文的 README 錨點，網址裡會有中文字）
+            body = re.sub(r'<script\b.*?</script>|<!--.*?-->|\shref="[^"]*"', "", body, flags=re.S)
             if lang["code"] == "en" and CJK.search(body):
                 problems.append(f"{target}/{rel}：英文頁面有中文字：{CJK.search(body).group(0)}")
             if lang["code"] == "zh-CN" and (bad := sorted({c for c in body if c in trad})):

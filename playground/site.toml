@@ -1,8 +1,8 @@
 # 專案網頁 anoni.net/esp32/ 上的卡片與介紹頁（site/build.py 讀這份）。介紹頁的內文在 site.md。
-name = "示範韌體"
+name = { zh-TW = "示範韌體", zh-CN = "演示固件", en = "Demo firmware" }
 order = 2
-summary = "用手機連上開發板的熱點，在網頁上操作 ESP32-S3 的各項功能，了解它做得到什麼。"
-hardware = "ESP32-S3 N16R8 開發板"
+summary = { zh-TW = "用手機連上開發板的熱點，在網頁上操作 ESP32-S3 的各項功能，了解它做得到什麼。", zh-CN = "用手机连上开发板的热点，在网页上操作 ESP32-S3 的各项功能，了解它能做什么。", en = "Connect a phone to the board’s hotspot and try the ESP32-S3’s features from a web page to see what it can do." }
+hardware = { zh-TW = "ESP32-S3 N16R8 開發板", zh-CN = "ESP32-S3 N16R8 开发板", en = "ESP32-S3 N16R8 board" }
 # pio：沒有發布通道，只提供 PlatformIO 的燒錄方式
 install = "pio"
 # 開發用的工具：不列在首頁與導覽列，放在「給開發者」頁

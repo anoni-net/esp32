@@ -80,6 +80,57 @@ TEXT["zh-TW"] = [
      '確認裝了需要的驅動程式。下面是 ESP 開發板常見的 USB 晶片的驅動程式：', 1),
 ]
 
+TEXT["zh-CN"] = [
+    # 英文名稱（Pocket Detector）跟中文之間空一格：「安装 Pocket Detector」
+    ("install-dialog", r'`Install \$\{this\._manifest\.name\}`',
+     '`安装${/^[\\x00-\\x7f]/.test(this._manifest.name)?" ":""}${this._manifest.name}`', 2),
+    ("install-dialog", r'`Update \$\{this\._manifest\.name\}`',
+     '`更新${/^[\\x00-\\x7f]/.test(this._manifest.name)?" ":""}${this._manifest.name}`', 1),
+    ("install-dialog", r'>Logs & Console<', '>查看开发板的输出<', 2),
+    ("install-dialog", r'_renderProgress\("Connecting"\)', '_renderProgress("连接中")', 1),
+    ("install-dialog", r't="Confirm Installation"', 't="确认安装"', 1),
+    ("install-dialog", r'"update to":"install"', '"更新为":"安装"', 1),
+    ("install-dialog", r'Your device is running\s+\$\{this\._info\.firmware\}&nbsp;\$\{this\._info\.version\}\.',
+     '开发板当前的固件是 ${this._info.firmware}&nbsp;${this._info.version}。', 1),
+    ("install-dialog", r'Do you want to \$\{s\}\s+\$\{this\._manifest\.name\}&nbsp;\$\{this\._manifest\.version\}\?',
+     '要${s}${/^[\\x00-\\x7f]/.test(this._manifest.name)?" ":""}${this._manifest.name}（${this._manifest.version}）吗？开发板上的设置与记录会保留。', 1),
+    ("install-dialog", r'All data on the device will be erased\.', '开发板上所有的数据都会被清除。', 1),
+    ("install-dialog", r'>\s*Back\s*</ew-text-button>', '>返回</ew-text-button>', 5),
+    ("install-dialog", r'>\s*Install\s*</ew-text-button>', '>安装</ew-text-button>', 1),
+    ("install-dialog", r'>\s*Next\s*</ew-text-button>', '>下一步</ew-text-button>', 2),
+    ("install-dialog", r'>\s*Close\s*</ew-text-button>', '>关闭</ew-text-button>', 1),
+    ("install-dialog", r'_renderProgress\("Preparing installation"\)', '_renderProgress("准备安装")', 1),
+    ("install-dialog", r't="Installing"', 't="安装中"', 3),
+    ("install-dialog", r's="Installing"', 's="写入中"', 1),
+    ("install-dialog", r's="Wrapping up"', 's="收尾中"', 1),
+    ("install-dialog", r'_renderProgress\("Erasing"\)', '_renderProgress("清除中")', 1),
+    ("install-dialog", r'This\s+will\s+take\s+\$\{"ESP8266"===this\._installState\.chipFamily\?"a minute":"2 minutes"\}\.<br />\s*'
+                       + ws("Keep this page visible for fastest installation."),
+     '大约需要 ${"ESP8266"===this._installState.chipFamily?"1 分钟":"2 分钟"}，过程中不要拔掉 USB 线。<br />'
+     '让这个标签页保持在屏幕上，安装会比较快。', 1),
+    ("install-dialog", r'label="Installation complete!"', 'label="安装完成！"', 1),
+    ("install-dialog", r't="Installation failed"', 't="安装失败"', 1),
+    ("install-dialog", r'\["Error",', '["发生错误",', 1),
+    ("install-dialog", r'\["Logs",', '["开发板的输出",', 1),
+    ("install-dialog", r'>\s*Reset Device\s*</ew-text-button>', '>重启开发板</ew-text-button>', 1),
+    ("install-dialog", r'>\s*Download Logs\s*</ew-text-button>', '>下载输出</ew-text-button>', 1),
+    ("install-dialog", r'"Failed to initialize\. Try resetting your device or holding the BOOT button while clicking INSTALL\."',
+     '"连不上开发板。拔掉 USB 线，按住开发板上的 BOOT 键再接上线，松开之后重新点击安装。"', 1),
+    ("install-dialog", r'`Your \$\{o\} board is not supported\.`', '`不支持这块开发板（${o}），请确认是 ESP32-S3 开发板。`', 1),
+    # 没选到串口时的说明
+    ("no-port-picked", r'>No port selected<', '>没有选到开发板<', 1),
+    ("no-port-picked", ws("If you didn't select a port because you didn't see your device listed, try the following steps:"),
+     '窗口里没有看到开发板的话，试试下面几件事：', 1),
+    ("no-port-picked", ws('Make sure that the device is connected to this computer (the one that runs the browser that shows this website)'),
+     '确认开发板接在这台电脑上（正在打开这个网页的电脑）', 1),
+    ("no-port-picked", ws('Most devices have a tiny light when it is powered on. If yours has one, make sure it is on.'),
+     '开发板通电之后灯会亮，确认灯有亮起来。', 1),
+    ("no-port-picked", ws('Make sure that the USB cable you use can be used for data and is not a power-only cable.'),
+     '确认 USB 线能传输数据，只能充电的线接上之后电脑看不到开发板。', 1),
+    ("no-port-picked", ws('Make sure you have the right drivers installed. Below are the drivers for common chips used in ESP devices:'),
+     '确认装了需要的驱动程序。下面是 ESP 开发板常见的 USB 芯片的驱动程序：', 1),
+]
+
 TEXT["en"] = [
     ("install-dialog", r'Do you want to \$\{s\}\s+\$\{this\._manifest\.name\}&nbsp;\$\{this\._manifest\.version\}\?',
      'Do you want to ${s} ${this._manifest.name}&nbsp;${this._manifest.version}? Settings and logs on the board are kept.', 1),

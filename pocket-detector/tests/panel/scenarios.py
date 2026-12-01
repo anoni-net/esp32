@@ -101,22 +101,91 @@ DEMO = [
 ]
 
 
-def demo_script(scn, shot=False):
+# 網站上簡體中文與英文的情境：標題、說明與假資料裡的中文換成翻譯（demo_for()）。假資料裡由韌體產生的文字
+# （裝置類型、房間檢查的判斷理由）照 i18n/firmware.toml 的翻譯拼出來，跟那個語系的韌體實際顯示的一樣。
+# 使用者自己取的名稱（地點、記號、裝置名稱）與 Wi-Fi 名稱換成那個語系常見的寫法
+DEMO_TEXT = {
+    "zh-CN": {
+        "沒有發現": "没有发现", "附近沒有追蹤器，畫面顯示最近一次掃描與周圍的裝置數": "附近没有追踪器，画面显示最近一次扫描与周围的设备数",
+        "警示": "警报", "一個與主人分開的 Find My 配件持續跟著你，觸發警示": "一个与主人分开的 Find My 配件持续跟着你，触发警报",
+        "警示歷史": "警报历史", "觸發過警示的追蹤器、出現的時段與依序經過的地點": "触发过警报的追踪器、出现的时段与依次经过的地点",
+        "房間檢查": "房间检查", "旅館房間裡可能是攝影機的裝置，每一個都寫出判斷理由": "酒店房间里可能是摄像头的设备，每一个都写出判断理由",
+        "會議室檢查": "会议室检查", "建立基準之後，房間裡多出一支還開著藍牙的手機": "建立基准之后，房间里多出一部还开着蓝牙的手机",
+        "周圍手機洩漏的 Wi-Fi 名稱": "周围手机泄露的 Wi-Fi 名称", "手機找 Wi-Fi 時送出的網路名稱，看得出去過哪些地方": "手机寻找 Wi-Fi 时发出的网络名称，看得出去过哪些地方",
+        "出門": "出门", "家": "家", "辦公室": "办公室",
+        "示範品牌 的裝置": "演示品牌 的设备", "連在「Room-1203」": "连在“Room-1203”",
+        "MAC 位址屬於攝影機品牌 示範品牌\n持續上傳：3 輪監聽有 3 輪在送資料，平均 38 KB/s，送出是收到的 21 倍\n":
+            "MAC 地址属于摄像头品牌 演示品牌\n持续上传：3 轮监听有 3 轮在发送数据，平均 38 KB/s，发送量是接收量的 21 倍\n",
+        "藍牙裝置": "蓝牙设备", "示範模組廠": "演示模组厂",
+        "藍牙廣播的公司代碼或服務屬於 示範模組廠，這家的晶片或模組常用在便宜的 Wi-Fi 攝影機，也用在插座、燈泡等智慧家電\n":
+            "蓝牙广播的公司代码或服务属于 演示模组厂，这家的芯片或模块常用在便宜的 Wi-Fi 摄像头上，也用在插座、灯泡等智能家电\n",
+        "「Room-1203」": "“Room-1203”", "隨機位址的裝置": "随机地址的设备",
+        "位址是隨機產生的，多半是手機、平板或電腦\n": "地址是随机生成的，多半是手机、平板或电脑\n",
+        "iPhone 或 iPad（有行動網路）": "iPhone 或 iPad（有移动网络）", "螢幕亮著": "屏幕亮着", "Windows 筆電": "Windows 笔记本电脑",
+        "示範用的 iPhone": "演示用的 iPhone", "示範用的 Galaxy": "演示用的 Galaxy",
+        "示範公司-員工": "演示公司-员工", "王小明的家": "王小明的家",
+        "示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置": "演示数据：名称与地址都是虚构的，按钮不会连接到任何设备",
+        "示範資料沒有記錄可以下載": "演示数据没有记录可以下载",
+    },
+    "en": {
+        "沒有發現": "Nothing found", "附近沒有追蹤器，畫面顯示最近一次掃描與周圍的裝置數": "No trackers nearby; the screen shows the last scan and how many devices are around",
+        "警示": "Alert", "一個與主人分開的 Find My 配件持續跟著你，觸發警示": "A Find My accessory separated from its owner keeps following you and triggers an alert",
+        "警示歷史": "Alert history", "觸發過警示的追蹤器、出現的時段與依序經過的地點": "Trackers that triggered an alert, when they were seen and the places they passed through",
+        "房間檢查": "Room check", "旅館房間裡可能是攝影機的裝置，每一個都寫出判斷理由": "Devices in a hotel room that may be cameras, each with the reason",
+        "會議室檢查": "Meeting room check", "建立基準之後，房間裡多出一支還開著藍牙的手機": "After the baseline, one more phone with Bluetooth still on shows up in the room",
+        "周圍手機洩漏的 Wi-Fi 名稱": "Wi-Fi names leaked by phones nearby", "手機找 Wi-Fi 時送出的網路名稱，看得出去過哪些地方": "Network names phones send while looking for Wi-Fi reveal places they have been",
+        "出門": "Leaving home", "家": "Home", "辦公室": "Office",
+        "示範品牌 的裝置": "DemoBrand device", "連在「Room-1203」": "On “Room-1203”",
+        "MAC 位址屬於攝影機品牌 示範品牌\n持續上傳：3 輪監聽有 3 輪在送資料，平均 38 KB/s，送出是收到的 21 倍\n":
+            "MAC address is from camera brand DemoBrand\nSteady upload: of 3 rounds, 3 sending data, average 38 KB/s, sends 21x what it receives\n",
+        "藍牙裝置": "Bluetooth device", "示範模組廠": "DemoModules",
+        "藍牙廣播的公司代碼或服務屬於 示範模組廠，這家的晶片或模組常用在便宜的 Wi-Fi 攝影機，也用在插座、燈泡等智慧家電\n":
+            "Bluetooth company ID or service is from DemoModules, whose chips are common in cheap Wi-Fi cameras, smart plugs and bulbs\n",
+        "「Room-1203」": "“Room-1203”", "隨機位址的裝置": "Random-address device",
+        "位址是隨機產生的，多半是手機、平板或電腦\n": "Random address, most likely a phone, tablet or computer\n",
+        "iPhone 或 iPad（有行動網路）": "iPhone or iPad (with mobile data)", "螢幕亮著": "Screen on", "Windows 筆電": "Windows laptop",
+        "示範用的 iPhone": "Demo iPhone", "示範用的 Galaxy": "Demo Galaxy",
+        "示範公司-員工": "DemoCorp-Staff", "王小明的家": "Alex-Home",
+        "示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置": "Demo data: names and addresses are made up, and the buttons are not connected to any device",
+        "示範資料沒有記錄可以下載": "Demo data has no log to download",
+    },
+}
+
+
+def tr(obj, lang):
+    """把假資料裡的中文字串換成 lang 的翻譯（整個字串比對，dict 與 list 往下找）。zh-TW 原樣回傳"""
+    if lang == "zh-TW":
+        return obj
+    if isinstance(obj, str):
+        return DEMO_TEXT[lang].get(obj, obj)
+    if isinstance(obj, list):
+        return [tr(x, lang) for x in obj]
+    if isinstance(obj, dict):
+        return {k: tr(v, lang) for k, v in obj.items()}
+    return obj
+
+
+def demo_for(lang):
+    """網站上 lang 的情境，假資料一起換掉。示範用的 BASE、PLACES 這些也在 demo_script() 裡換"""
+    return [tr(s, lang) for s in DEMO]
+
+
+def demo_script(scn, shot=False, lang="zh-TW"):
     """模擬面板與截圖用的 <script>：換掉 fetch，打開指定的分頁。
 
     模擬面板放在 sandbox 的 iframe 裡，讀不到 localStorage，所以載入後直接呼叫面板的 showTab()。
     shot=True 時不加「示範資料」的標示，捲到情境指定的元素，給截圖用。
     """
     import json
-    fx = dict(_DEMO_BASE, **scn.get("status", {}))
+    fx = tr(dict(_DEMO_BASE, **scn.get("status", {})), lang)
     stub = FETCH_STUB % {"fx": json.dumps(fx, ensure_ascii=False), "rx": json.dumps(scn.get("room", ROOM_IDLE), ensure_ascii=False),
-                         "hx": json.dumps(scn.get("hist", _HIST_DEMO), ensure_ascii=False),
-                         "px": json.dumps(scn.get("places", PLACES), ensure_ascii=False),
+                         "hx": json.dumps(tr(scn.get("hist", _HIST_DEMO), lang), ensure_ascii=False),
+                         "px": json.dumps(tr(scn.get("places", PLACES), lang), ensure_ascii=False),
                          "qx": json.dumps(scn.get("probes", {"ver": 0}), ensure_ascii=False),
                          "mx": json.dumps(scn.get("meeting", {"ver": 0}), ensure_ascii=False)}
     note = ("" if shot else "document.body.insertAdjacentHTML('afterbegin','<p role=\"note\" style=\"margin:0;padding:6px 12px;"
-            "font:14px/1.5 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;text-align:center\">示範資料：名稱與位址都是虛構的，"
-            "按鈕不會連到任何裝置</p>');")
+            "font:14px/1.5 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;text-align:center\">"
+            + tr("示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置", lang) + "</p>');")
     # 無頭瀏覽器捲動之後截圖，畫面常常沒畫完。改成把目標所在區塊之前的兄弟元素藏起來，不必捲動
     scroll = ("setTimeout(()=>{let e=document.getElementById(%s);while(e&&e.parentElement&&e.parentElement.tagName!='SECTION')"
               "e=e.parentElement;for(let x=e&&e.previousElementSibling;x;x=x.previousElementSibling)x.hidden=true;},300);"
@@ -124,6 +193,6 @@ def demo_script(scn, shot=False):
     # 不經過 fetch 的請求也擋掉：上傳韌體用 XMLHttpRequest，下載記錄直接換網址
     block = ("window.XMLHttpRequest=function(){this.open=this.send=this.setRequestHeader=()=>{};this.upload={};};"
              "addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[onclick*=\"location.href\"]');"
-             "if(b){e.stopImmediatePropagation();e.preventDefault();toast('示範資料沒有記錄可以下載');}},true);")
+             "if(b){e.stopImmediatePropagation();e.preventDefault();toast(" + json.dumps(tr("示範資料沒有記錄可以下載", lang)) + ");}},true);")
     return ("<script>\n%s%s"
             "addEventListener('load',()=>{showTab(%s);%s%s});\n</script>\n") % (stub, block, json.dumps(scn["tab"]), note, scroll)

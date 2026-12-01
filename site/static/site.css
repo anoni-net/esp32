@@ -76,13 +76,18 @@ header { padding-top: 1rem; border-bottom: 1px solid var(--c-hair); }
 .brand__logo { display: block; height: 1.625rem; width: auto; }
 .brand__product { font-weight: 700; font-size: 1.125rem; letter-spacing: .08em; padding-left: 1rem; border-left: 1px solid var(--c-border); white-space: nowrap; }
 .brand:hover .brand__product, .brand:focus-visible .brand__product { text-decoration: underline; text-underline-offset: .3em; }
+/* 手機：品牌與語言切換要放進同一列（英文的 ESP32 Workshop 在 375px 寬也要放得下），字標與間距縮小 */
 @media (max-width: 30rem) {
-  .brand { gap: .75rem; }
-  .brand__product { padding-left: .75rem; font-size: 1rem; }
+  .brand { gap: .6rem; }
+  .brand__logo { height: 1.5rem; }
+  .brand__product { padding-left: .6rem; font-size: 1rem; }
 }
-/* 320px 寬的手機：字標與間距再縮一點 */
-@media (max-width: 22.4rem) {
+/* 360、375px 寬的手機 */
+@media (max-width: 24rem) {
   .brand__logo { height: 1.375rem; }
+}
+/* 320px 寬的手機：間距再縮一點。英文的品牌在這個寬度放不下語言切換，語言切換換到下一列靠右 */
+@media (max-width: 22.4rem) {
   .brand { gap: .5rem; }
   .brand__product { padding-left: .5rem; }
 }
@@ -92,24 +97,33 @@ header { padding-top: 1rem; border-bottom: 1px solid var(--c-hair); }
 .lang a { text-decoration: none; color: var(--c-muted); white-space: nowrap; padding: .45rem 0; }
 .lang a[aria-current] { color: var(--c-strong); font-weight: 700; }
 .lang a:hover { color: var(--c-accent); }
-/* 手機上品牌（英文是 ESP32 Workshop）跟語言切換放不進同一列，語言切換移到品牌上方，獨立一列靠右 */
-@media (max-width: 767px) {
-  .top { flex-wrap: wrap; row-gap: 0; }
-  .lang { order: -1; width: 100%; justify-content: flex-end; }
-  .lang a { padding: 0; }
-  header:has(.lang) { padding-top: .5rem; }
-}
-/* 手機上四個項目排成一列，最窄的 320px 才換行 */
+/* 英文的產品名稱比較長，不加字距 */
+html:lang(en) .brand__product { letter-spacing: 0; }
+/* 導覽列：手機上一列、可以左右滑動（下方的 max-width 767px），桌機跟品牌併成一列 */
 nav.main { display: flex; flex-wrap: wrap; gap: 0 .9rem; margin-top: .4rem; }
 nav.main a { padding: .45rem 0; text-decoration: none; color: var(--c-text); font-size: .9rem; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 nav.main a[aria-current] { color: var(--c-strong); font-weight: 700; border-bottom-color: var(--c-active); }
 nav.main a:hover { color: var(--c-accent); }
-@media (min-width: 768px) {
+/* 手機與平板：語言切換跟品牌同一列靠右（最窄的螢幕放不下時換到下一列，仍然靠右）。導覽列在下一列，
+   維持一列，放不下的項目左右滑動，不換成兩列。1024px 以上三者併成一列（英文的導覽列比較長，平板放不下） */
+@media (max-width: 1023px) {
+  .top { flex-wrap: wrap; }
+  .lang { margin-left: auto; }
+  nav.main { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -1rem; margin-right: -1rem; padding: 0 1rem; }
+  nav.main a { margin-bottom: 0; }
+  nav.main::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 30rem) {
+  .top { gap: .5rem; }
+  .lang { gap: .6rem; font-size: .8rem; }
+  html:lang(en) .brand__product { font-size: .95rem; }
+}
+@media (min-width: 1024px) {
   nav.main a { font-size: .95rem; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-top: 0; }
-  nav.main { margin: 0 0 0 auto; gap: 0 1.75rem; }
+  nav.main { margin: 0 0 0 auto; gap: 0 1.5rem; }
   header .top { display: contents; }
-  header .lang { order: 1; padding-left: 1.75rem; border-left: 1px solid var(--c-border); }
+  header .lang { order: 1; padding-left: 1.5rem; border-left: 1px solid var(--c-border); }
   nav.main a { padding: .95rem 0; }
 }
 

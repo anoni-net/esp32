@@ -21,6 +21,11 @@ nav_install = "安裝韌體"
 nav_connect = "連上裝置"
 nav_about = "ESP32 是什麼"
 nav_dev = "給開發者"
+# 頁首導覽列的短標籤（英文的頁面名稱比較長，導覽列放不下）
+menu_install = "安裝韌體"
+menu_connect = "連上裝置"
+menu_about = "ESP32 是什麼"
+menu_dev = "給開發者"
 list_sep = "、"
 
 # 頁尾，連到社群其他網站時用這個語系的版本
@@ -142,7 +147,7 @@ nf_home = "回到 ESP32 工坊"
 colon = "："
 
 [zh-CN]
-_source = "b95f3f9823"
+_source = "24a7a11fb5"
 site_name = "ESP32 工坊"
 site_desc = "匿名网络社区 anoni.net 用 ESP32-S3 开发板做的隐私工具：随身探测器找出跟着你的蓝牙追踪器，也能检查酒店房间与会议室。源代码公开。"
 title_suffix = "anoni.net ESP32 工坊"
@@ -156,6 +161,10 @@ nav_install = "安装固件"
 nav_connect = "连接设备"
 nav_about = "ESP32 是什么"
 nav_dev = "给开发者"
+menu_install = "安装固件"
+menu_connect = "连接设备"
+menu_about = "ESP32 是什么"
+menu_dev = "给开发者"
 list_sep = "、"
 
 # 页尾，连到社区其他网站时用这个语言的版本
@@ -277,7 +286,7 @@ nf_home = "回到 ESP32 工坊"
 colon = "："
 
 [en]
-_source = "b95f3f9823"
+_source = "24a7a11fb5"
 site_name = "ESP32 Workshop"
 site_desc = "Privacy tools the anoni.net community builds on ESP32-S3 boards. Pocket Detector finds Bluetooth trackers that follow you, and can also check hotel rooms and meeting rooms. The source code is open."
 title_suffix = "anoni.net ESP32 Workshop"
@@ -291,6 +300,10 @@ nav_install = "Install firmware"
 nav_connect = "Connect to the device"
 nav_about = "What is ESP32"
 nav_dev = "For developers"
+menu_install = "Install"
+menu_connect = "Connect"
+menu_about = "About ESP32"
+menu_dev = "Developers"
 list_sep = ", "
 
 # Footer: links to the community's other sites use this language's version

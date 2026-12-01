@@ -51,15 +51,16 @@
     <span class="brand__product">{{ s('site_name') }}</span>
   </a>
   {% if alternates | length > 1 %}
+  {# 同 anoni-net/news 的頁首：只列其他語言的簡稱，放得進品牌那一列。完整名稱寫在 aria-label #}
   <nav class="lang" aria-label="{{ s('lang_label') }}">
-    {% for other, href in alternates %}<a href="{{ href }}" hreflang="{{ other.html }}" lang="{{ other.html }}"{% if other.code == L.code %} aria-current="true"{% endif %}>{{ other.label }}</a>
+    {% for other, href in alternates if other.code != L.code %}<a href="{{ href }}" hreflang="{{ other.html }}" lang="{{ other.html }}" aria-label="{{ other.label }}, {{ other.name }}">{{ other.label }}</a>
     {% endfor %}
   </nav>
   {% endif %}
   </div>
   <nav class="main" aria-label="{{ s('nav_label') }}">
     {% for t in nav_tools %}<a href="{{ home }}{{ t.slug }}/"{% if rel == t.slug + '/' %} aria-current="page"{% endif %}>{{ t.name }}</a>
-    {% endfor %}{% for p, key in [('install/', 'nav_install'), ('connect/', 'nav_connect'), ('about-esp32/', 'nav_about'), ('developers/', 'nav_dev')] %}<a href="{{ home }}{{ p }}"{% if rel == p %} aria-current="page"{% endif %}>{{ s(key) }}</a>
+    {% endfor %}{% for p, key in [('install/', 'menu_install'), ('connect/', 'menu_connect'), ('about-esp32/', 'menu_about'), ('developers/', 'menu_dev')] %}<a href="{{ home }}{{ p }}"{% if rel == p %} aria-current="page"{% endif %}>{{ s(key) }}</a>
     {% endfor %}
   </nav>
 </header>

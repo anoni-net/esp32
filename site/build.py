@@ -80,9 +80,9 @@ TARGETS = {
 UA = "anoni-esp32-site"
 # 語系（同 anoni-net/www 的 site.toml）：正體中文是預設語系，掛在根目錄。順序同時是語言切換的順序
 LANGS = [
-    {"code": "zh-TW", "html": "zh-Hant-TW", "og": "zh_TW", "prefix": "", "label": "正體"},
-    {"code": "zh-CN", "html": "zh-Hans", "og": "zh_CN", "prefix": "zh-cn/", "label": "简体"},
-    {"code": "en", "html": "en", "og": "en_US", "prefix": "en/", "label": "EN"},
+    {"code": "zh-TW", "name": "正體中文", "html": "zh-Hant-TW", "og": "zh_TW", "prefix": "", "label": "正體"},
+    {"code": "zh-CN", "name": "简体中文", "html": "zh-Hans", "og": "zh_CN", "prefix": "zh-cn/", "label": "简体"},
+    {"code": "en", "name": "English", "html": "en", "og": "en_US", "prefix": "en/", "label": "EN"},
 ]
 CJK = re.compile(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]")
 

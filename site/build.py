@@ -9,9 +9,16 @@
     uv run site/build.py --out DIR       # 產生到 DIR/clearnet 與 DIR/onion，主機部署時用
     uv run site/build.py --check         # 產生到暫存目錄並檢查，CI 執行同一個指令
     uv run site/build.py --offline       # 不讀 assets.anoni.net 的版本資訊（CI 用）
+    uv run site/build.py --check --pseudo  # 還沒翻譯的語系用正體中文的內容建置，檢查各語系的路徑與版面
 
 --check 也用 headless Chrome 以 320、390、1280 三種寬度開每一頁，不能出現橫向捲軸（同 anoni-net/news 的
 layout_check.py），截圖存在 site/.cache/screenshots/。找不到 Chrome 時略過，可以用 CHROME 環境變數指定。
+
+語系照 anoni-net/www：正體中文在根目錄，簡體中文在 zh-cn/，英文在 en/，每一頁在每個語系都有。
+介面文字在 site/strings.toml，頁面在 site/pages/<語系>/，工具介紹頁是 site.md 與 site.<語系>.md，
+site.toml 的名稱、說明、硬體與 OLED 說明寫成 { zh-TW = …, en = … }。strings.toml 有那個語系的表才建置
+那個語系，缺了任何一頁的翻譯建置會失敗。譯文的 front matter 寫 source（翻譯時原文的雜湊），原文改了之後
+建置會列出要跟著改的譯文。
 
 工具的清單來自各工具資料夾的 site.toml，介紹頁的內文是同一個資料夾的 site.md。內文裡可以寫：
 
@@ -20,10 +27,10 @@ layout_check.py），截圖存在 site/.cache/screenshots/。找不到 Chrome �
     <!-- install -->     「前往安裝」的按鈕，連到 install/<工具>/
     <!-- version -->     正式通道目前的版本（建置時讀 latest.json）
     <!-- oled -->        site.toml 的 [[oled]] 列出的 OLED 畫面
-    {root}               網站根目錄的相對路徑，連到站內其他頁面時用
+    {root}               這個語系首頁的相對路徑，連到站內其他頁面時用
     {static:檔名}        static/ 底下的檔案（例如圖片），網址帶內容的雜湊
 
-site/pages/ 的頁面另外可以寫 <!-- versions -->（各工具正式通道的版本）與 <!-- devtools -->（開發用的工具）。
+site/pages/<語系>/ 的頁面另外可以寫 <!-- versions -->（各工具正式通道的版本）與 <!-- devtools -->（開發用的工具）。
 
 讀者分兩種：不會寫程式、接上 USB 就要能裝好並連上裝置的人，以及會寫程式的工程師。每一頁都先寫給前者，
 腳位、建置、版本雜湊這些技術內容放在頁尾的「給開發者」段落或 developers/ 頁。site.toml 寫
@@ -52,6 +59,8 @@ import markdown
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
 
+import esp_web_tools_patch  # 同一個資料夾，uv run site/build.py 時在 sys.path 上
+
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPO_URL = "https://github.com/anoni-net/esp32"
@@ -69,7 +78,28 @@ TARGETS = {
     ]},
 }
 UA = "anoni-esp32-site"
-SITE_DESC = "匿名網路社群 anoni.net 用 ESP32-S3 開發板做的隱私工具：隨身偵測器找出跟著你的藍牙追蹤器，也能檢查旅館房間與會議室。原始碼公開。"
+# 語系（同 anoni-net/www 的 site.toml）：正體中文是預設語系，掛在根目錄。順序同時是語言切換的順序
+LANGS = [
+    {"code": "zh-TW", "html": "zh-Hant-TW", "og": "zh_TW", "prefix": "", "label": "正體"},
+    {"code": "zh-CN", "html": "zh-Hans", "og": "zh_CN", "prefix": "zh-cn/", "label": "简体"},
+    {"code": "en", "html": "en", "og": "en_US", "prefix": "en/", "label": "EN"},
+]
+CJK = re.compile(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]")
+
+
+def load_strings():
+    return tomllib.loads((SITE / "strings.toml").read_text(encoding="utf-8"))
+
+
+def source_hash(data: bytes) -> str:
+    """譯文記下的原文雜湊（front matter 的 source、strings.toml 的 _source）"""
+    import hashlib
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
+def lang_span(fw):
+    """韌體語系的名稱（正體中文、简体中文、English）用那個語系寫，標上 lang"""
+    return Markup('<span lang="{}">{}</span>').format(fw["lang"], fw["label"])
 
 
 def load_tools():
@@ -137,11 +167,21 @@ def commit_in_repo(commit):
 
 
 class Site:
-    def __init__(self, offline):
+    def __init__(self, offline, pseudo=False):
+        self.pseudo = pseudo
         self.tools = load_tools()
         self.env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True,
                                undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
-        self.env.globals.update(icon=icon, qr=qr)
+        self.env.globals.update(icon=icon, qr=qr, lang_span=lang_span)
+        self.strings = load_strings()
+        # 正體中文一定建置。其他語系在 strings.toml 有那個表才建置，頁面與工具介紹頁也要都有翻譯（缺了建置失敗）。
+        # --pseudo 時沒有翻譯的語系用正體中文的內容代替，只給開發時檢查路徑與版面用，不能部署
+        self.langs = [L for L in LANGS if L["code"] == "zh-TW" or L["code"] in self.strings or pseudo]
+        for L in self.langs:
+            self.strings.setdefault(L["code"], self.strings["zh-TW"])
+        self.stale = []  # 正體中文改過、譯文還沒跟上的檔案，--check 時列出來提醒
+        self.check_strings()
+        self._localized = {}
         # 每個發布通道讀一次 latest.json。工具的版本是它主要通道（第一個語系）的版本
         self.channel_versions = {}
         for t in self.tools:
@@ -151,84 +191,172 @@ class Site:
                     if v:
                         v["linked"] = commit_in_repo(v["commit"])
                     self.channel_versions[ch] = v
-        self.versions = {t["slug"]: self.channel_versions.get(t["channel"]) for t in self.tools}
 
-    # 頁面：(輸出路徑, 模板, 內容)
+    # ---- 語系 ----
+
+    def check_strings(self):
+        keys = set(self.strings["zh-TW"])
+        src = source_hash(json.dumps(self.strings["zh-TW"], ensure_ascii=False, sort_keys=True).encode())
+        for L in self.langs[1:]:
+            table = self.strings[L["code"]]
+            if table is self.strings["zh-TW"]:
+                continue
+            have = set(table) - {"_source"}
+            if have != keys:
+                raise SystemExit(f"site/strings.toml：[{L['code']}] 的鍵跟 [zh-TW] 不同，"
+                                 f"少了 {sorted(keys - have)}，多了 {sorted(have - keys)}")
+            if table.get("_source") != src:
+                self.stale.append(f"site/strings.toml 的 [{L['code']}]（正體中文目前是 _source = \"{src}\"）")
+
+    def s_for(self, lang, root):
+        """模板與頁面用的 s('鍵', 名稱=值)：這個語系的介面文字，{root}、{home}、{repo} 自動帶入。"""
+        table = self.strings[lang["code"]]
+        home = root + lang["prefix"]
+
+        def s(key, **kw):
+            if key not in table:
+                raise SystemExit(f"site/strings.toml 沒有 {key}")
+            kw.setdefault("root", root)
+            kw.setdefault("home", home)
+            kw.setdefault("repo", REPO_URL)
+            return Markup(table[key]).format(**kw)
+        return s
+
+    def loc(self, value, lang, where):
+        """site.toml 的欄位：字串（只有正體中文）或 { zh-TW = …, en = … } 每個語系一份。"""
+        code = lang["code"]
+        if isinstance(value, dict):
+            if code in value:
+                return value[code]
+            if self.pseudo or code == "zh-TW":
+                return value["zh-TW"]
+        elif code == "zh-TW" or self.pseudo:
+            return value
+        raise SystemExit(f"{where} 沒有 {code} 的翻譯，寫成 {{ zh-TW = …, {code} = … }}")
+
+    def translated(self, src, lang, where):
+        """譯文檔（site/pages/<語系>/x.md、<工具>/site.<語系>.md）：讀它的內容，順便比對 source 跟原文的雜湊。
+        src 是正體中文的原文檔，回傳（front matter, 內文）。"""
+        if lang["code"] == "zh-TW":
+            return split_front(src.read_text(encoding="utf-8"), required=src.parent.name == "zh-TW")
+        f = (SITE / "pages" / lang["code"] / src.name) if src.parent.name == "zh-TW" \
+            else src.with_name(f"site.{lang['code']}.md")
+        if not f.exists():
+            if self.pseudo:
+                return self.translated(src, LANGS[0], where)
+            raise SystemExit(f"{where}：沒有 {f.relative_to(ROOT)}")
+        meta, body = split_front(f.read_text(encoding="utf-8"), required=True)
+        want = source_hash(src.read_bytes())
+        if meta.get("source") != want:
+            self.stale.append(f"{f.relative_to(ROOT)}（原文 {src.relative_to(ROOT)} 目前是 source = \"{want}\"）")
+        return meta, body
+
+    def tools_in(self, lang):
+        """這個語系的工具清單：名稱、說明、硬體、OLED 說明與介紹頁內文換成翻譯，網頁安裝的韌體把同語系的排第一。"""
+        code = lang["code"]
+        if code not in self._localized:
+            out = []
+            for t in self.tools:
+                where = f"{t['slug']}/site.toml"
+                lt = dict(t)
+                for k in ("name", "summary", "hardware"):
+                    lt[k] = self.loc(t[k], lang, f"{where} 的 {k}")
+                lt["oled"] = [dict(o, caption=self.loc(o["caption"], lang, f"{where} 的 [[oled]] caption"))
+                              for o in t.get("oled", [])]
+                lt["body"] = self.translated(t["dir"] / "site.md", lang, f"{t['slug']} 的介紹頁")[1]
+                lt["firmware"] = sorted(t["firmware"], key=lambda f: f["lang"] != code)
+                out.append(lt)
+            self._localized[code] = out
+        return self._localized[code]
+
+    def user_tools(self, lang):
+        """給一般使用者的工具，列在首頁與導覽列。"""
+        return [t for t in self.tools_in(lang) if t["audience"] != "dev"]
+
+    # ---- 頁面 ----
+
     def pages(self):
+        """(語系, 語系底下的路徑, 模板, 內容)。每個語系的頁面都一樣，輸出在語系的 prefix 底下。"""
+        for L in self.langs:
+            yield from self.lang_pages(L)
+
+    def lang_pages(self, L):
+        S = self.s_for(L, "")
+        tools = self.tools_in(L)
         # 首頁列出全部的工具，開發用的排在後面、用不同的樣式標出來。導覽列只放給一般使用者的工具
-        yield "", "home.html.j2", {"title": "ESP32 工坊", "description": SITE_DESC,
-                                   "tools": self.user_tools + [t for t in self.tools if t["audience"] == "dev"],
-                                   "hero_v": {t["slug"]: self.file_v(t["dir"] / "site" / "shots" / "alert.png") for t in self.tools}}
-        for t in self.tools:
-            yield f"{t['slug']}/", "tool.html.j2", {"title": t["name"], "tool": t, "description": t["summary"],
-                                                   "html_body": self.body(t, depth=1)}
+        yield L, "", "home.html.j2", {"title": S("site_name"), "description": S("site_desc"),
+                                      "tools": self.user_tools(L) + [t for t in tools if t["audience"] == "dev"]}
+        for t in tools:
+            yield L, f"{t['slug']}/", "tool.html.j2", {"title": t["name"], "tool": t, "description": t["summary"],
+                                                      "tool_md": t["body"]}
             if t["scenarios"]:
-                yield f"demo/{t['slug']}/", "demo.html.j2", {"title": f"{t['name']}的操作頁面（示範）", "tool": t,
-                                                             "description": f"在網頁上試試{t['name']}的操作頁面，用的是虛構的示範資料。",
-                                                             "scenarios": t["scenarios"].DEMO}
+                yield L, f"demo/{t['slug']}/", "demo.html.j2", {
+                    "title": S("demo_title", name=t["name"]), "tool": t, "description": S("demo_desc", name=t["name"]),
+                    "scenarios": self.demo_scenarios(t, L)}
         # 安裝頁：install/ 選工具，install/<工具>/ 選語系並安裝。工具與語系變多時每一頁都還是短的
-        yield "install/", "install.html.j2", {"title": "安裝韌體", "tools": self.tools,
-                                              "description": "用電腦的 Chrome 或 Edge，接上 ESP32-S3 開發板，按一下就能安裝社群的韌體，不需要寫程式。"}
-        for t in self.tools:
+        yield L, "install/", "install.html.j2", {"title": S("nav_install"), "tools": tools, "description": S("install_desc")}
+        for t in tools:
             if t.get("install") != "web":
                 continue
-            yield f"install/{t['slug']}/", "install_tool.html.j2", {
-                "title": f"安裝{t['name']}", "tool": t, "firmware": [self.firmware_info(t, f) for f in t["firmware"]],
-                "description": f"用電腦的 Chrome 或 Edge，接上 ESP32-S3 開發板，按一下就能安裝{t['name']}，不需要寫程式。"}
-        for p in sorted((SITE / "pages").glob("*.md")):
-            meta, body = split_front(p.read_text(encoding="utf-8"))
-            yield f"{p.stem}/", "page.html.j2", {"title": meta["title"], "lead": meta.get("lead", ""),
-                                                 "description": meta.get("lead") or SITE_DESC,
-                                                 "html_body": self.page_md(body, depth=1),
-                                                 "tools": self.tools}
+            yield L, f"install/{t['slug']}/", "install_tool.html.j2", {
+                "title": S("install_tool_title", name=t["name"]), "tool": t,
+                "firmware": [self.firmware_info(t, f, L) for f in t["firmware"]],
+                "esp_web_tools": esp_web_tools_patch.out_name(L["code"]),
+                "description": S("it_desc", name=t["name"])}
+        for p in sorted((SITE / "pages" / "zh-TW").glob("*.md")):
+            meta, body = self.translated(p, L, f"site/pages/{p.name}")
+            yield L, f"{p.stem}/", "page.html.j2", {"title": meta["title"], "lead": meta.get("lead", ""),
+                                                    "description": meta.get("lead") or S("site_desc"),
+                                                    "body_md": body, "tools": tools}
 
-    def firmware_info(self, tool, fw):
+    def demo_scenarios(self, tool, lang):
+        """模擬面板的情境（標題、說明與假資料）。第二階段換成每個語系各自的版本"""
+        return tool["scenarios"].DEMO
+
+    def firmware_info(self, tool, fw, lang):
         """安裝按鈕要的資料。manifest.json 在 assets.anoni.net 快取 12 小時，網址帶那個通道韌體的 SHA-256，
         換版之後網址就不同。部署腳本在 latest.json 變動時重建網頁，網址跟著換。韌體檔名本身帶雜湊，內容不會變"""
         v = self.channel_versions.get(fw["channel"]) or {}
         return dict(fw, manifest=f"https://assets.anoni.net/{fw['channel']}/manifest.json?v={v.get('sha256', '')[:12] or '0'}",
-                    build=v.get("build", ""), version_html=self.version_block(tool, fw["channel"]))
+                    build=v.get("build", ""), version_html=self.version_block(tool, lang, fw["channel"]))
 
-    @property
-    def user_tools(self):
-        """給一般使用者的工具，列在首頁與導覽列。"""
-        return [t for t in self.tools if t["audience"] != "dev"]
+    # ---- 內文 ----
+    # 內文裡的 {root} 是這個語系首頁的相對路徑（站內頁面的連結），{static:檔名} 與截圖才用網站根目錄
 
-    def page_md(self, text, depth):
-        root = "../" * depth
-        out = self.md(text, depth, None)
+    def page_md(self, text, lang, root):
+        home = root + lang["prefix"]
+        out = self.md(text, lang, root, None)
         out = re.sub(r"(<p>)?<!-- versions -->(</p>)?",
-                     lambda m: "".join(f'<h3>{html.escape(t["name"])}</h3>{self.version_block(t)}' for t in self.tools if t.get("channel")), out)
-        out = re.sub(r"(<p>)?<!-- devtools -->(</p>)?", lambda m: self.devtools(root), out)
+                     lambda m: "".join(f'<h3>{html.escape(t["name"])}</h3>{self.version_block(t, lang)}'
+                                       for t in self.tools_in(lang) if t.get("channel")), out)
+        out = re.sub(r"(<p>)?<!-- devtools -->(</p>)?", lambda m: self.devtools(lang, home), out)
         return out
 
-    def devtools(self, root):
-        items = "".join(f'<li class="card cat-dev"><p class="tag">開發用</p><h3><a href="{root}{t["slug"]}/">{html.escape(t["name"])}</a></h3>'
-                        f'<p>{html.escape(t["summary"])}</p><p class="meta">需要：{html.escape(t["hardware"])}，從原始碼建置安裝</p>'
-                        f'<p class="more"><a href="#build">從原始碼建置的步驟</a></p></li>'
-                        for t in self.tools if t["audience"] == "dev")
+    def devtools(self, lang, home):
+        S = self.s_for(lang, "")
+        items = "".join(f'<li class="card cat-dev"><p class="tag">{S("tag_dev")}</p><h3><a href="{home}{t["slug"]}/">{html.escape(t["name"])}</a></h3>'
+                        f'<p>{html.escape(t["summary"])}</p><p class="meta">{S("needs_pio", hardware=t["hardware"])}</p>'
+                        f'<p class="more"><a href="#build">{S("link_build")}</a></p></li>'
+                        for t in self.tools_in(lang) if t["audience"] == "dev")
         return f'<ul class="cards">{items}</ul>'
 
-    def body(self, tool, depth):
-        return self.md(tool["body"], depth, tool)
-
-    def md(self, text, depth, tool):
-        root = "../" * depth
+    def md(self, text, lang, root, tool):
+        home = root + lang["prefix"]
         out = markdown.markdown(text, extensions=["tables", "fenced_code", "attr_list"], output_format="html")
         if tool:
-            out = re.sub(r"(<p>)?<!-- shot ([\w-]+) -->(</p>)?", lambda m: self.shot(tool, m.group(2), root), out)
-            out = re.sub(r"(<p>)?<!-- demo -->(</p>)?", lambda m: self.demo_button(tool, root), out)
-            out = re.sub(r"(<p>)?<!-- install -->(</p>)?", lambda m: self.install_button(tool, root), out)
-            out = re.sub(r"(<p>)?<!-- version -->(</p>)?", lambda m: self.version_block(tool), out)
-            out = re.sub(r"(<p>)?<!-- oled -->(</p>)?", lambda m: self.oled(tool, root), out)
+            out = re.sub(r"(<p>)?<!-- shot ([\w-]+) -->(</p>)?", lambda m: self.shot(tool, m.group(2), lang, root), out)
+            out = re.sub(r"(<p>)?<!-- demo -->(</p>)?", lambda m: self.demo_button(tool, lang, home), out)
+            out = re.sub(r"(<p>)?<!-- install -->(</p>)?", lambda m: self.install_button(tool, lang, home), out)
+            out = re.sub(r"(<p>)?<!-- version -->(</p>)?", lambda m: self.version_block(tool, lang), out)
+            out = re.sub(r"(<p>)?<!-- oled -->(</p>)?", lambda m: self.oled(tool, lang, root), out)
         # {static:檔名}：static/ 底下的檔案，網址帶內容的雜湊（同模板的 asset()）
         out = re.sub(r"\{static:([\w./-]+)\}", lambda m: f"{root}static/{m.group(1)}?v={self.static_v(m.group(1))}", out)
         # 表格包一層，窄螢幕時可以左右捲動
         out = out.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
-        return out.replace("{root}", root)
+        return out.replace("{root}", home)
 
-    def scenario(self, tool, key):
-        for s in tool["scenarios"].DEMO:
+    def scenario(self, tool, key, lang):
+        for s in self.demo_scenarios(tool, lang):
             if s["key"] == key:
                 return s
         raise SystemExit(f"{tool['slug']}/site.md：沒有 {key} 這個情境")
@@ -239,51 +367,79 @@ class Site:
         import hashlib
         return hashlib.sha256(path.read_bytes()).hexdigest()[:10] if path.exists() else "0"
 
-    def shot(self, tool, key, root):
-        s = self.scenario(tool, key)
+    def shot_url(self, tool, key, lang, root):
+        """模擬面板的截圖。第二階段每個語系各一組"""
         v = self.file_v(tool["dir"] / "site" / "shots" / f"{key}.png")
-        alt = f"模擬面板的「{s['title']}」畫面：{s['desc']}"
-        return (f'<figure class="phone"><a href="{root}demo/{tool["slug"]}/#{key}">'
-                f'<img src="{root}shots/{tool["slug"]}/{key}.png?v={v}" width="390" height="844" alt="{html.escape(alt)}" loading="lazy"></a>'
-                f'<figcaption>{html.escape(s["title"])}（示範資料）</figcaption></figure>')
+        return f"{root}shots/{tool['slug']}/{key}.png?v={v}"
 
-    def oled(self, tool, root):
+    def shot(self, tool, key, lang, root):
+        S = self.s_for(lang, root)
+        s = self.scenario(tool, key, lang)
+        return (f'<figure class="phone"><a href="{root}{lang["prefix"]}demo/{tool["slug"]}/#{key}">'
+                f'<img src="{self.shot_url(tool, key, lang, root)}" width="390" height="844" alt="{S("shot_alt", title=s["title"], desc=s["desc"])}" loading="lazy"></a>'
+                f'<figcaption>{S("shot_caption", title=s["title"])}</figcaption></figure>')
+
+    def oled(self, tool, lang, root):
+        S = self.s_for(lang, root)
         items = "".join(f'<figure><img src="{root}oled/{tool["slug"]}/{html.escape(o["file"])}'
                         f'?v={self.file_v(tool["dir"] / "site" / "oled" / o["file"])}" width="512" height="256" '
-                        f'alt="OLED 畫面：{html.escape(o["caption"])}" loading="lazy"><figcaption>{html.escape(o["caption"])}</figcaption></figure>'
+                        f'alt="{S("oled_alt", caption=o["caption"])}" loading="lazy"><figcaption>{html.escape(o["caption"])}</figcaption></figure>'
                         for o in tool.get("oled", []))
         return f'<div class="oled">{items}</div>'
 
-    def demo_button(self, tool, root):
-        return f'<p class="actions"><a class="btn" href="{root}demo/{tool["slug"]}/">在網頁上試試看操作頁面</a></p>'
+    def demo_button(self, tool, lang, home):
+        return f'<p class="actions"><a class="btn" href="{home}demo/{tool["slug"]}/">{self.s_for(lang, "")("demo_button")}</a></p>'
 
-    def install_button(self, tool, root):
-        return f'<p class="actions"><a class="btn solid" href="{root}install/{tool["slug"]}/">前往安裝</a></p>'
+    def install_button(self, tool, lang, home):
+        return f'<p class="actions"><a class="btn solid" href="{home}install/{tool["slug"]}/">{self.s_for(lang, "")("install_go")}</a></p>'
 
-    def version_block(self, tool, channel=None):
+    def version_block(self, tool, lang, channel=None):
+        S = self.s_for(lang, "")
         channel = channel or tool["channel"]
         v = self.channel_versions.get(channel)
         if not v:
-            return '<p class="note">目前的版本資訊暫時讀不到，請到原始碼的頁面查看。</p>'
+            return f'<p class="note">{S("ver_unavailable")}</p>'
         commit = html.escape(v["commit"])
-        src = (f'<a href="{REPO_URL}/tree/{commit}">{commit}</a>' if v["linked"]
-               else f'{commit}（搬到這個 repo 之前建置的版本，原始碼裡查不到這個 commit）')
+        src = (f'<a href="{REPO_URL}/tree/{commit}">{commit}</a>' if v["linked"] else S("ver_old_commit", commit=v["commit"]))
         return ('<dl class="version">'
-                f'<dt>建置時間</dt><dd>{html.escape(v["build"])}</dd>'
+                f'<dt>{S("ver_build")}</dt><dd>{html.escape(v["build"])}</dd>'
                 f'<dt>commit</dt><dd>{src}</dd>'
                 f'<dt>SHA-256</dt><dd><code>{html.escape(v["sha256"])}</code></dd>'
-                f'<dt>檔案</dt><dd><a href="https://assets.anoni.net/{channel}/{html.escape(v["file"])}">{html.escape(v["file"])}</a></dd>'
+                f'<dt>{S("ver_file")}</dt><dd><a href="https://assets.anoni.net/{channel}/{html.escape(v["file"])}">{html.escape(v["file"])}</a></dd>'
                 '</dl>')
 
     @staticmethod
     def static_v(name):
         """static/ 底下檔案的版本參數（同 anoni-net/www 的 asset()）：每個檔案各自的內容雜湊，改了哪個檔案
-        就只換那個網址。ESP Web Tools 的入口檔會再載入同一個資料夾的其他檔案，用整個資料夾的雜湊。"""
+        就只換那個網址。ESP Web Tools 的入口檔會再載入同一個資料夾的其他檔案，用整個資料夾的雜湊。
+        各語系的 esp-web-tools-<語系>/ 是建置時從 esp-web-tools/ 產生的，用同一份原始檔與修改程式的雜湊。"""
         import hashlib
-        f = SITE / "static" / name
-        files = (sorted(x for x in f.parent.iterdir() if x.is_file()) + [SITE / "esp_web_tools_patch.py"]
-                 if name.startswith("esp-web-tools/") else [f])
+        if name.startswith("esp-web-tools"):
+            src = SITE / "static" / "esp-web-tools"
+            files = sorted(x for x in src.iterdir() if x.is_file()) + [SITE / "esp_web_tools_patch.py"]
+        else:
+            files = [SITE / "static" / name]
         return hashlib.sha256(b"".join(x.read_bytes() for x in files)).hexdigest()[:10]
+
+    def render(self, tpl, lang, rel, root, cfg, target, **ctx):
+        path = rel if rel == "404.html" else lang["prefix"] + rel
+        S = self.s_for(lang, root)
+        # 內文在這裡才轉成 HTML：連結要用這一頁的 root
+        if "body_md" in ctx:
+            ctx["html_body"] = self.page_md(ctx.pop("body_md"), lang, root)
+        if "tool_md" in ctx:
+            ctx["html_body"] = self.md(ctx.pop("tool_md"), lang, root, ctx["tool"])
+        page = self.env.get_template(tpl).render(
+            root=root, home=root + lang["prefix"], rel=rel, path=path, L=lang, s=S,
+            alternates=[(other, root + other["prefix"] + ("" if rel == "404.html" else rel)) for other in self.langs],
+            base=cfg["base"], onion_location=cfg["onion_location"] and cfg["onion_location"] + path,
+            repo=REPO_URL, target=target, nav_tools=self.user_tools(lang),
+            shot_url=lambda t, key: self.shot_url(t, key, lang, root),
+            asset=lambda name: f"{root}static/{name}?v={self.static_v(name)}",
+            og_image=f"{cfg['base']}static/og.png?v={self.static_v('og.png')}", **ctx)
+        for old, new in cfg["rewrite"]:
+            page = page.replace(old, new)
+        return path, page
 
     def build(self, out, target):
         cfg = TARGETS[target]
@@ -292,28 +448,30 @@ class Site:
             shutil.rmtree(out)
         out.mkdir(parents=True)
         shutil.copytree(SITE / "static", out / "static")
-        # ESP Web Tools：一般安裝不清除 flash、對話框翻成正體中文（site/esp_web_tools_patch.py）
-        import esp_web_tools_patch
-        patch_problems = esp_web_tools_patch.apply(out / "static" / "esp-web-tools")
-        if patch_problems:
-            raise SystemExit("\n".join(patch_problems))
-        # 404 放在根目錄，由 nginx 的 error_page 送出，任何深度的網址都可能用到，連結用絕對路徑
-        pages = list(self.pages()) + [("404.html", "404.html.j2", {"title": "找不到這一頁", "description": SITE_DESC})]
+        # ESP Web Tools：一般安裝不清除 flash、對話框翻成各語系（site/esp_web_tools_patch.py），每個語系一份
+        for L in self.langs:
+            d = out / "static" / esp_web_tools_patch.out_name(L["code"])
+            if not d.exists():
+                shutil.copytree(SITE / "static" / "esp-web-tools", d)
+            patch_problems = esp_web_tools_patch.apply(d, L["code"], fallback="zh-TW" if self.pseudo else None)
+            if patch_problems:
+                raise SystemExit("\n".join(patch_problems))
         sitemap = []
-        for path, tpl, ctx in pages:
-            root = prefix if path == "404.html" else "../" * path.count("/")
-            page = self.env.get_template(tpl).render(
-                root=root, path=path, base=cfg["base"], onion_location=cfg["onion_location"] and cfg["onion_location"] + path,
-                repo=REPO_URL, target=target, nav_tools=self.user_tools,
-                asset=lambda name, root=root: f"{root}static/{name}?v={self.static_v(name)}",
-                og_image=f"{cfg['base']}static/og.png?v={self.static_v('og.png')}", **ctx)
-            for old, new in cfg["rewrite"]:
-                page = page.replace(old, new)
-            dest = out / path if path.endswith(".html") else out / path / "index.html"
+        for L, rel, tpl, ctx in self.pages():
+            path, page = self.render(tpl, L, rel, "../" * (L["prefix"] + rel).count("/"), cfg, target, **ctx)
+            dest = out / path / "index.html"
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(page, encoding="utf-8")
-            if path != "404.html":
-                sitemap.append(cfg["base"] + path)
+            sitemap.append(cfg["base"] + path)
+        # 404 放在根目錄，由 nginx 的 error_page 送出，任何深度的網址都可能用到，連結用絕對路徑。
+        # 每個語系寫在同一頁（同 anoni-net/www）
+        zh = self.langs[0]
+        messages = [{"L": L, "s": self.s_for(L, prefix), "home": prefix + L["prefix"], "tools": self.tools_in(L)}
+                    for L in self.langs]
+        _, page = self.render("404.html.j2", zh, "404.html", prefix, cfg, target,
+                              title=self.s_for(zh, prefix)("nf_title"), description=self.s_for(zh, prefix)("site_desc"),
+                              messages=messages)
+        (out / "404.html").write_text(page, encoding="utf-8")
         (out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "".join(f"<url><loc>{html.escape(u)}</loc></url>\n" for u in sitemap) + "</urlset>\n", encoding="utf-8")
@@ -327,50 +485,66 @@ class Site:
                 if src.exists():
                     shutil.copytree(src, out / kind / t["slug"])
             if t["scenarios"]:
-                self.build_frames(t, out / "demo" / t["slug"] / "frame")
+                for L in self.langs:
+                    self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame")
 
-    def build_frames(self, tool, out):
-        """模擬面板：真正的面板網頁，fetch 換成回傳情境的假資料。"""
+    def build_frames(self, tool, lang, out):
+        """模擬面板：真正的面板網頁，fetch 換成回傳情境的假資料。第二階段換成各語系翻譯過的面板"""
         out.mkdir(parents=True, exist_ok=True)
         panel = (tool["dir"] / tool["demo"]["page"]).read_text(encoding="utf-8")
         marker = "<script>\nconst $"
         if marker not in panel:
             raise SystemExit(f"{tool['demo']['page']} 裡找不到插入點 {marker!r}")
-        for s in tool["scenarios"].DEMO:
+        for s in self.demo_scenarios(tool, lang):
             page = panel.replace(marker, tool["scenarios"].demo_script(s) + marker, 1)
             page = page.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
             (out / f"{s['key']}.html").write_text(page, encoding="utf-8")
 
 
-def split_front(text):
-    """頁面開頭的 +++ 區塊是 TOML。"""
+def split_front(text, required=True):
+    """頁面開頭的 +++ 區塊是 TOML。頁面要有 title，譯文要有 source（翻譯時原文的雜湊）"""
     m = re.match(r"\+\+\+\n(.*?)\n\+\+\+\n", text, re.S)
     if not m:
-        raise SystemExit("頁面開頭要有 +++ 包住的 title")
+        if not required:
+            return {}, text
+        raise SystemExit("頁面開頭要有 +++ 包住的 front matter")
     return tomllib.loads(m.group(1)), text[m.end():]
 
 
-def check(out, target):
-    """站內連結都要找得到檔案，onion 那份不能有 clearnet 的 anoni.net 網址，頁面不載入外部資源。"""
+def check(out, target, langs, pseudo=False):
+    """站內連結都要找得到檔案，onion 那份不能有 clearnet 的 anoni.net 網址，頁面不載入外部資源。
+    譯文的頁面：英文不能有中文字，簡體中文不能有正體字（site/trad_chars.txt），標了 lang 的元素（語言切換、
+    韌體語系的名稱）不算。--pseudo 的語系內容是正體中文，不檢查用字。"""
     problems = []
     prefix = urlparse(TARGETS[target]["base"]).path
+    by_prefix = {L["prefix"].rstrip("/"): L for L in langs if L["prefix"]}
+    trad = set((SITE / "trad_chars.txt").read_text(encoding="utf-8").strip()) if (SITE / "trad_chars.txt").exists() else set()
     for f in out.rglob("*.html"):
         rel = f.relative_to(out)
         text = f.read_text(encoding="utf-8")
         frame = "frame" in rel.parts
+        lang = by_prefix.get(rel.parts[0]) if len(rel.parts) > 1 else None
+        parts = rel.parts[1:] if lang else rel.parts
+        if lang and not frame and not pseudo:
+            body = re.sub(r'<(\w+)\b[^>]*\blang="(?!' + re.escape(lang["html"]) + r')[^"]*"[^>]*>.*?</\1>', "", text, flags=re.S)
+            body = re.sub(r"<script\b.*?</script>|<!--.*?-->", "", body, flags=re.S)
+            if lang["code"] == "en" and CJK.search(body):
+                problems.append(f"{target}/{rel}：英文頁面有中文字：{CJK.search(body).group(0)}")
+            if lang["code"] == "zh-CN" and (bad := sorted({c for c in body if c in trad})):
+                problems.append(f"{target}/{rel}：簡體中文頁面有正體字：{''.join(bad)}")
         if not frame:
             # 只允許安裝頁載入站內的 ESP Web Tools（CSP 是 script-src 'self'），不能有 inline 的 script、事件與 style
             scripts = re.findall(r"<script\b[^>]*>", text)
-            if any(not re.search(r'type="module" src="[./]*static/esp-web-tools/install-button\.js(\?v=\w+)?"', s) for s in scripts) \
+            if any(not re.search(r'type="module" src="[./]*static/esp-web-tools(-[a-z-]+)?/install-button\.js(\?v=\w+)?"', s) for s in scripts) \
                     or re.search(r"<script\b[^>]*>[^<]", text) or re.search(r'\son[a-z]+=|style="', text):
                 problems.append(f"{target}/{rel}：頁面有 inline 的 script、事件或 style，CSP 會擋下")
-            if scripts and not (rel.parts[0] == "install" and len(rel.parts) == 3):
+            if scripts and not (parts[0] == "install" and len(parts) == 3):
                 problems.append(f"{target}/{rel}：只有各工具的安裝頁（install/<工具>/）可以載入 script")
             for m in re.finditer(r'(?:href|src)="([^"]+)"', text):
                 url = html.unescape(m.group(1))
                 if re.match(r"(https?:|mailto:)", url):
-                    # canonical 與一般連結不算，樣式、圖示、圖片、script、iframe 才算載入
-                    if re.search(r'<(img|script|iframe|link(?![^>]*rel="canonical"))\b[^>]*(?:href|src)="'
+                    # canonical、hreflang 與一般連結不算，樣式、圖示、圖片、script、iframe 才算載入
+                    if re.search(r'<(img|script|iframe|link(?![^>]*rel="(?:canonical|alternate)"))\b[^>]*(?:href|src)="'
                                  + re.escape(m.group(1)) + '"', text):
                         problems.append(f"{target}/{rel}：載入外部資源 {url}")
                     continue
@@ -397,18 +571,19 @@ def main():
     ap.add_argument("--out", type=Path)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--pseudo", action="store_true", help="還沒有翻譯的語系用正體中文的內容建置，只給開發時檢查路徑與版面")
     a = ap.parse_args()
-    site = Site(a.offline)
+    site = Site(a.offline, a.pseudo)
     tmp = tempfile.TemporaryDirectory() if a.check and not a.out else None
     base = Path(tmp.name) if tmp else (a.out or SITE / "public")
     problems = []
     for target in TARGETS:
         site.build(base / target, target)
-        problems += check(base / target, target)
+        problems += check(base / target, target, site.langs, a.pseudo)
     notice = None
     if a.check:
         import layout_check
-        pages = [p for p, _, _ in site.pages()] + ["404.html"]
+        pages = [L["prefix"] + rel for L, rel, _, _ in site.pages()] + ["404.html"]
         layout_problems, notice = layout_check.run(base / "clearnet", pages, SITE / ".cache" / "screenshots", prefix="esp32")
         problems += layout_problems
     for p in problems:
@@ -417,6 +592,10 @@ def main():
         sys.exit(f"有 {len(problems)} 個問題")
     if notice:
         print(notice)
+    if site.stale and not a.pseudo:
+        print(f"提醒：{len(site.stale)} 份譯文的原文改過了，翻譯跟上之後把 source 改成目前的值：")
+        for s in site.stale:
+            print(f"  {s}")
     print(f"已產生 {base}/clearnet 與 {base}/onion")
 
 

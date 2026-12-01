@@ -3,36 +3,36 @@
 {% block main %}
 <section class="hero">
   <div>
-  <h1>ESP32 工坊</h1>
-  <p class="lead">用一塊幾百元的 ESP32-S3 開發板，做出可以帶在身上的隱私工具。不需要會寫程式：用電腦接上 USB 線，在網頁上按一下就能安裝，之後用手機連上開發板就能操作。</p>
-  <p class="actions"><a class="btn solid" href="{{ root }}install/">安裝韌體</a><a class="btn" href="{{ root }}connect/">連上裝置</a></p>
+  <h1>{{ s('site_name') }}</h1>
+  <p class="lead">{{ s('home_lead') }}</p>
+  <p class="actions"><a class="btn solid" href="{{ home }}install/">{{ s('nav_install') }}</a><a class="btn" href="{{ home }}connect/">{{ s('nav_connect') }}</a></p>
   </div>
   {% for t in tools if t.scenarios %}{% if loop.first %}
-  <figure class="phone hero-shot"><a href="{{ root }}demo/{{ t.slug }}/"><img src="{{ root }}shots/{{ t.slug }}/alert.png?v={{ hero_v[t.slug] }}" width="390" height="844" alt="{{ t.name }}的操作頁面，顯示一個跟著你的 Find My 配件觸發了警示（示範資料）"></a>
-    <figcaption>{{ t.name }}的操作頁面（示範資料）</figcaption></figure>
+  <figure class="phone hero-shot"><a href="{{ home }}demo/{{ t.slug }}/"><img src="{{ shot_url(t, 'alert') }}" width="390" height="844" alt="{{ s('home_hero_alt', name=t.name) }}"></a>
+    <figcaption>{{ s('home_hero_caption', name=t.name) }}</figcaption></figure>
   {% endif %}{% endfor %}
 </section>
 
-<h2>工具</h2>
+<h2>{{ s('home_tools') }}</h2>
 <ul class="cards">
 {% for t in tools %}
-  {%- if t.scenarios %}{% set lh, lt = root ~ 'demo/' ~ t.slug ~ '/', '在網頁上試試看操作畫面' %}
-  {%- elif t.install == 'pio' %}{% set lh, lt = root ~ 'developers/#build', '從原始碼建置的步驟' %}
+  {%- if t.scenarios %}{% set lh, lt = home ~ 'demo/' ~ t.slug ~ '/', s('link_demo') %}
+  {%- elif t.install == 'pio' %}{% set lh, lt = home ~ 'developers/#build', s('link_build') %}
   {%- else %}{% set lh, lt = none, none %}{% endif %}
-  {{ tool_card(t, root, root ~ t.slug ~ '/', t.name, '需要：' ~ t.hardware ~ ('，從原始碼建置安裝' if t.install == 'pio' else ''), lh, lt) }}
+  {{ tool_card(t, s, home ~ t.slug ~ '/', t.name, s('needs_pio' if t.install == 'pio' else 'needs', hardware=t.hardware), lh, lt) }}
 {% endfor %}
 </ul>
 
-<h2>三個步驟開始使用</h2>
+<h2>{{ s('home_steps') }}</h2>
 <ol class="steps">
-  <li><strong>準備開發板</strong>：買一塊 ESP32-S3 N16R8 開發板與一條能傳資料的 USB-C 線（<a href="{{ root }}about-esp32/#choose">挑選的方式</a>）。
-    <figure class="board small"><img src="{{ asset('esp32-s3-devkitc-1.png') }}" width="750" height="410" loading="lazy" alt="Espressif 的 ESP32-S3-DevKitC-1 開發板照片：左邊是印著 ESPRESSIF 的金屬殼模組，右側有兩個 USB 孔與 Reset、Boot 兩顆按鈕，上下兩排排針">
-      <figcaption>要買的就是這樣的開發板。照片是 Espressif 原廠的 <span class="nw">ESP32-S3-DevKitC-1</span>，社群常用的相容板外型相同，接頭換成 <span class="nw">USB-C</span>。</figcaption></figure></li>
-  <li><strong>安裝韌體</strong>：用電腦的 Chrome 或 Edge 打開<a href="{{ root }}install/">安裝頁</a>，接上開發板按一下，約兩分鐘裝好。</li>
-  <li><strong>連上裝置</strong>：長按開發板上的 BOOT 鍵，開發板會開一個 Wi-Fi，用手機或電腦連上就能操作，<a href="{{ root }}connect/">連線的步驟</a>。</li>
+  <li>{{ s('home_step1') }}
+    <figure class="board small"><img src="{{ asset('esp32-s3-devkitc-1.png') }}" width="750" height="410" loading="lazy" alt="{{ s('board_alt_small') }}">
+      <figcaption>{{ s('board_caption_small') }}</figcaption></figure></li>
+  <li>{{ s('home_step2') }}</li>
+  <li>{{ s('home_step3') }}</li>
 </ol>
-<p>之後要更新，在操作頁面設定家裡的 Wi-Fi、按一下開發板上的 BOOT 鍵確認，開發板就會從網路下載社群發布的版本，不必再接電腦（<a href="{{ root }}connect/#update">更新的步驟</a>）。</p>
+<p>{{ s('home_update') }}</p>
 
-<h2>給會寫程式的人</h2>
-<p>所有工具的原始碼放在 <a href="{{ repo }}">anoni-net/esp32</a>，以 MIT 授權釋出。從原始碼建置、開發板的腳位、韌體的發布與驗證方式，寫在<a href="{{ root }}developers/">給開發者</a>。</p>
+<h2>{{ s('home_devs_title') }}</h2>
+<p>{{ s('home_devs') }}</p>
 {% endblock %}

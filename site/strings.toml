@@ -1,0 +1,139 @@
+# 專案網頁的介面文字（模板與 site/build.py 用到的），每個語系一個表，鍵要一致。
+#
+# 值可以寫 HTML，模板以 s('鍵', 名稱=值) 取用，{名稱} 換成傳進來的值（會跳脫）。每一頁都有 {root}
+# （網站根目錄的相對路徑）與 {home}（這個語系首頁的相對路徑），連到站內其他頁面時用 {home}。
+# 頁面的內文寫在 site/pages/<語系>/，工具介紹頁寫在 <工具>/site.md 與 site.<語系>.md。
+#
+# 譯文的表裡寫 _source：翻譯時正體中文這個表的雜湊（site/build.py --check 會印出目前的值）。
+# 正體中文改了之後，--check 會提醒哪個語系的介面文字要跟著改。
+
+[zh-TW]
+site_name = "ESP32 工坊"
+site_desc = "匿名網路社群 anoni.net 用 ESP32-S3 開發板做的隱私工具：隨身偵測器找出跟著你的藍牙追蹤器，也能檢查旅館房間與會議室。原始碼公開。"
+title_suffix = "anoni.net ESP32 工坊"
+og_image_alt = "ESP32 工坊：用 ESP32-S3 開發板做的隱私工具"
+skip = "跳到主要內容"
+nav_label = "主要"
+lang_label = "語言"
+nav_install = "安裝韌體"
+nav_connect = "連上裝置"
+nav_about = "ESP32 是什麼"
+nav_dev = "給開發者"
+list_sep = "、"
+
+# 頁尾，連到社群其他網站時用這個語系的版本
+anoni_url = "https://anoni.net/"
+footer_pgp = "PGP 公鑰"
+footer_pgp_url = "https://anoni.net/contact/#pgp"
+footer_newsletter = "訂閱電子報"
+footer_contact = "聯絡方式"
+footer_contact_url = "https://anoni.net/contact/"
+footer_docs = "文件 anoni.net/docs"
+footer_docs_url = "https://anoni.net/docs/"
+footer_news = "新聞導讀 anoni.net/news"
+footer_news_url = "https://anoni.net/news/"
+footer_onion = "Onion 位址："
+footer_onion_note = "。網頁安裝需要 Chrome 或 Edge 的 Web Serial，Tor Browser 沒有這個功能"
+footer_license = '由<a href="{anoni}">匿名網路社群 anoni.net</a> 開發，<a href="{repo}">原始碼</a>以 MIT 授權釋出'
+
+# 工具卡片與共用的段落
+tag_privacy = "隱私工具"
+tag_dev = "開發用"
+needs = "需要：{hardware}"
+needs_pio = "需要：{hardware}，從原始碼建置安裝"
+needs_no_web = "需要：{hardware}，不提供網頁安裝"
+link_build = "從原始碼建置的步驟"
+link_demo = "在網頁上試試看操作畫面"
+need_title = "你需要"
+need_board = '<strong>1 塊開發板</strong>ESP32-S3 N16R8<a class="more" href="{home}about-esp32/#choose">挑選開發板的方式</a>'
+need_cable = "<strong>1 條 USB-C 線</strong>要能傳資料，只能充電的不行"
+need_computer = "<strong>1 台電腦</strong>用 Chrome 或 Edge，手機不行"
+need_time = "<strong>約 10 分鐘</strong>安裝本身約 2 分鐘"
+board_alt_small = "Espressif 的 ESP32-S3-DevKitC-1 開發板照片：左邊是印著 ESPRESSIF 的金屬殼模組，右側有兩個 USB 孔與 Reset、Boot 兩顆按鈕，上下兩排排針"
+board_caption_small = '要買的就是這樣的開發板。照片是 Espressif 原廠的 <span class="nw">ESP32-S3-DevKitC-1</span>，社群常用的相容板外型相同，接頭換成 <span class="nw">USB-C</span>。'
+board_alt = "Espressif 的 ESP32-S3-DevKitC-1 開發板照片，右側有兩個 USB 孔：上面是 USB Port，下面是 USB-to-UART Port。兩個孔左邊各有一顆按鈕，上面是 Reset，下面是 Boot。"
+board_caption = 'Espressif 原廠的 ESP32-S3-DevKitC-1（照片取自 <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html">Espressif 的說明文件</a>）。安裝時接右下角的 <strong>USB-to-UART Port</strong>，原廠板的絲印是 <code>UART</code>，社群常用的相容板是 USB-C 接頭、絲印 <code>COM</code>。旁邊的 <strong>Boot Button</strong> 就是 BOOT 鍵。'
+
+# 首頁
+home_lead = "用一塊幾百元的 ESP32-S3 開發板，做出可以帶在身上的隱私工具。不需要會寫程式：用電腦接上 USB 線，在網頁上按一下就能安裝，之後用手機連上開發板就能操作。"
+home_hero_alt = "{name}的操作頁面，顯示一個跟著你的 Find My 配件觸發了警示（示範資料）"
+home_hero_caption = "{name}的操作頁面（示範資料）"
+home_tools = "工具"
+home_steps = "三個步驟開始使用"
+home_step1 = '<strong>準備開發板</strong>：買一塊 ESP32-S3 N16R8 開發板與一條能傳資料的 USB-C 線（<a href="{home}about-esp32/#choose">挑選的方式</a>）。'
+home_step2 = '<strong>安裝韌體</strong>：用電腦的 Chrome 或 Edge 打開<a href="{home}install/">安裝頁</a>，接上開發板按一下，約兩分鐘裝好。'
+home_step3 = '<strong>連上裝置</strong>：長按開發板上的 BOOT 鍵，開發板會開一個 Wi-Fi，用手機或電腦連上就能操作，<a href="{home}connect/">連線的步驟</a>。'
+home_update = '之後要更新，在操作頁面設定家裡的 Wi-Fi、按一下開發板上的 BOOT 鍵確認，開發板就會從網路下載社群發布的版本，不必再接電腦（<a href="{home}connect/#update">更新的步驟</a>）。'
+home_devs_title = "給會寫程式的人"
+home_devs = '所有工具的原始碼放在 <a href="{repo}">anoni-net/esp32</a>，以 MIT 授權釋出。從原始碼建置、開發板的腳位、韌體的發布與驗證方式，寫在<a href="{home}developers/">給開發者</a>。'
+
+# 安裝頁（install/）
+install_desc = "用電腦的 Chrome 或 Edge，接上 ESP32-S3 開發板，按一下就能安裝社群的韌體，不需要寫程式。"
+install_lead = "選一個工具，用電腦的 Chrome 或 Edge 接上開發板，按一下就能安裝，不需要寫程式。"
+install_choose = "選擇要安裝的工具"
+install_tool_title = "安裝{name}"
+install_card_langs = "操作頁面的語言：{langs}"
+install_go = "前往安裝"
+install_after = '裝好之後，照<a href="{home}connect/">連上裝置</a>的步驟用手機或電腦打開操作頁面。'
+install_devs = '每個工具的安裝頁用 ESP Web Tools 寫入正式通道的韌體，版本與 SHA-256 寫在各安裝頁的最後。從原始碼建置與燒錄的方式見<a href="{home}developers/#build">給開發者</a>。'
+
+# 各工具的安裝頁（install/<工具>/）
+it_desc = "用電腦的 Chrome 或 Edge，接上 ESP32-S3 開發板，按一下就能安裝{name}，不需要寫程式。"
+it_lead = "不需要寫程式，照著四個步驟做，裝好之後用手機就能操作。"
+it_steps = "你的步驟"
+it_s1 = "接上開發板"
+it_s3 = "打開開發板的 Wi-Fi"
+it_s4 = "用手機連上"
+it_plug_1 = "找到開發板右側、靠近 BOOT 鍵的那個 USB 孔，絲印是 <code>COM</code> 或 <code>UART</code>，把線插進去"
+it_plug_2 = "線的另一端接電腦"
+it_plug_3 = "開發板上的燈亮起來，就是有電了"
+it_plug_if = "如果燈沒有亮，換一條線或換電腦上的另一個孔再試。"
+it_choose_lang = "選擇操作頁面的語言："
+it_button = "接上開發板並安裝{name}"
+it_button_lang = "接上開發板並安裝（{label}）"
+it_unsupported = "這個瀏覽器不能直接安裝，手機、Safari、Firefox 與 Tor Browser 都沒有網頁燒錄的功能。請在電腦上用 Chrome 或 Edge 打開 <strong>anoni.net/esp32/install/</strong>。"
+it_not_allowed = "網頁安裝要在 https 的網址底下才能使用，請從 https://anoni.net/esp32/install/ 打開。"
+it_lang_note = "語言是裝進開發板的韌體決定的，之後想換，回到這裡安裝另一個語言即可，設定與記錄都會保留。"
+it_i1 = "按上面的按鈕，瀏覽器跳出一個視窗，選 <code>USB Single Serial</code>（或名稱帶有 usbmodem、usbserial 的那一個），按「連線」"
+it_i2 = "按「安裝{name}」"
+it_i2_multi = "（其他語言的名稱不同，按「安裝」開頭的那一個）"
+it_i3 = "確認畫面再按一次「安裝」"
+it_i4 = "等進度條跑完，大約兩分鐘。這段時間不要拔線，也讓這個分頁留在畫面上"
+it_if1 = "如果視窗裡沒有任何裝置，換一條能傳資料的線，或確認接的是 <code>COM</code>（<code>UART</code>）那個孔。有些開發板在 Mac 上要先裝驅動程式，視窗裡有下載連結。"
+it_if2 = "如果連線失敗或停在一半，拔掉線，按住開發板上的 <code>BOOT</code> 鍵再接上線，放開之後重新按安裝。關掉 Arduino IDE 這類也在使用開發板的程式。"
+it_done = "看到「安裝完成！」就裝好了，按「下一步」再關掉視窗。開發板上原本的設定與記錄都會保留。下一步要打開開發板的 Wi-Fi。"
+it_wifi_1 = "拔掉 USB 線，改接行動電源或手機充電器。想繼續接著電腦也可以"
+it_wifi_2 = "長按開發板上的 <code>BOOT</code> 鍵 2 秒，燈號變色時放開"
+it_wifi_done = "燈每 3 秒亮一下青色，開發板的 Wi-Fi 就開好了。下一步改用手機。"
+# 手機掃描 QR code 之後打開的頁面，這個語系的「連上裝置」
+it_connect_url = "anoni.net/esp32/connect/"
+it_phone_qr = "接下來要用手機操作。用手機的相機掃描這個 QR code，在手機上打開連線的步驟，或在手機的瀏覽器輸入 <code>{url}</code>。"
+it_phone_1 = "手機的 Wi-Fi 設定裡找到 <code>BLE-Tracker-</code> 開頭的名稱，輸入密碼 <code>anoni-tracker</code>"
+it_phone_2 = "操作頁面自動跳出來。沒有的話，用瀏覽器打開 <code>http://192.168.4.1</code>"
+it_phone_done = '看到操作頁面就完成了！第一件事到「設定 → 名稱與密碼」改掉預設的密碼。iPhone、Android 的注意事項與連不上的時候，見<a href="{home}connect/">連上裝置</a>。'
+it_devs = '網頁安裝用 <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>，寫入開機程式、分割表、otadata 與程式槽四段，不碰 NVS 與 flash 記錄。安裝的檔案與正式通道相同：'
+fw_heading = "{label}（{lang}）"
+it_devs_build = '要從原始碼建置，在 <a href="{repo}">anoni-net/esp32</a> 的 <code>{slug}</code> 資料夾執行 <code>pio run -t upload</code>，<a href="{home}developers/#build">建置與燒錄的細節</a>。'
+
+# 模擬面板（demo/<工具>/）
+demo_title = "{name}的操作頁面（示範）"
+demo_desc = "在網頁上試試{name}的操作頁面，用的是虛構的示範資料。"
+demo_lead = "這是{name}的操作頁面，跟韌體裡的是同一份網頁。資料是虛構的示範，按鈕不會連到任何裝置。選一個情境看看各種狀況下的畫面。"
+demo_scenarios = "情境"
+demo_after = '實際使用時，手機或電腦連上開發板的 Wi-Fi 後會自動打開這個頁面（<a href="{home}connect/">連線的步驟</a>）。準備好開發板之後，<a href="{home}install/{slug}/">前往安裝</a>。'
+demo_button = "在網頁上試試看操作頁面"
+shot_alt = "模擬面板的「{title}」畫面：{desc}"
+shot_caption = "{title}（示範資料）"
+oled_alt = "OLED 畫面：{caption}"
+
+# 版本資訊
+ver_unavailable = "目前的版本資訊暫時讀不到，請到原始碼的頁面查看。"
+ver_build = "建置時間"
+ver_file = "檔案"
+ver_old_commit = "{commit}（搬到這個 repo 之前建置的版本，原始碼裡查不到這個 commit）"
+
+# 404，三個語系寫在同一頁
+nf_title = "找不到這一頁"
+nf_body = "這個網址沒有對應的頁面，可能是打錯了，或頁面已經搬走。"
+nf_home = "回到 ESP32 工坊"
+colon = "："

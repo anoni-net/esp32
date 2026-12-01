@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="{{ L.html }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }}{% if path %} · anoni.net ESP32 工坊{% else %} · anoni.net{% endif %}</title>
+<title>{{ title }}{% if rel %} · {{ s('title_suffix') }}{% else %} · anoni.net{% endif %}</title>
 <meta name="description" content="{{ description }}">
 {# 分享卡照 anoni-net/www 的 _layout.html.j2，og.png 是 1200x630 #}
 <meta property="og:title" content="{{ title }}">
@@ -12,10 +12,13 @@
 <meta property="og:image" content="{{ og_image }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ESP32 工坊：用 ESP32-S3 開發板做的隱私工具">
+<meta property="og:image:alt" content="{{ s('og_image_alt') }}">
 <meta property="og:site_name" content="anoni.net">
 <meta property="og:description" content="{{ description }}">
-<meta property="og:locale" content="zh_TW">
+<meta property="og:locale" content="{{ L.og }}">
+{% for other, href in alternates if other.code != L.code %}
+<meta property="og:locale:alternate" content="{{ other.og }}">
+{% endfor %}
 <meta name="twitter:card" content="summary_large_image">
 {% if path == '404.html' %}
 <meta name="robots" content="noindex">
@@ -23,25 +26,40 @@
 <link rel="canonical" href="https://anoni.net/esp32/{{ path }}">
 <meta http-equiv="onion-location" content="{{ onion_location }}">
 {% endif %}
+{# hreflang：每一頁在每個語系都有，x-default 是正體中文 #}
+{% if path != '404.html' and alternates | length > 1 %}
+{% for other, href in alternates %}
+<link rel="alternate" hreflang="{{ other.html }}" href="{{ base }}{{ other.prefix }}{{ rel }}">
+{% endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ base }}{{ rel }}">
+{% endif %}
 <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ asset('site.css') }}">
 {% block head %}{% endblock %}
 </head>
 <body>
 <div class="sheet">
-<a class="skip" href="#main">跳到主要內容</a>
+<a class="skip" href="#main">{{ s('skip') }}</a>
 <header>
   {# 同 Gears、Vessel 與新聞導讀：anoni.net 的字標、分隔線、產品名稱 #}
-  <a class="brand" href="{{ root }}">
+  <div class="top">
+  <a class="brand" href="{{ home }}">
     <picture>
       <source srcset="{{ asset('logo-wordmark-white.svg') }}" media="(prefers-color-scheme: dark)">
       <img class="brand__logo" src="{{ asset('logo-wordmark-tonal.svg') }}" alt="anoni.net" width="116" height="28">
     </picture>
-    <span class="brand__product">ESP32 工坊</span>
+    <span class="brand__product">{{ s('site_name') }}</span>
   </a>
-  <nav class="main" aria-label="主要">
-    {% for t in nav_tools %}<a href="{{ root }}{{ t.slug }}/"{% if path == t.slug + '/' %} aria-current="page"{% endif %}>{{ t.name }}</a>
-    {% endfor %}{% for p, label in [('install/', '安裝韌體'), ('connect/', '連上裝置'), ('about-esp32/', 'ESP32 是什麼'), ('developers/', '給開發者')] %}<a href="{{ root }}{{ p }}"{% if path == p %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% if alternates | length > 1 %}
+  <nav class="lang" aria-label="{{ s('lang_label') }}">
+    {% for other, href in alternates %}<a href="{{ href }}" hreflang="{{ other.html }}" lang="{{ other.html }}"{% if other.code == L.code %} aria-current="true"{% endif %}>{{ other.label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  </div>
+  <nav class="main" aria-label="{{ s('nav_label') }}">
+    {% for t in nav_tools %}<a href="{{ home }}{{ t.slug }}/"{% if rel == t.slug + '/' %} aria-current="page"{% endif %}>{{ t.name }}</a>
+    {% endfor %}{% for p, key in [('install/', 'nav_install'), ('connect/', 'nav_connect'), ('about-esp32/', 'nav_about'), ('developers/', 'nav_dev')] %}<a href="{{ home }}{{ p }}"{% if rel == p %} aria-current="page"{% endif %}>{{ s(key) }}</a>
     {% endfor %}
   </nav>
 </header>
@@ -52,14 +70,14 @@
 <footer>
   <div class="cols">
     <a href="mailto:whisper@anoni.net">{{ icon('email-outline') }}whisper@anoni.net</a>
-    <a href="https://anoni.net/contact/#pgp">{{ icon('key-variant') }}PGP 公鑰</a>
-    <a href="https://form.anoni.net/s/cmc9ceju1000dlj017fiathzq">{{ icon('rss') }}訂閱電子報</a>
-    <a href="https://anoni.net/contact/">{{ icon('card-account-mail-outline') }}聯絡方式</a>
-    <a href="https://anoni.net/docs/">{{ icon('folder-open-outline') }}文件 anoni.net/docs</a>
-    <a href="https://anoni.net/news/">{{ icon('newspaper-variant-outline') }}新聞導讀 anoni.net/news</a>
+    <a href="{{ s('footer_pgp_url') }}">{{ icon('key-variant') }}{{ s('footer_pgp') }}</a>
+    <a href="https://form.anoni.net/s/cmc9ceju1000dlj017fiathzq">{{ icon('rss') }}{{ s('footer_newsletter') }}</a>
+    <a href="{{ s('footer_contact_url') }}">{{ icon('card-account-mail-outline') }}{{ s('footer_contact') }}</a>
+    <a href="{{ s('footer_docs_url') }}">{{ icon('folder-open-outline') }}{{ s('footer_docs') }}</a>
+    <a href="{{ s('footer_news_url') }}">{{ icon('newspaper-variant-outline') }}{{ s('footer_news') }}</a>
   </div>
-  <p class="onion">{{ icon('simple-torproject') }}Onion 位址：esp32.anoninetru5tflukgfaehun7q6khowgmymcff3gtk5oyesqazhmfxtyd.onion{% if target == 'onion' %}。網頁安裝需要 Chrome 或 Edge 的 Web Serial，Tor Browser 沒有這個功能{% endif %}</p>
-  <p class="license">{{ icon('octicons-mark-github-24') }}由<a href="https://anoni.net/">匿名網路社群 anoni.net</a> 開發，<a href="{{ repo }}">原始碼</a>以 MIT 授權釋出</p>
+  <p class="onion">{{ icon('simple-torproject') }}{{ s('footer_onion') }}esp32.anoninetru5tflukgfaehun7q6khowgmymcff3gtk5oyesqazhmfxtyd.onion{% if target == 'onion' %}{{ s('footer_onion_note') }}{% endif %}</p>
+  <p class="license">{{ icon('octicons-mark-github-24') }}{{ s('footer_license', anoni=s('anoni_url')) }}</p>
 </footer>
 </div>
 </body>

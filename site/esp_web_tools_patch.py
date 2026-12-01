@@ -1,12 +1,16 @@
-"""建置時修改 ESP Web Tools 的兩件事，static/esp-web-tools/ 裡的原始檔不動。
+"""建置時修改 ESP Web Tools 的兩件事，static/esp-web-tools/ 裡的原始檔不動。網頁的每個語系各輸出一份
+（static/esp-web-tools/ 是正體中文，其他語系是 static/esp-web-tools-<語系>/），第一件事每一份都做，第二件事照語系。
 
 1. 一般安裝不清除整片 flash：ESP Web Tools 遇到沒有 Improv 的開發板會當成全新安裝，先 eraseFlash() 再寫入，
    開發板上的設定（名稱、密碼、更新用的 Wi-Fi）、警示歷史與記錄都會被清掉。這個專案的決定是不預設清除，
    只寫開機程式、分割表、otadata 與程式槽（anoni-net-ws#519），改成跟「更新」一樣的流程
-2. 對話框的文字翻成正體中文：ESP Web Tools 沒有多語系，安裝選項會變成「Install 隨身偵測器」這種中英混雜
+2. 對話框的文字翻成網頁的語系（TEXT）：ESP Web Tools 只有英文，安裝選項會變成「Install 隨身偵測器」這種中英混雜。
+   英文維持原文，只在確認安裝的那句補上設定與記錄會保留
 
 每一條寫出預期比對到的次數，升級 ESP Web Tools 之後字串變了，建置會失敗，不會默默少翻或沒有改到清除的流程。
 """
+from __future__ import annotations
+
 import re
 from pathlib import Path
 
@@ -17,11 +21,15 @@ def ws(text):
 
 
 # (檔名開頭, 正規表示式, 取代, 預期次數)。空白用 \s+，壓縮後的模板字串裡保留了換行與縮排
-PATCHES = [
-    # --- 1. 不清除 flash：沒有 Improv 時 _startInstall(!0)（清除）改成 _startInstall(!1) ---
+# 1. 不清除 flash：沒有 Improv 時 _startInstall(!0)（清除）改成 _startInstall(!1)
+COMMON = [
     ("install-dialog", r'this\._manifest\.new_install_prompt_erase\?this\._state="ASK_ERASE":this\._startInstall\(!0\)',
      'this._manifest.new_install_prompt_erase?this._state="ASK_ERASE":this._startInstall(!1)', 2),
-    # --- 2. 對話框的文字 ---
+]
+
+# 2. 對話框的文字，每個語系一組
+TEXT = {}
+TEXT["zh-TW"] = [
     # 英文名稱（Pocket Detector）跟中文之間空一格：「安裝 Pocket Detector」
     ("install-dialog", r'`Install \$\{this\._manifest\.name\}`',
      '`安裝${/^[\\x00-\\x7f]/.test(this._manifest.name)?" ":""}${this._manifest.name}`', 2),
@@ -72,9 +80,20 @@ PATCHES = [
      '確認裝了需要的驅動程式。下面是 ESP 開發板常見的 USB 晶片的驅動程式：', 1),
 ]
 
+TEXT["en"] = [
+    ("install-dialog", r'Do you want to \$\{s\}\s+\$\{this\._manifest\.name\}&nbsp;\$\{this\._manifest\.version\}\?',
+     'Do you want to ${s} ${this._manifest.name}&nbsp;${this._manifest.version}? Settings and logs on the board are kept.', 1),
+]
 
-def apply(out_dir: Path) -> list[str]:
-    """修改 out_dir（輸出的 static/esp-web-tools/）裡的檔案，回傳問題清單。
+
+def out_name(lang: str) -> str:
+    """static/ 底下輸出的資料夾名稱"""
+    return "esp-web-tools" if lang == "zh-TW" else f"esp-web-tools-{lang.lower()}"
+
+
+def apply(out_dir: Path, lang: str = "zh-TW", fallback: str | None = None) -> list[str]:
+    """修改 out_dir（輸出的 static/esp-web-tools*/）裡的檔案，回傳問題清單。lang 沒有翻譯時用 fallback 的文字
+    （build.py --pseudo 用），沒有 fallback 就回報問題。
 
     改過的檔案換一個帶內容雜湊的檔名，並改寫其他檔案裡 import 它的路徑。ESP Web Tools 用固定的檔名載入
     這些檔案、網址不帶版本參數，內容改了檔名不變的話，瀏覽器與 Cloudflare 會給舊的檔案（未翻譯、會清除 flash）。
@@ -82,7 +101,10 @@ def apply(out_dir: Path) -> list[str]:
     import hashlib
     problems = []
     changed = set()
-    for prefix, pattern, repl, expected in PATCHES:
+    text_patches = TEXT.get(lang) or TEXT.get(fallback or "")
+    if text_patches is None:
+        return [f"ESP Web Tools：沒有 {lang} 的對話框文字（esp_web_tools_patch.py 的 TEXT）"]
+    for prefix, pattern, repl, expected in COMMON + text_patches:
         files = sorted(out_dir.glob(f"{prefix}-*.js")) if prefix != "index" else sorted(out_dir.glob("index-*.js"))
         if len(files) != 1:
             problems.append(f"ESP Web Tools：找不到 {prefix}-*.js")
@@ -101,7 +123,7 @@ def apply(out_dir: Path) -> list[str]:
     renames = {}
     for f in sorted(changed):
         h = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
-        new_name = f"{f.stem}.zh-{h}.js"
+        new_name = f"{f.stem}.{lang.lower()}-{h}.js"
         f.rename(f.with_name(new_name))
         renames[f.name] = new_name
     for js in out_dir.glob("*.js"):

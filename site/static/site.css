@@ -74,7 +74,7 @@ header { padding-top: 1rem; border-bottom: 1px solid var(--c-hair); }
 .brand { display: inline-flex; align-items: center; gap: 1rem; min-height: 3rem; color: var(--c-strong); text-decoration: none; }
 .brand picture { display: block; }
 .brand__logo { display: block; height: 1.625rem; width: auto; }
-.brand__product { font-weight: 700; font-size: 1.125rem; letter-spacing: .08em; padding-left: 1rem; border-left: 1px solid var(--c-border); }
+.brand__product { font-weight: 700; font-size: 1.125rem; letter-spacing: .08em; padding-left: 1rem; border-left: 1px solid var(--c-border); white-space: nowrap; }
 .brand:hover .brand__product, .brand:focus-visible .brand__product { text-decoration: underline; text-underline-offset: .3em; }
 @media (max-width: 30rem) {
   .brand { gap: .75rem; }
@@ -86,6 +86,19 @@ header { padding-top: 1rem; border-bottom: 1px solid var(--c-hair); }
   .brand { gap: .5rem; }
   .brand__product { padding-left: .5rem; }
 }
+/* 品牌與語言切換（同 anoni-net/www 的 .top 與 .lang）：手機上同一列、語言切換靠右，桌機併進頁首那一列的最右邊 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.lang { display: flex; gap: .75rem; font-size: .85rem; }
+.lang a { text-decoration: none; color: var(--c-muted); white-space: nowrap; padding: .45rem 0; }
+.lang a[aria-current] { color: var(--c-strong); font-weight: 700; }
+.lang a:hover { color: var(--c-accent); }
+/* 手機上品牌（英文是 ESP32 Workshop）跟語言切換放不進同一列，語言切換移到品牌上方，獨立一列靠右 */
+@media (max-width: 767px) {
+  .top { flex-wrap: wrap; row-gap: 0; }
+  .lang { order: -1; width: 100%; justify-content: flex-end; }
+  .lang a { padding: 0; }
+  header:has(.lang) { padding-top: .5rem; }
+}
 /* 手機上四個項目排成一列，最窄的 320px 才換行 */
 nav.main { display: flex; flex-wrap: wrap; gap: 0 .9rem; margin-top: .4rem; }
 nav.main a { padding: .45rem 0; text-decoration: none; color: var(--c-text); font-size: .9rem; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -94,7 +107,9 @@ nav.main a:hover { color: var(--c-accent); }
 @media (min-width: 768px) {
   nav.main a { font-size: .95rem; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-top: 0; }
-  nav.main { margin: 0; gap: 0 1.75rem; }
+  nav.main { margin: 0 0 0 auto; gap: 0 1.75rem; }
+  header .top { display: contents; }
+  header .lang { order: 1; padding-left: 1.75rem; border-left: 1px solid var(--c-border); }
   nav.main a { padding: .95rem 0; }
 }
 

@@ -1,10 +1,15 @@
 {% extends "base.html.j2" %}
+{# 一份 404 頁放在根目錄，每個語系寫在同一頁（同 anoni-net/www），nginx 的 error_page 指到它 #}
 {% block main %}
-<h1>找不到這一頁</h1>
-<p class="lead">這個網址沒有對應的頁面，可能是打錯了，或頁面已經搬走。</p>
-<p class="actions"><a class="btn solid" href="{{ root }}">回到 ESP32 工坊</a><a class="btn" href="{{ root }}install/">安裝韌體</a></p>
+{% for m in messages %}
+<section class="not-found" lang="{{ m.L.html }}">
+<h1>{{ m.s('nf_title') }}</h1>
+<p class="lead">{{ m.s('nf_body') }}</p>
+<p class="actions"><a class="btn solid" href="{{ m.home }}">{{ m.s('nf_home') }}</a><a class="btn" href="{{ m.home }}install/">{{ m.s('nav_install') }}</a></p>
 <ul class="faq">
-{% for t in nav_tools %}  <li><a href="{{ root }}{{ t.slug }}/">{{ t.name }}</a>：{{ t.summary }}</li>
-{% endfor %}  <li><a href="{{ root }}about-esp32/">ESP32 是什麼</a></li>
+{% for t in m.tools if t.audience != 'dev' %}  <li><a href="{{ m.home }}{{ t.slug }}/">{{ t.name }}</a>{{ m.s('colon') }}{{ t.summary }}</li>
+{% endfor %}  <li><a href="{{ m.home }}about-esp32/">{{ m.s('nav_about') }}</a></li>
 </ul>
+</section>
+{% endfor %}
 {% endblock %}

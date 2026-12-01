@@ -50,6 +50,9 @@ jobs:
       # 版面檢查用 Ubuntu 映像檔內建的 google-chrome
       - name: 專案網頁的建置與檢查
         run: uv run site/build.py --check --offline
+      # 還沒有翻譯的語系用正體中文的內容代替，檢查各語系的路徑、語言切換與版面
+      - name: 專案網頁的語系路徑
+        run: uv run site/build.py --check --offline --pseudo
       - name: 版面截圖
         if: always()
         uses: actions/upload-artifact@v4

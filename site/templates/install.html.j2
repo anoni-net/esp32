@@ -1,25 +1,25 @@
 {% extends "base.html.j2" %}
 {% from "_card.html.j2" import tool_card %}
 {% block main %}
-<p class="crumb"><a href="{{ root }}">ESP32 工坊</a></p>
-<h1>安裝韌體</h1>
-<p class="lead">選一個工具，用電腦的 Chrome 或 Edge 接上開發板，按一下就能安裝，不需要寫程式。</p>
+<p class="crumb"><a href="{{ home }}">{{ s('site_name') }}</a></p>
+<h1>{{ s('nav_install') }}</h1>
+<p class="lead">{{ s('install_lead') }}</p>
 
-<h2>你需要</h2>
+<h2>{{ s('need_title') }}</h2>
 {% include "_need.html.j2" %}
 
-<h2>選擇要安裝的工具</h2>
+<h2>{{ s('install_choose') }}</h2>
 <ul class="cards">
 {% for t in tools %}
   {%- if t.install == 'web' %}
-  {{ tool_card(t, root, root ~ 'install/' ~ t.slug ~ '/', '安裝' ~ t.name, '操作頁面的語言：' ~ (t.firmware | map(attribute='label') | join('、')), root ~ 'install/' ~ t.slug ~ '/', '前往安裝', t.slug) }}
+  {{ tool_card(t, s, home ~ 'install/' ~ t.slug ~ '/', s('install_tool_title', name=t.name), s('install_card_langs', langs=t.firmware | map(attribute='label') | join(s('list_sep'))), home ~ 'install/' ~ t.slug ~ '/', s('install_go'), t.slug) }}
   {%- else %}
-  {{ tool_card(t, root, root ~ t.slug ~ '/', t.name, '需要：' ~ t.hardware ~ '，不提供網頁安裝', root ~ 'developers/#build', '從原始碼建置的步驟', t.slug) }}
+  {{ tool_card(t, s, home ~ t.slug ~ '/', t.name, s('needs_no_web', hardware=t.hardware), home ~ 'developers/#build', s('link_build'), t.slug) }}
   {%- endif %}
 {% endfor %}
 </ul>
-<p>裝好之後，照<a href="{{ root }}connect/">連上裝置</a>的步驟用手機或電腦打開操作頁面。</p>
+<p>{{ s('install_after') }}</p>
 
-<h2>給開發者</h2>
-<p>每個工具的安裝頁用 ESP Web Tools 寫入正式通道的韌體，版本與 SHA-256 寫在各安裝頁的最後。從原始碼建置與燒錄的方式見<a href="{{ root }}developers/#build">給開發者</a>。</p>
+<h2>{{ s('nav_dev') }}</h2>
+<p>{{ s('install_devs') }}</p>
 {% endblock %}

@@ -253,8 +253,9 @@ class Site:
             raise SystemExit(f"{where}：沒有 {f.relative_to(ROOT)}")
         meta, body = split_front(f.read_text(encoding="utf-8"), required=True)
         want = source_hash(src.read_bytes())
-        if meta.get("source") != want:
-            self.stale.append(f"{f.relative_to(ROOT)}（原文 {src.relative_to(ROOT)} 目前是 source = \"{want}\"）")
+        msg = f"{f.relative_to(ROOT)}（原文 {src.relative_to(ROOT)} 目前是 source = \"{want}\"）"
+        if meta.get("source") != want and msg not in self.stale:  # clearnet 與 onion 各讀一次
+            self.stale.append(msg)
         return meta, body
 
     def tools_in(self, lang):
@@ -594,16 +595,17 @@ def main():
         pages = [L["prefix"] + rel for L, rel, _, _ in site.pages()] + ["404.html"]
         layout_problems, notice = layout_check.run(base / "clearnet", pages, SITE / ".cache" / "screenshots", prefix="esp32")
         problems += layout_problems
+    # 只提醒，不讓建置失敗：改一個字就卡住部署不划算
+    if site.stale and not a.pseudo:
+        print(f"提醒：{len(site.stale)} 份譯文的原文改過了，翻譯跟上之後把 source 改成目前的值：")
+        for s in site.stale:
+            print(f"  {s}")
     for p in problems:
         print(p, file=sys.stderr)
     if problems:
         sys.exit(f"有 {len(problems)} 個問題")
     if notice:
         print(notice)
-    if site.stale and not a.pseudo:
-        print(f"提醒：{len(site.stale)} 份譯文的原文改過了，翻譯跟上之後把 source 改成目前的值：")
-        for s in site.stale:
-            print(f"  {s}")
     print(f"已產生 {base}/clearnet 與 {base}/onion")
 
 

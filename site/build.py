@@ -57,7 +57,7 @@ from urllib.parse import urlparse
 
 import markdown
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 import esp_web_tools_patch  # 同一個資料夾，uv run site/build.py 時在 sys.path 上
 
@@ -100,6 +100,10 @@ def source_hash(data: bytes) -> str:
 def lang_span(fw):
     """韌體語系的名稱（正體中文、简体中文、English）用那個語系寫，標上 lang"""
     return Markup('<span lang="{}">{}</span>').format(fw["lang"], fw["label"])
+
+
+def lang_list(firmware, sep):
+    return Markup(sep).join(lang_span(f) for f in firmware)
 
 
 def load_tools():
@@ -172,7 +176,7 @@ class Site:
         self.tools = load_tools()
         self.env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True,
                                undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
-        self.env.globals.update(icon=icon, qr=qr, lang_span=lang_span)
+        self.env.globals.update(icon=icon, qr=qr, lang_span=lang_span, lang_list=lang_list)
         self.strings = load_strings()
         # 正體中文一定建置。其他語系在 strings.toml 有那個表才建置，頁面與工具介紹頁也要都有翻譯（缺了建置失敗）。
         # --pseudo 時沒有翻譯的語系用正體中文的內容代替，只給開發時檢查路徑與版面用，不能部署
@@ -209,7 +213,8 @@ class Site:
                 self.stale.append(f"site/strings.toml 的 [{L['code']}]（正體中文目前是 _source = \"{src}\"）")
 
     def s_for(self, lang, root):
-        """模板與頁面用的 s('鍵', 名稱=值)：這個語系的介面文字，{root}、{home}、{repo} 自動帶入。"""
+        """模板與頁面用的 s('鍵', 名稱=值)：這個語系的介面文字，{root}、{home}、{repo} 自動帶入。
+        值裡有 < 的是 HTML，照原樣輸出；沒有的是純文字，跳脫之後才輸出（可以放進 alt、content 這類屬性）"""
         table = self.strings[lang["code"]]
         home = root + lang["prefix"]
 
@@ -219,7 +224,8 @@ class Site:
             kw.setdefault("root", root)
             kw.setdefault("home", home)
             kw.setdefault("repo", REPO_URL)
-            return Markup(table[key]).format(**kw)
+            v = table[key]
+            return (Markup(v) if "<" in v else escape(v)).format(**kw)
         return s
 
     def loc(self, value, lang, where):
@@ -519,6 +525,8 @@ def check(out, target, langs, pseudo=False):
     prefix = urlparse(TARGETS[target]["base"]).path
     by_prefix = {L["prefix"].rstrip("/"): L for L in langs if L["prefix"]}
     trad = set((SITE / "trad_chars.txt").read_text(encoding="utf-8").strip()) if (SITE / "trad_chars.txt").exists() else set()
+    if not trad and not pseudo and any(L["code"] == "zh-CN" for L in langs):
+        problems.append("沒有 site/trad_chars.txt，簡體中文頁面的正體字檢查不能執行")
     for f in out.rglob("*.html"):
         rel = f.relative_to(out)
         text = f.read_text(encoding="utf-8")

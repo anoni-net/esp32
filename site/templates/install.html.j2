@@ -12,7 +12,7 @@
 <ul class="cards">
 {% for t in tools %}
   {%- if t.install == 'web' %}
-  {{ tool_card(t, s, home ~ 'install/' ~ t.slug ~ '/', s('install_tool_title', name=t.name), s('install_card_langs', langs=t.firmware | map(attribute='label') | join(s('list_sep'))), home ~ 'install/' ~ t.slug ~ '/', s('install_go'), t.slug) }}
+  {{ tool_card(t, s, home ~ 'install/' ~ t.slug ~ '/', s('install_tool_title', name=t.name), s('install_card_langs', langs=lang_list(t.firmware, s('list_sep'))), home ~ 'install/' ~ t.slug ~ '/', s('install_go'), t.slug) }}
   {%- else %}
   {{ tool_card(t, s, home ~ t.slug ~ '/', t.name, s('needs_no_web', hardware=t.hardware), home ~ 'developers/#build', s('link_build'), t.slug) }}
   {%- endif %}

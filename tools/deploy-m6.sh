@@ -23,8 +23,6 @@ REPO=$BASE/repo
 LOG=/home/ubuntu/esp32-deploy.log
 UV=/home/ubuntu/.local/bin/uv
 KEEP=5
-# 網頁上寫出版本的通道（各工具 site.toml 的 channel）
-CHANNELS="esp32-tracker"
 
 # 鎖檔放在 $BASE（同 anoni-net/www 的 tools/deploy-m6.sh），/tmp 會被系統清掉
 exec 9>"$BASE/.deploy.lock"
@@ -37,6 +35,9 @@ if ! git -C "$REPO" pull --ff-only -q origin main 2>>"$LOG"; then
     exit 1
 fi
 sha=$(git -C "$REPO" rev-parse --short=12 HEAD)
+# 網頁上寫出版本、安裝頁讀 manifest 的通道：各工具 site.toml 的 channel 與每個語系 [[firmware]] 的 channel。
+# 從 site.toml 讀，新增語系或工具時不必改這支腳本，任何一個通道換版都會重建網頁
+CHANNELS=$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' "$REPO"/*/site.toml | sort -u)
 ver=""
 for c in $CHANNELS; do
     # 讀不到版本資訊時這一輪略過，不要建出一份沒有版本的網頁

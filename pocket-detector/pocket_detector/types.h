@@ -45,6 +45,8 @@ struct Sighting {
   uint8_t nPl;
   int8_t rh[10];         // 最近 10 次出現時的訊號強度，最新的在最後，面板畫成趨勢線
   uint8_t rhN;
+  uint32_t lastScan;     // 最近一次出現在第幾次掃描（Apple 自家裝置換位址的串接用）
+  std::string alertAddr;  // 觸發警示時的位址。換位址串接之後 addr 會變，確認警示時用它找回那筆歷史
 };
 
 // 自開機以來每個追蹤器的出現紀錄，給手機面板的警示歷史、時間軸與摘要使用。

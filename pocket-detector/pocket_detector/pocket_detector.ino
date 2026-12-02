@@ -50,6 +50,7 @@
 #include "places.h"
 #include "probes.h"
 #include "meeting.h"
+#include "rotation.h"
 
 #include <algorithm>
 #include <string>
@@ -451,20 +452,22 @@ static void noteRssi(Sighting& s, int rssi) {
 }
 
 // 追蹤器出現過的地點，回到同一個地點不重複計算
-static void notePlace(Sighting& s) {
-  if (!placeId) return;
-  s.lastPlace = placeId;
+static void notePlaceId(Sighting& s, uint16_t id) {
+  if (!id) return;
+  s.lastPlace = id;
   for (uint8_t i = 0; i < s.nPl; i++) {
-    if (s.seenPl[i] == placeId) return;
+    if (s.seenPl[i] == id) return;
   }
   if (s.nPl < 8) {
-    s.seenPl[s.nPl++] = placeId;
+    s.seenPl[s.nPl++] = id;
   } else {
     memmove(s.seenPl, s.seenPl + 1, sizeof(s.seenPl[0]) * 7);
-    s.seenPl[7] = placeId;
+    s.seenPl[7] = id;
   }
   if (s.places < 255) s.places++;
 }
+
+static void notePlace(Sighting& s) { notePlaceId(s, placeId); }
 
 static void recordSighting(const std::string& addr, TrackerType type, int rssi,
                            uint32_t now) {
@@ -472,6 +475,7 @@ static void recordSighting(const std::string& addr, TrackerType type, int rssi,
   for (auto& s : table) {
     if (s.addr == addr) {
       s.lastSeen = now;
+      s.lastScan = scanCount;
       s.windows++;
       s.nearWindows += near;
       s.rssi = rssi;
@@ -482,6 +486,7 @@ static void recordSighting(const std::string& addr, TrackerType type, int rssi,
   }
 
   Sighting s{addr, type, now, now, 1, near, scanCount, rssi, false, false, placeId, 0};
+  s.lastScan = scanCount;
   noteRssi(s, rssi);
   notePlace(s);
   if (table.size() < MAX_TRACKED) {
@@ -2030,6 +2035,50 @@ static void queueAutoSound(const std::string& addr, bool help) {
   autoSoundList.push_back({addr, 0, false, help});
 }
 
+// Apple 自家裝置換了位址（rotation.h）：舊紀錄改用新位址，累計的時間、地點與警示、確認的狀態都沿用，
+// 帶在身上的裝置不會每換一次位址就重新警示
+static void chainRotations() {
+  std::vector<rotation::Entry> es;
+  std::vector<size_t> idx;
+  for (size_t i = 0; i < table.size(); i++) {
+    const Sighting& s = table[i];
+    if (s.type != TrackerType::AppleDevice || !s.rhN) continue;
+    const uint8_t n = s.rhN < 5 ? s.rhN : 5;
+    int sum = 0, best = -127;
+    for (uint8_t k = 0; k < n; k++) sum += s.rh[s.rhN - 1 - k];
+    for (uint8_t k = 0; k < s.rhN; k++) best = std::max<int>(best, s.rh[k]);
+    es.push_back({s.firstScan, s.lastScan, sum / n, best});
+    idx.push_back(i);
+  }
+  const auto pairs = rotation::match(es, scanCount);
+  if (pairs.empty()) return;
+  std::vector<bool> drop(table.size(), false);
+  for (const auto& p : pairs) {
+    Sighting& o = table[idx[p.first]];
+    const Sighting& n = table[idx[p.second]];
+    // CHAIN,掃描次數,舊位址的平均訊號,新位址最強的訊號,累計的地點數,是否已警示。不寫位址：
+    // 前後兩個位址屬於同一台裝置，寫進記錄就破壞了換位址原本要保護的隱私（AGENTS.md）
+    out.printf("CHAIN,%lu,%d,%d,%u,%d\n", (unsigned long)scanCount, es[p.first].avgRssi, es[p.second].bestRssi,
+               (unsigned)o.places, o.alerted ? 1 : 0);
+    if (findOn && findAddr == o.addr) findAddr = n.addr;
+    o.addr = n.addr;
+    o.lastSeen = n.lastSeen;
+    o.lastScan = n.lastScan;
+    o.windows += n.windows;
+    o.nearWindows += n.nearWindows;
+    o.rssi = n.rssi;
+    for (uint8_t k = 0; k < n.rhN; k++) noteRssi(o, n.rh[k]);
+    for (uint8_t k = 0; k < n.nPl; k++) notePlaceId(o, n.seenPl[k]);
+    if (n.lastPlace) o.lastPlace = n.lastPlace;
+    drop[idx[p.second]] = true;
+  }
+  size_t w = 0;
+  for (size_t i = 0; i < table.size(); i++) {
+    if (!drop[i]) table[w++] = table[i];
+  }
+  table.resize(w);
+}
+
 static void evaluate(uint32_t now) {
   bool anyPresent = false;
   bool anyActiveAlert = false;
@@ -2048,6 +2097,7 @@ static void evaluate(uint32_t now) {
         (wifiScanOn ? s.places >= MOVE_MIN_PLACES : s.type != TrackerType::AppleDevice);
     if (persistent && !s.alerted) {
       s.alerted = true;
+      s.alertAddr = s.addr;
       announce(s, now);
       // 開著移動判斷時，警示就代表追蹤器跟著你經過好幾個地點
       if (autoMode >= 1 && wifiScanOn) queueAutoSound(s.addr, false);
@@ -2122,7 +2172,7 @@ static bool acknowledgeAlerts() {
     if (s.alerted && !s.acknowledged) any = true;
     if (s.alerted) s.acknowledged = true;
     if (s.alerted) {
-      if (TrackHist* h = findHistory(s.addr)) {
+      if (TrackHist* h = findHistory(s.alertAddr.empty() ? s.addr : s.alertAddr)) {
         h->acked = true;
         histDirty = true;
       }
@@ -2632,9 +2682,12 @@ static void pollNetUpdate() {
   }
   netDoneAt = millis();
   netLastAuto = netAuto;
-  // OTA,掃描次數,tls,加密連線配置在 PSRAM 的 bytes,配置在內部 RAM 的 bytes（累計）
-  out.printf("OTA,%lu,tls,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)netupdate::tlsPsBytes,
-             (unsigned long)netupdate::tlsIntBytes);
+  // OTA,掃描次數,tls,加密連線配置在 PSRAM 的 bytes,配置在內部 RAM 的 bytes（累計）。沒有建立加密連線
+  // （附近沒有 Wi-Fi、連不上 Wi-Fi）時兩者都是 0，不寫，不在家時每 30 分鐘一次的檢查不會一直多出這行
+  if (netupdate::tlsPsBytes || netupdate::tlsIntBytes) {
+    out.printf("OTA,%lu,tls,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)netupdate::tlsPsBytes,
+               (unsigned long)netupdate::tlsIntBytes);
+  }
   if (st == netupdate::DONE) {
     out.printf("OTA,%lu,%s,%s\n", (unsigned long)scanCount, netAuto ? "auto_done" : "net_done", netupdate::newBuild);
     if (netAuto) {
@@ -2956,6 +3009,27 @@ static void printRoomReport(bool toLog) {
                    (unsigned long)it.upBps);
       }
     }
+  }
+}
+
+// esp_reset_reason() 的名稱，寫進開機時的 RESET 行
+static const char* resetReasonName(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON:   return "poweron";    // 接上電源，或 USB 轉序列晶片拉 EN 重開（電腦打開序列埠）
+    case ESP_RST_EXT:       return "ext";        // 外部重設腳
+    case ESP_RST_SW:        return "sw";         // 程式要求重開（更新完成、恢復原廠設定）
+    case ESP_RST_PANIC:     return "panic";      // 當機
+    case ESP_RST_INT_WDT:   return "int_wdt";    // 中斷看門狗
+    case ESP_RST_TASK_WDT:  return "task_wdt";   // 工作看門狗
+    case ESP_RST_WDT:       return "wdt";        // 其他看門狗
+    case ESP_RST_DEEPSLEEP: return "deepsleep";
+    case ESP_RST_BROWNOUT:  return "brownout";   // 電壓不足，電池快沒電或供電不穩
+    case ESP_RST_SDIO:      return "sdio";
+    case ESP_RST_USB:       return "usb";        // 晶片內建的 USB 埠要求重開
+    case ESP_RST_JTAG:      return "jtag";
+    case ESP_RST_PWR_GLITCH: return "pwr_glitch";  // 電源瞬間不穩
+    case ESP_RST_CPU_LOCKUP: return "cpu_lockup";
+    default:                return "unknown";
   }
 }
 
@@ -4055,6 +4129,7 @@ static void finishScanWindow() {
   }
   scanWifi();
   if (timeKnown) out.printf("CLOCK,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)epochNow());
+  chainRotations();
   forgetStale(now);
   evaluate(now);
   if (statsMode) {
@@ -4163,6 +4238,9 @@ void setup() {
   const esp_partition_t* runPart = esp_ota_get_running_partition();
   out.printf("BUILD,%s,%s,%s\n", BUILD_ID, runPart ? runPart->label : "?", FW_VERSION);
   out.printf("LANG,%s\n", FW_LANG);
+  // RESET,0,重新開機的原因：分辨當機、看門狗、電壓不足與一般的開機。接上電源與電腦打開序列埠
+  // （USB 轉序列晶片拉 EN）都記成 poweron，兩者分不出來
+  out.printf("RESET,0,%s\n", resetReasonName(esp_reset_reason()));
   logMem("boot");
   // 上次是自動更新：換上的是剛下載的版本就記下來源，不是的話之後不再自動安裝那個版本
   const String autoTo = prefs.getString("autoto", "");

@@ -37,9 +37,9 @@
 
 ### 讓追蹤器發出聲音與讀取型號
 
-- Mac 執行 `uv run --with bless python tools/tracker_sim.py dult 60`，偵測器的序列埠送 `soundtest`。記錄裡有 `SOUND,…,0,0x0000,0,DULT` 與 `DULTINFO,…,0x1778,1,2,-,1.2,5,0xB,1020304050607080`，電池種類是 `-`（模擬器對選用的 Get_Battery_Type 回 `Invalid_command`）
+- Mac 執行 `uv run --with bless python tools/tracker_sim.py dult 60`，偵測器的序列埠送 `soundtest`。記錄裡有 `SOUND,…,0,0x0000,0,DULT` 與 `DULTINFO,…,0x1778,1,2,-,1.2,5,0xB,1020304050607080,Example Tags,Demo Tag 1`，電池種類是 `-`（模擬器對選用的 Get_Battery_Type 回 `Invalid_command`）
 - 同一個模擬改用 `dultrefuse`，記錄裡只有 `SOUND` 那一行的拒絕，沒有 `DULTINFO`
-- 打開假追蹤器（`fake on`），在面板按「讓它響」，追蹤器清單與警示歷史出現「型號：Example Tags Demo Tag 1」與電量，序列埠與記錄裡沒有這兩個名稱
+- 打開假追蹤器（`fake on`），在面板按「讓它響」，追蹤器清單與警示歷史出現「型號：Example Tags Demo Tag 1」與電量，記錄裡的 `DULTINFO` 最後兩欄是同樣的名稱
 - 有實際的 DULT 追蹤器時，在與主人分開的狀態下讓它響，確認讀得到型號與電量，響的時間沒有變長
 
 ### 自動更新

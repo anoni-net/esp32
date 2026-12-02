@@ -3975,10 +3975,10 @@ static void soundTest() {
 }
 
 // 發聲時從 DULT 讀到的產品資訊：存進警示歷史（跟著歷史存在 flash，重新開機後可以舉證），
-// 逐行的記錄只寫一行數值的 DULTINFO。廠商與型號是追蹤器送來的、不可信的內容，不寫進逐行的記錄
+// 記錄寫一行 DULTINFO。廠商與型號是追蹤器送來的、不可信的內容，記錄裡的逗號換成空白
 static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf) {
   if (!inf.any() && !inf.refused) return;
-  // DULTINFO,掃描次數,位址,讀到的項目,類別,電量,電池種類,韌體版本,尋找網路,功能,Product Data
+  // DULTINFO,掃描次數,位址,讀到的項目,類別,電量,電池種類,韌體版本,尋找網路,功能,Product Data,廠商,型號
   out.printf("DULTINFO,%lu,%s,%s\n", (unsigned long)scanCount, logAddr, dultinfo::logFields(inf).c_str());
   if (!inf.any()) return;
   if (TrackHist* h = findHistory(addr)) {

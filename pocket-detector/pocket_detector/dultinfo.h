@@ -9,8 +9,8 @@
 //   - 類別 8 bytes，只用第 0 個 byte。韌體版本 4 bytes：byte 0 修訂、byte 1 次版本、byte 2–3 主版本
 //
 // 藍牙沒有認證，任何裝置都可以回覆任意內容。名稱只留合法的 UTF-8，去掉控制字元與改變文字方向的字元，
-// 寫進 JSON 時仍要跳脫，面板顯示時仍要轉成純文字。名稱只放在警示歷史（面板、蒐證摘要與 history 指令），
-// 不寫進逐行的 flash 記錄，記錄只有 logFields() 的數值。
+// 寫進 JSON 時仍要跳脫，面板顯示時仍要轉成純文字。廠商與型號是產品的名稱（追蹤器一出廠就固定），
+// 不是主人取的名字，記錄裡也寫一份（logFields() 的最後兩欄，逗號換成空白）。
 //
 // 只依賴 C++ 標準函式庫，tests/unit/test_dultinfo.cpp 在電腦上編譯同一份。
 #pragma once
@@ -221,8 +221,18 @@ static inline std::string hex(const uint8_t* d, size_t n) {
   return o;
 }
 
-// 記錄用的一行，只有數值，沒有廠商與型號的名稱：
-// 讀到的項目（十六進位位元）,類別,電量,電池種類,韌體版本,尋找網路,功能,Product Data
+// 記錄裡的名稱：逗號換成空白，避免多出欄位。cleanName() 已經去掉換行與控制字元，沒讀到寫 -
+static inline std::string logName(const std::string& s, bool got) {
+  if (!got) return "-";
+  std::string o = s;
+  for (char& c : o) {
+    if (c == ',') c = ' ';
+  }
+  return o;
+}
+
+// 記錄用的一行：
+// 讀到的項目（十六進位位元）,類別,電量,電池種類,韌體版本,尋找網路,功能,Product Data,廠商,型號
 // 沒讀到的項目寫 -
 static inline std::string logFields(const Info& i) {
   char b[24];
@@ -249,6 +259,10 @@ static inline std::string logFields(const Info& i) {
   }
   o += ',';
   o += i.has(OP_GET_PRODUCT_DATA) ? hex(i.productData, 8) : "-";
+  o += ',';
+  o += logName(i.manufacturer, i.has(OP_GET_MANUFACTURER_NAME));
+  o += ',';
+  o += logName(i.model, i.has(OP_GET_MODEL_NAME));
   return o;
 }
 

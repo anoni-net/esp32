@@ -65,14 +65,14 @@ int main() {
   CHECK(give(reply(0x0803, {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80}), a).kind == VALUE);
   CHECK(hex(a.productData, 8) == "1020304050607080");
   CHECK(a.has(OP_GET_MANUFACTURER_NAME) && a.has(OP_GET_ACCESSORY_CAPABILITIES) && a.any());
-  CHECK(logFields(a) == "0x1F78,1,2,1,1,5,0xB,1020304050607080");
+  CHECK(logFields(a) == "0x1F78,1,2,1,1,5,0xB,1020304050607080,Example Tags,Demo Tag 1");
 
   // 主人在附近或不支援：Command_Response 帶 Invalid_command
   Info b;
   Reply r = give(reply(0x0302, {0x0C, 0x00, 0xFF, 0xFF}), b);
   CHECK(r.kind == REFUSED && r.op == OP_GET_BATTERY_LEVEL && r.status == 0xFFFF);
   CHECK(!b.any() && (b.refused >> OP_GET_BATTERY_LEVEL & 1));
-  CHECK(logFields(b) == "0x0000,-,-,-,-,-,-,-");
+  CHECK(logFields(b) == "0x0000,-,-,-,-,-,-,-,-,-");
   // 發聲的 Command_Response、Sound_Completed 不是產品資訊
   CHECK(give(reply(0x0302, {0x00, 0x03, 0x00, 0x00}), b).kind == OTHER);
   CHECK(give(reply(0x0303, {}), b).kind == OTHER);
@@ -98,6 +98,15 @@ int main() {
   CHECK(d.model == "<img src=x onerror=alert(1)>");
   give(named(0x0805, "Tag\nSOUND,1,aa:bb:cc:dd:ee:ff,0\r\t\x1b[31m"), d);
   CHECK(d.model == "TagSOUND,1,aa:bb:cc:dd:ee:ff,0[31m");
+  // 寫進記錄時逗號換成空白，不會多出欄位，也不會多出一行
+  {
+    const std::string line = logFields(d);
+    int commas = 0;
+    for (char ch : line) commas += ch == ',';
+    CHECK(commas == 9 && line.find('\n') == std::string::npos);
+    const std::string tail = ",-,TagSOUND 1 aa:bb:cc:dd:ee:ff 0[31m";
+    CHECK(line.size() > tail.size() && line.compare(line.size() - tail.size(), tail.size(), tail) == 0);
+  }
   // 改變文字方向的字元（U+202E）、行分隔（U+2028）、BOM 去掉，正常的中文留著
   give(named(0x0805, "\xE2\x80\xAE" "gaT" "\xE2\x80\xA8" "\xEF\xBB\xBF" "追蹤器"), d);
   CHECK(d.model == "gaT追蹤器");

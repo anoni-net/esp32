@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 281;
+constexpr int N = 283;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -216,6 +216,8 @@ constexpr const char* KEYS[N] = {
   "房間檢查的位址不寫進記錄",
   "移動判斷開啟，追蹤器要跟著你經過 3 個不同的地點才警示",
   "移動判斷關閉",
+  "每個 Wi-Fi 基地台的名稱與位址會寫進 flash 記錄",
+  "基地台明細不寫進記錄",
   "統計模式開啟",
   "統計模式關閉",
   "flash 記錄開始寫入",
@@ -499,6 +501,8 @@ constexpr const char* VALS[N] = {
   "Room check addresses not logged",
   "Movement check on. A tracker must follow you to 3 different places to alert",
   "Movement check off",
+  "Each Wi-Fi access point's name and address goes into the flash log",
+  "Access point details stay out of the log",
   "Stats mode on",
   "Stats mode off",
   "Flash log started",

@@ -1063,6 +1063,16 @@ cn = '''移动判断关闭'''
 en = '''Movement check off'''
 
 [[s]]
+tw = '''每個 Wi-Fi 基地台的名稱與位址會寫進 flash 記錄'''
+cn = '''每个 Wi-Fi 接入点的名称与地址会写入 flash 记录'''
+en = '''Each Wi-Fi access point's name and address goes into the flash log'''
+
+[[s]]
+tw = '''基地台明細不寫進記錄'''
+cn = '''接入点明细不写入记录'''
+en = '''Access point details stay out of the log'''
+
+[[s]]
 tw = '''統計模式開啟'''
 cn = '''统计模式开启'''
 en = '''Stats mode on'''

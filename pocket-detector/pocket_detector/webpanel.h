@@ -26,7 +26,7 @@ enum EventType : uint8_t {
   EV_FIND,   // label：要尋找的位址，空字串代表結束尋找
   EV_LOG,    // flash 記錄的寫入，value 1 開啟、0 暫停
   EV_QUIET,  // 安靜模式（蜂鳴器不響），value 1 開啟、0 關閉
-  EV_CFG,    // label：設定名稱（preset、interval、duration、idle、wifiscan、autosound），value：新的值
+  EV_CFG,    // label：設定名稱（preset、interval、duration、idle、wifiscan、aplog、autosound），value：新的值
   EV_IDENTITY,  // label：新的名稱，extra：新的密碼，空字串代表不改
   EV_LED,       // value 1 開啟、0 全關
   EV_FACTORY,   // 恢復原廠設定
@@ -111,6 +111,7 @@ struct Snapshot {
   uint8_t preset = 1;
   uint32_t intervalSec = 30, durSec = 5, idleMin = 10;
   bool wifiScan = false;
+  bool apLog = false;
   uint8_t autoMode = 0;  // 自動發聲：0 關閉、1 跟著我移動時、2 也協助周圍的人
   char apName[33] = "";
   bool defaultPass = true, ledOn = true;
@@ -315,7 +316,7 @@ static String statusJson() {
   }
   j += "]";
   j += ",\"preset\":" + String(s.preset) + ",\"interval\":" + String(s.intervalSec) + ",\"duration\":" +
-       String(s.durSec) + ",\"idle\":" + String(s.idleMin) + ",\"wifiscan\":" + String(jb(s.wifiScan)) +
+       String(s.durSec) + ",\"idle\":" + String(s.idleMin) + ",\"wifiscan\":" + String(jb(s.wifiScan)) + ",\"aplog\":" + String(jb(s.apLog)) +
        ",\"autosound\":" + String(jb(s.autoMode > 0)) + ",\"automode\":" + String(s.autoMode);
   j += ",\"histVer\":" + String(histVer);
   j += ",\"apName\":\"" + jsonEscape(s.apName) + "\",\"defaultPass\":" + String(jb(s.defaultPass)) +
@@ -693,6 +694,9 @@ static void registerRoutes() {
     } else if (key == "wifiscan") {
       pushEvent(EV_CFG, key, on);
       sendText(on ? TR("移動判斷開啟，追蹤器要跟著你經過 3 個不同的地點才警示") : TR("移動判斷關閉"));
+    } else if (key == "aplog") {
+      pushEvent(EV_CFG, key, on);
+      sendText(on ? TR("每個 Wi-Fi 基地台的名稱與位址會寫進 flash 記錄") : TR("基地台明細不寫進記錄"));
     } else if (key == "stats") {
       pushEvent(EV_STATS, "", on);
       sendText(on ? TR("統計模式開啟") : TR("統計模式關閉"));

@@ -282,6 +282,7 @@ section[hidden]{display:none}
 <h2>flash 記錄</h2>
 <div class="rows">
 <div class="row set"><div><div class="lbl">寫入記錄</div><div class="mute" id="logInfo"></div></div><button class="sw" role="switch" id="sw_log" onclick="tog('log')"></button></div>
+<div class="row set"><div><div class="lbl">記錄基地台明細</div><div class="mute" id="apLogInfo"></div></div><button class="sw" role="switch" id="sw_aplog" onclick="tog('aplog')"></button></div>
 <div class="row" id="logBox"><div class="inline" style="margin-top:0"><button class="b main" onclick="location.href='/log.txt'">下載</button><button class="b" onclick="tail()">看最後幾行</button><button class="b danger" id="clearBtn" onclick="twice(this,'刪除',()=>{act('/api/clear');$('tail').hidden=true})">刪除</button></div>
 <pre id="tail" hidden></pre><div class="note">在自動跳出的小視窗裡可能無法下載，請改用瀏覽器開 http://192.168.4.1</div></div>
 </div>
@@ -489,12 +490,13 @@ function render(){
   $('placeBox').hidden=!s.wifiscan;
   $('placeInfo').textContent=!s.placeId?'還沒掃描到 Wi-Fi 基地台':'目前在「'+(s.placeName||'地點 #'+s.placeId)+'」'+(s.placeName?'':'，還沒命名')+'。回到存過的地點時會認出來，警示歷史會寫出追蹤器跟著你經過哪些地點';
   if(s.wifiscan&&placeKey!=s.placeId+'|'+s.placeName+'|'+s.placeCount){placeKey=s.placeId+'|'+s.placeName+'|'+s.placeCount;loadPlaces();}
-  sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);
+  sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
   $('statsInfo').textContent=!s.statsAllowed?'人流計數模式下不能開啟':s.statsOn?'目前 '+s.statNow+' 個裝置，20 分鐘以上 '+s.statPersist+' 個，累計 '+s.statTotal+' 個位址':'記錄周圍所有藍牙裝置的位址，研究用，每小時約 250 KB';
   $('ledInfo').textContent=!s.led&&s.quiet?'燈號與蜂鳴器都關閉，偵測器本身不會提示警示。藍牙連線開著時，警示會推送到藍牙終端機':'關閉後燈號完全不亮，只靠手機面板看狀態';
   $('apName').textContent=s.apName;
   $('passInfo').textContent=s.defaultPass?'目前是預設密碼，README 公開寫著這組密碼，知道的人都能連上你的面板，建議修改':'已改成自訂密碼';
   $('blePin').textContent=s.blePin;$('bleBonds').textContent=s.bleBonds;
+  $('apLogInfo').textContent=(s.wifiscan?'':'要先打開「移動判斷」。')+'移動判斷掃到的每個 Wi-Fi 基地台，名稱與位址都寫進記錄，研究用。基地台的位址查得到所在位置，記錄裡就有一份完整的行蹤。同樣的時間，記錄約是關閉時的 2.5 倍大，一般使用維持關閉';
   $('logInfo').textContent=!s.logMounted?'FAT 分區無法使用':(s.logOn?(s.logFull?'已滿，停止寫入':'寫入中'):'暫停')+'，目前 '+s.logKB+' KB，上限 8 MB';
   $('logBox').hidden=!s.logMounted;
   $('build').textContent=s.build;$('part').textContent=s.part;$('rev').textContent=s.rev;

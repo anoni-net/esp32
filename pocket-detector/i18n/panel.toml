@@ -618,6 +618,11 @@ cn = '''写入记录'''
 en = '''Write log'''
 
 [[s]]
+tw = '''記錄基地台明細'''
+cn = '''记录接入点明细'''
+en = '''Log access point details'''
+
+[[s]]
 tw = '''下載'''
 cn = '''下载'''
 en = '''Download'''
@@ -1706,6 +1711,16 @@ en = '''This is the default password. It is published in the README, so anyone w
 tw = '''已改成自訂密碼'''
 cn = '''已改成自定义密码'''
 en = '''Changed to a custom password'''
+
+[[s]]
+tw = '''要先打開「移動判斷」。'''
+cn = '''要先打开“移动判断”。'''
+en = '''Turn on “Movement check” first. '''
+
+[[s]]
+tw = '''移動判斷掃到的每個 Wi-Fi 基地台，名稱與位址都寫進記錄，研究用。基地台的位址查得到所在位置，記錄裡就有一份完整的行蹤。同樣的時間，記錄約是關閉時的 2.5 倍大，一般使用維持關閉'''
+cn = '''移动判断扫到的每个 Wi-Fi 接入点，名称与地址都写入记录，研究用。接入点的地址查得到所在位置，记录里就有一份完整的行踪。同样的时间，记录约是关闭时的 2.5 倍大，一般使用保持关闭'''
+en = '''Every Wi-Fi access point the movement check sees, with its name and address, goes into the log. For research only. Access point addresses can be looked up to find their location, so the log becomes a full record of where you went. Over the same time the log grows to about 2.5 times its size. Keep this off for everyday use'''
 
 [[s]]
 tw = '''FAT 分區無法使用'''

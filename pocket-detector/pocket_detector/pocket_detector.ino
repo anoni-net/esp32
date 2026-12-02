@@ -107,8 +107,12 @@ static const size_t MAX_CROWD = 1024;
 // true 時每次藍牙掃描之後，再被動掃描一次周圍的 Wi-Fi 基地台（預設值，執行中可以
 // 在手機面板或序列埠 wifiscan on、wifiscan off 切換）。基地台的位置固定，
 // 周圍的基地台整批換掉代表你在移動，在室內與地下也有效。被動掃描只收基地台的廣播，
-// 不送出探測封包，也不連線。每個基地台輸出一行 AP，每次掃描輸出一行 WIFI
+// 不送出探測封包，也不連線。每次掃描輸出一行 WIFI
 static const bool WIFI_SCAN = false;
+// true 時每個基地台再輸出一行 AP（位址、訊號、頻道、名稱），研究用（預設值，執行中可以在手機面板
+// 或序列埠 aplog on、aplog off 切換）。BSSID 查得到基地台的位置，寫進 flash 記錄等於一份行蹤，
+// 2026-11-28 一整天的記錄裡也佔了六成的空間，判斷換地點不需要它（地點用加鹽雜湊過的指紋）
+static const bool AP_LOG = false;
 static const uint32_t WIFI_MS_PER_CHANNEL = 150;  // 13 個頻道，約 2 秒
 static const uint32_t WIFI_FORGET_SCANS = 20;     // 20 次掃描（約 10 分鐘）沒出現就移除
 static const size_t MAX_APS = 512;
@@ -201,6 +205,7 @@ static uint32_t scanDurationMs = SCAN_DURATION_MS;
 static uint32_t scanIntervalMs = SCAN_INTERVAL_MS;
 static uint32_t linkIdleMs = LINK_IDLE_OFF_MS;
 static bool wifiScanOn = WIFI_SCAN;
+static bool apLogOn = AP_LOG;
 // 從網址更新韌體時連線的 Wi-Fi，存在 NVS。netPending：等這一輪掃描結束再開始下載
 static String netSsid, netPass;
 static bool netPending = false;
@@ -767,6 +772,7 @@ static void setPreset(uint8_t idx);
 static void setScanTiming(uint32_t intervalSec, uint32_t durSec);
 static void setIdle(uint32_t minutes);
 static void setWifiScan(bool on);
+static void setApLog(bool on);
 static void setAutoSound(uint8_t mode);
 static void setLogEnabled(bool on);
 static void setQuiet(bool quiet);
@@ -898,6 +904,8 @@ static void handleCommand(const String& cmd) {
     setAutoSound(cmd[10] - '0');
   } else if (cmd == "wifiscan on" || cmd == "wifiscan off") {
     setWifiScan(cmd == "wifiscan on");
+  } else if (cmd == "aplog on" || cmd == "aplog off") {
+    setApLog(cmd == "aplog on");
   } else if (cmd == "captive on" || cmd == "captive off") {
     webpanel::setCaptive(cmd == "captive on");
     prefs.putBool("captive", webpanel::captive);
@@ -1183,7 +1191,7 @@ static void scanWifi() {
       if (ssid[k] == ',' || (uint8_t)ssid[k] < 0x20) ssid.setCharAt(k, ' ');
     }
     // 人流計數模式不輸出個別基地台，手機開的個人熱點也算在裡面
-    if (!CROWD_MODE) {
+    if (apLogOn && !CROWD_MODE) {
       out.printf("AP,%lu,%02x:%02x:%02x:%02x:%02x:%02x,%d,%d,%s\n",
                  (unsigned long)scanCount, b[0], b[1], b[2], b[3], b[4], b[5],
                  (int)WiFi.RSSI(i), (int)WiFi.channel(i), ssid.c_str());
@@ -2357,10 +2365,11 @@ static void publishHistory() {
 // 目前的設定寫一行 CFG 到記錄，分析時用來對照當時的門檻與掃描節奏
 static void printCfg() {
   out.printf("CFG,%lu,preset=%s,span_s=%lu,near=%u,rssi=%d,presence=%u,interval_s=%lu,duration_s=%lu,"
-             "idle_min=%lu,wifiscan=%d,autosound=%u\n",
+             "idle_min=%lu,wifiscan=%d,autosound=%u,aplog=%d\n",
              (unsigned long)scanCount, PRESETS[presetIdx].name, (unsigned long)(alertSpanMs / 1000),
              alertMinWindows, alertMinRssi, alertMinPresence, (unsigned long)(scanIntervalMs / 1000),
-             (unsigned long)(scanDurationMs / 1000), (unsigned long)(linkIdleMs / 60000), wifiScanOn, autoMode);
+             (unsigned long)(scanDurationMs / 1000), (unsigned long)(linkIdleMs / 60000), wifiScanOn, autoMode,
+             apLogOn);
 }
 
 static void usePreset(uint8_t idx) {
@@ -2385,6 +2394,7 @@ static void loadConfig() {
   if (validDuration(du)) scanDurationMs = du * 1000;
   if (validIdle(idle)) linkIdleMs = idle * 60000;
   wifiScanOn = prefs.getBool("wifiscan", WIFI_SCAN);
+  apLogOn = prefs.getBool("aplog", AP_LOG);
   // 2026-11-26 以前存的是開關，開著的換成「跟著我移動時」
   autoMode = prefs.isKey("automode") ? prefs.getUChar("automode", 0) : (prefs.getBool("autosound", false) ? 1 : 0);
   if (autoMode > 2) autoMode = 0;
@@ -2431,6 +2441,15 @@ static void setAutoSound(uint8_t mode) {
   if (mode == 0) autoSoundList.clear();
   printCfg();
   flushLog();
+}
+
+// 每個基地台的明細（AP 行）是否寫進記錄
+static void setApLog(bool on) {
+  if (on == apLogOn) return;
+  apLogOn = on;
+  prefs.putBool("aplog", on);
+  printCfg();
+  publishSnapshot();
 }
 
 static void setWifiScan(bool on) {
@@ -3302,6 +3321,7 @@ static void publishSnapshot() {
   s.durSec = scanDurationMs / 1000;
   s.idleMin = linkIdleMs / 60000;
   s.wifiScan = wifiScanOn;
+  s.apLog = apLogOn;
   s.autoMode = autoMode;
   s.roomState = roomPending ? 1 : roomStage;
   s.probeOn = probeOn;
@@ -3570,6 +3590,7 @@ static void pollWebEvents() {
         else if (key == "duration") setScanTiming(scanIntervalMs / 1000, e.value);
         else if (key == "idle") setIdle(e.value);
         else if (key == "wifiscan") setWifiScan(e.value == 1);
+        else if (key == "aplog") setApLog(e.value == 1);
         else if (key == "autosound") setAutoSound(e.value);
         else if (key == "roomlog") setRoomLog(e.value == 1);
         else if (key == "autoupd") e.value == 1 ? requestBootConfirm(1) : setAutoUpdate(false);

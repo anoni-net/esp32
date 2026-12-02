@@ -326,16 +326,23 @@ class Run:
     def t_fake_alert(self):
         j = self.status() or {}
         preset = j.get("preset", 1)
+        # 移動判斷開著時，追蹤器要經過 3 個不同的地點才警示。板子放在桌上不會換地點，
+        # 假追蹤器出現之後，接下來兩次掃描各用 place next 模擬換一次地點
+        moves = 0 if j.get("wifiscan") else 2
         alerted = False
         try:
             self.b.send("preset 3")  # 快速測試門檻，約 2 分鐘
             time.sleep(1)
             self.b.send("fake on")
-            end = time.time() + 240
+            end, last_scan = time.time() + 240, None
             while time.time() < end and not alerted:
                 time.sleep(10)
                 s = self.status() or {}
                 alerted = any(t.get("addr") == FAKE_ADDR and t.get("alerted") for t in s.get("trk", []))
+                seen = any(t.get("addr") == FAKE_ADDR for t in s.get("trk", []))
+                if seen and moves < 2 and s.get("scan") != last_scan:
+                    self.b.send("place next")
+                    last_scan, moves = s.get("scan"), moves + 1
         finally:
             # 中途停下也要改回原本的門檻
             self.b.send("fake off")

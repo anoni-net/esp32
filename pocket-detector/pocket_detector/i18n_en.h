@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 283;
+constexpr int N = 284;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -125,6 +125,7 @@ constexpr const char* KEYS[N] = {
   "沒有找到符合規則的裝置\n",
   "關閉連線，回到單純偵測\n",
   "不認得的指令，輸入 help 看指令\n",
+  "追蹤器的廠商與型號：",
   "假追蹤器沒辦法真的發出聲音，這是測試用的模擬結果",
   "尋找並連線到追蹤器中…",
   "已送出發聲指令（",
@@ -410,6 +411,7 @@ constexpr const char* VALS[N] = {
   "No devices matched the rules\n",
   "Connections off, detecting only\n",
   "Unknown command, type help for commands\n",
+  "Tracker manufacturer and model: ",
   "A fake tracker cannot really ring; this is a simulated test result",
   "Finding and connecting…",
   "Ring command sent (",

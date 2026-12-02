@@ -608,6 +608,11 @@ cn = '''无法识别的指令，输入 help 查看指令\n'''
 en = '''Unknown command, type help for commands\n'''
 
 [[s]]
+tw = '''追蹤器的廠商與型號：'''
+cn = '''追踪器的厂商与型号：'''
+en = '''Tracker manufacturer and model: '''
+
+[[s]]
 tw = '''假追蹤器沒辦法真的發出聲音，這是測試用的模擬結果'''
 cn = '''假追踪器没办法真的发出声音，这是测试用的模拟结果'''
 en = '''A fake tracker cannot really ring; this is a simulated test result'''

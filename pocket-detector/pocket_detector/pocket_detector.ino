@@ -762,8 +762,11 @@ static void pollNetUpdate();
 static void startFind(const char* addr);
 static void newBlePin();
 static void unpairAll();
-static trackersound::Result soundTracker(const std::string& addr);
+// wantInfo 為 false 時不讀 DULT 的產品資訊（協助周圍的人：追蹤器沒有觸發警示，也不是使用者選的）
+static trackersound::Result soundTracker(const std::string& addr, bool wantInfo = true);
 static void soundTest();
+static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf);
+static String dultInfoJson(const dultinfo::Info& i);
 static void publishSnapshot();
 static void publishHistory();
 static void markEvent(const char* label, uint32_t atMs);
@@ -2297,7 +2300,7 @@ static void clearHistoryArchive() {
 // 警示、確認、發聲結果、記號的摘要值，變了就要立刻存檔
 static uint32_t histSig() {
   uint32_t sig = history.size() * 7919 + allMarks.size() * 104729;
-  for (const auto& h : history) sig = sig * 31 + h.alerted + h.acked * 2 + (h.sound + 1) * 4;
+  for (const auto& h : history) sig = sig * 31 + h.alerted + h.acked * 2 + (h.sound + 1) * 4 + h.info.got * 64;
   return sig;
 }
 
@@ -2310,6 +2313,21 @@ static void saveHistory(const String& j) {
   if (!writeFileAtomic(HIST_CUR, HIST_CUR_TMP, j)) out.printf("HIST,%lu,save_failed\n", (unsigned long)scanCount);
   histSavedAt = millis();
   histSavedSig = sig;
+}
+
+// DULT 產品資訊的 JSON。數值沒讀到時是 -1，面板把數值換成文字。名稱是追蹤器送來的、不可信的內容，
+// dultinfo::cleanName 已經去掉控制字元，這裡再跳脫引號，面板顯示時轉成純文字
+static String dultInfoJson(const dultinfo::Info& i) {
+  using namespace dultinfo;
+  auto num = [&](uint16_t op, long v) { return String(i.has(op) ? v : -1L); };
+  String j = "{\"mfr\":\"" + webpanel::jsonEscape(i.manufacturer.c_str()) + "\",\"model\":\"" +
+             webpanel::jsonEscape(i.model.c_str()) + "\"";
+  j += ",\"cut\":" + String(i.manufacturerCut || i.modelCut ? "true" : "false");
+  j += ",\"cat\":" + num(OP_GET_ACCESSORY_CATEGORY, i.category) + ",\"bl\":" + num(OP_GET_BATTERY_LEVEL, i.batteryLevel) +
+       ",\"bt\":" + num(OP_GET_BATTERY_TYPE, i.batteryType);
+  j += ",\"fw\":\"" + String(i.has(OP_GET_FIRMWARE_VERSION) ? versionText(i.firmware).c_str() : "") + "\"";
+  j += ",\"hasName\":" + String(i.has(OP_GET_MANUFACTURER_NAME) || i.has(OP_GET_MODEL_NAME) ? "true" : "false") + "}";
+  return j;
 }
 
 static void publishHistory() {
@@ -2328,7 +2346,9 @@ static void publishHistory() {
     j += ",\"alert\":" + String(h.alerted ? (long)(h.alertMs / 1000) : -1L);
     j += ",\"acked\":" + String(h.acked ? "true" : "false") + ",\"maxRssi\":" + String(h.maxRssi);
     j += ",\"scans\":" + String(h.scans) + ",\"sound\":" + String(h.sound) +
-         ",\"autoOff\":" + String(h.autoOff ? "true" : "false") + ",\"iv\":[";
+         ",\"autoOff\":" + String(h.autoOff ? "true" : "false");
+    if (h.info.any()) j += ",\"info\":" + dultInfoJson(h.info);
+    j += ",\"iv\":[";
     for (uint8_t k = 0; k < h.nIv; k++) {
       if (k) j += ",";
       j += "[" + String(h.ivStart[k] / 1000) + "," + String(h.ivEnd[k] / 1000) + "]";
@@ -3954,7 +3974,23 @@ static void soundTest() {
   Serial.printf("SOUNDTEST,result,%s,%s\n", trackersound::lastProtocol, soundMsg.c_str());
 }
 
-static trackersound::Result soundTracker(const std::string& addr) {
+// 發聲時從 DULT 讀到的產品資訊：存進警示歷史（跟著歷史存在 flash，重新開機後可以舉證），
+// 逐行的記錄只寫一行數值的 DULTINFO。廠商與型號是追蹤器送來的、不可信的內容，不寫進逐行的記錄
+static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf) {
+  if (!inf.any() && !inf.refused) return;
+  // DULTINFO,掃描次數,位址,讀到的項目,類別,電量,電池種類,韌體版本,尋找網路,功能,Product Data
+  out.printf("DULTINFO,%lu,%s,%s\n", (unsigned long)scanCount, logAddr, dultinfo::logFields(inf).c_str());
+  if (!inf.any()) return;
+  if (TrackHist* h = findHistory(addr)) {
+    h->info = inf;
+    histDirty = true;
+  }
+  if (!inf.manufacturer.empty() || !inf.model.empty()) {
+    phonelink::send(String(TR("追蹤器的廠商與型號：")) + inf.manufacturer.c_str() + " " + inf.model.c_str() + "\n");
+  }
+}
+
+static trackersound::Result soundTracker(const std::string& addr, bool wantInfo) {
   if (addr.empty() || soundBusy) return trackersound::NOT_FOUND;
   soundAddr = addr;
   soundAt = millis();
@@ -3964,6 +4000,18 @@ static trackersound::Result soundTracker(const std::string& addr) {
     soundShowUntil = millis() + SOUND_SHOW_MS;
     soundMsg = TR("假追蹤器沒辦法真的發出聲音，這是測試用的模擬結果");
     out.printf("SOUND,%lu,%s,fake\n", (unsigned long)scanCount, logAddr);
+    // 測試面板的顯示用的虛構產品資訊
+    dultinfo::Info fake;
+    fake.manufacturer = "Example Tags";
+    fake.model = "Demo Tag 1";
+    fake.category = 1;
+    fake.batteryLevel = 2;
+    fake.batteryType = 1;
+    fake.firmware = 0x00010200;
+    fake.got = 1u << dultinfo::OP_GET_MANUFACTURER_NAME | 1u << dultinfo::OP_GET_MODEL_NAME |
+               1u << dultinfo::OP_GET_ACCESSORY_CATEGORY | 1u << dultinfo::OP_GET_BATTERY_LEVEL |
+               1u << dultinfo::OP_GET_BATTERY_TYPE | 1u << dultinfo::OP_GET_FIRMWARE_VERSION;
+    noteDultInfo(addr, logAddr, fake);
     publishSnapshot();
     return trackersound::OK;
   }
@@ -3982,7 +4030,7 @@ static trackersound::Result soundTracker(const std::string& addr) {
   uint16_t status = 0;
   TrackHist* hist = findHistory(addr);
   const trackersound::Hint hint = hist ? (trackersound::Hint)hist->hint : trackersound::HINT_GENERAL;
-  const trackersound::Result r = trackersound::ring(scan, addr, 4000, 12000, status, hint);
+  const trackersound::Result r = trackersound::ring(scan, addr, 4000, 12000, status, hint, wantInfo);
   soundBusy = false;
   soundAt = millis();
   soundResult = (int8_t)r;
@@ -4009,8 +4057,9 @@ static trackersound::Result soundTracker(const std::string& addr) {
   // SOUND,掃描次數,位址,結果代碼,狀態碼,連線錯誤碼,協定
   out.printf("SOUND,%lu,%s,%d,0x%04X,%d,%s\n", (unsigned long)scanCount, logAddr, (int)r, status,
              trackersound::lastError, trackersound::lastProtocol);
-  flushLog();
   phonelink::send(soundMsg + "\n");
+  noteDultInfo(addr, logAddr, trackersound::lastInfo);
+  flushLog();
   publishSnapshot();
   updateLed(millis());
   return r;
@@ -4061,7 +4110,7 @@ static void processAutoSound(uint32_t scanEndMs) {
     }
     phonelink::send(String(TR("自動發聲：讓附近的")) + (pick->help ? TR("追蹤器（協助周圍的人）") : TR("追蹤器")) + TR("響，留意四周\n"));
   }
-  const trackersound::Result r = soundTracker(pick->addr);
+  const trackersound::Result r = soundTracker(pick->addr, !pick->help);
   pick->done = r == trackersound::OK || r == trackersound::NO_SERVICE || r == trackersound::REFUSED ||
                r == trackersound::NOT_CONNECTABLE;
 }

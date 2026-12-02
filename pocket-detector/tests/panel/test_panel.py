@@ -27,7 +27,7 @@ PAGE_SRC = Path(os.environ.get("PANEL_SRC", ROOT / "pocket_detector" / "panel.ht
 
 # 虛構的狀態與假的 fetch 放在 scenarios.py，網站的截圖與模擬面板用同一份
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scenarios import (BASE, FETCH_STUB, HIST_PATH, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
+from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
                        ROOM_IDLE, WIFI_ON)
 
 # 每個案例：(覆寫的欄位, 分頁, 檢查)。檢查是一段 JS，回傳失敗原因的陣列，空陣列代表通過
@@ -251,6 +251,30 @@ CASES = {
         if(b.textContent=='倒數已暫停'||b.getAttribute('aria-pressed')!='false') f.push('再按一次要繼續倒數');
         return f;"""),
     # WCAG 1.4.1：時間軸不只靠紅色標出警示的追蹤器
+    # 發聲時讀到的 DULT 產品資訊：歷史、即時清單與摘要都要顯示，數值換成文字
+    "hist_dult_info": ({}, "hist", """
+        const f=[],t=$('histList').innerText;
+        if(!t.includes('型號：Example Tags Demo Tag 1')) f.push('歷史沒有型號：'+t);
+        if(!t.includes('類別：定位追蹤器，電量：低，電池：不可充電的電池，韌體 1.2')) f.push('數值沒有換成文字：'+t);
+        if(!t.includes('取出電池')) f.push('不可充電的電池要提示取出電池：'+t);
+        if(!t.includes('113')) f.push('要提醒先顧安全：'+t);
+        makeSummary();
+        if(!$('summary').value.includes('追蹤器自己回報的資訊：Example Tags Demo Tag 1，類別：定位追蹤器')) f.push('摘要沒有型號');
+        return f;""", {"hist": HIST_INFO}),
+    "list_dult_info": ({}, "scan", """
+        const rows=[...document.querySelectorAll('#trkList .trk')],f=[];
+        if(!rows[0].innerText.includes('型號：Example Tags Demo Tag 1')) f.push('即時清單要依位址顯示歷史裡的型號：'+rows[0].innerText);
+        if(rows[1].innerText.includes('型號')) f.push('沒讀過的追蹤器不該有型號');
+        return f;""", {"hist": HIST_INFO}),
+    # 名稱是追蹤器送來的、不可信的內容，只能當成純文字
+    "dult_info_escape": ({}, "hist", """
+        const f=[];
+        if(document.querySelector('#histList img, #trkList img')) f.push('名稱被當成 HTML');
+        if(window.__x) f.push('名稱裡的程式被執行');
+        if(!$('histList').innerText.includes('<img src=x onerror=window.__x=1>')) f.push('名稱要照原樣顯示成文字');
+        if(!$('histList').innerText.includes('保留值 200')) f.push('不認得的類別要寫保留值');
+        return f;""", {"hist": dict(HIST_INFO, trk=[dict(HIST_INFO["trk"][0], info=dict(
+        HIST_INFO["trk"][0]["info"], model="<img src=x onerror=window.__x=1>", cat=200))])}),
     "a11y_timeline_label": ({}, "hist", """
         const t=[...document.querySelectorAll('#timeline svg text')].map(e=>e.textContent);
         return t.some(x=>x.startsWith('警示 Apple'))?[]:['時間軸的警示追蹤器沒有文字標示：'+t.join('|')];""", {"hist": HIST_PATH}),

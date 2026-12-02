@@ -7,6 +7,8 @@
 
 #include <string>
 
+#include "dultinfo.h"
+
 enum class TrackerType : uint8_t {
   None,
   AppleFindMySeparated,  // Find My 配件與主人分開（AirTag、AirPods 與相容的 Find My 配件）
@@ -65,6 +67,7 @@ struct TrackHist {
   bool connectable;  // 最近一次的廣播接受連線
   uint8_t hint;   // Apple 的子類型（trackersound::Hint）：0 其他、1 AirTag、2 AirPods
   bool autoOff;   // 觸發警示時自動發聲沒有開
+  dultinfo::Info info;  // 發聲時從 DULT 讀到的產品資訊，沒讀到時 info.any() 是 false
   uint8_t nIv;
   uint32_t ivStart[HIST_MAX_IV], ivEnd[HIST_MAX_IV];
   uint16_t pl[6];  // 依序經過的地點編號（連續相同的只記一次），最近的 6 個

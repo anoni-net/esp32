@@ -16,10 +16,16 @@
 //   - Sound_Start 0x0300、Sound_Stop 0x0301，追蹤器用 indication 回覆
 //     Command_Response 0x0302（參數：對應的 opcode、狀態碼）與 Sound_Completed 0x0303
 //   - 只有與主人分開的追蹤器接受，不需要配對，聲音持續 5 到 30 秒（建議 12 秒）
+//
+// 發聲成功後、保持連線的那段時間，追蹤器有 DULT 的非擁有者服務的話，順便讀取廠商、型號、
+// 類別與電量（dultinfo.h）。跟用哪一種協定發聲無關，AirTag 用原始協定響也會讀
 #pragma once
+#include "dultinfo.h"
 #include "i18n.h"
 #include <Arduino.h>
 #include <NimBLEDevice.h>
+
+#include <atomic>
 
 namespace trackersound {
 
@@ -47,11 +53,31 @@ static int lastError = 0;  // 連線失敗時 NimBLE 回傳的錯誤碼
 static volatile bool gotResponse = false, gotCompleted = false;
 static volatile uint16_t responseOp = 0, responseStatus = 0;
 
+// 讀取產品資訊：回呼寫進 cbInfo，讀完複製到 lastInfo
+static dultinfo::Info cbInfo, lastInfo;
+static bool infoTried = false;  // 這次連線已經讀過，或不必讀
+static NimBLERemoteCharacteristic* infoChr = nullptr;  // 這次連線的 DULT 特徵值，沒有就是 nullptr
+static volatile bool infoReplied = false;
+// 回呼在 NimBLE 的工作裡執行。只在讀取期間解析，讀完先關掉、等回呼離開再複製，
+// 追蹤器之後再送 indication 也不會跟複製同時改寫 cbInfo
+static std::atomic<bool> infoListening{false}, infoInCb{false};
+static volatile uint16_t infoWaitOp = 0;
+static size_t infoMaxPayload = 20;  // 一則 indication 最多幾 bytes（MTU - 3）
+static const uint32_t INFO_WAIT_MS = 1500;  // 每個讀取命令最多等多久
+
 static void onIndicate(NimBLERemoteCharacteristic*, uint8_t* d, size_t n, bool) {
   if (n < 2) return;
+  infoInCb = true;
+  if (infoListening) {
+    const dultinfo::Reply ir = dultinfo::feed(d, n, infoMaxPayload, cbInfo);
+    if (ir.kind != dultinfo::OTHER && ir.op == infoWaitOp) infoReplied = true;
+  }
+  infoInCb = false;
   const uint16_t op = d[0] | (d[1] << 8);
   if (op == OP_COMMAND_RESPONSE && n >= 6) {
-    responseOp = d[2] | (d[3] << 8);
+    const uint16_t rop = d[2] | (d[3] << 8);
+    if (rop != OP_SOUND_START && rop != OP_SOUND_STOP) return;  // 不是發聲指令的回覆
+    responseOp = rop;
     responseStatus = d[4] | (d[5] << 8);
     gotResponse = true;
   } else if (op == OP_SOUND_COMPLETED) {
@@ -90,9 +116,44 @@ static NimBLERemoteCharacteristic* findChr(NimBLEClient* c, const NimBLEUUID& sv
   return s ? s->getCharacteristic(chr) : nullptr;
 }
 
-// 讓追蹤器響一段時間，期間對方斷線就提早結束
+// 讀取 DULT 的產品資訊，最多花 budgetMs。每個命令等 INFO_WAIT_MS，連續兩個沒回覆、斷線，
+// 或第一項（廠商）就被拒絕（主人在附近或不支援）時停止
+static void readInfo(NimBLEClient* c, uint32_t budgetMs) {
+  if (!infoChr || infoTried || !c->isConnected()) return;
+  infoTried = true;
+  infoChr->subscribe(false, onIndicate, true);  // 已經為了發聲訂閱過也沒關係
+  const uint16_t mtu = c->getMTU();
+  infoMaxPayload = mtu > 3 ? mtu - 3 : 20;
+  const uint32_t t0 = millis();
+  uint8_t misses = 0;
+  infoListening = true;
+  for (size_t i = 0; i < dultinfo::READ_COUNT && c->isConnected(); i++) {
+    if (millis() - t0 + INFO_WAIT_MS > budgetMs) break;
+    const uint16_t op = dultinfo::READ_ORDER[i];
+    infoReplied = false;
+    infoWaitOp = op;
+    uint8_t cmd[2];
+    dultinfo::request(op, cmd);
+    if (!infoChr->writeValue(cmd, sizeof(cmd), true)) break;
+    const uint32_t t1 = millis();
+    while (!infoReplied && millis() - t1 < INFO_WAIT_MS && c->isConnected()) delay(20);
+    if (!infoReplied) {
+      if (++misses >= 2) break;
+      continue;
+    }
+    misses = 0;
+    if (i == 0 && (cbInfo.refused >> op & 1)) break;
+  }
+  infoListening = false;
+  infoWaitOp = 0;
+  while (infoInCb) delay(1);
+  lastInfo = cbInfo;
+}
+
+// 讓追蹤器響一段時間，期間對方斷線就提早結束。等待的時間先拿來讀產品資訊
 static void holdWhileConnected(NimBLEClient* c, uint32_t ms) {
   const uint32_t t0 = millis();
+  readInfo(c, ms);
   while (millis() - t0 < ms && c->isConnected()) delay(50);
 }
 
@@ -108,6 +169,7 @@ static Result ringDult(NimBLEClient* c, NimBLERemoteCharacteristic* chr, uint32_
   status = responseStatus;
   if (responseStatus != 0x0000) return REFUSED;
   const uint32_t t1 = millis();
+  readInfo(c, holdMs);  // 響的期間讀產品資訊，Sound_Completed 在這段時間到也會記下
   while (!gotCompleted && millis() - t1 < holdMs && c->isConnected()) delay(50);
   return OK;
 }
@@ -138,12 +200,17 @@ static Result ringPebblebee(NimBLEClient* c, NimBLERemoteCharacteristic* chr, ui
 }
 
 // 找到追蹤器、連線，依序嘗試它提供的發聲協定。成功時保持連線約 holdMs，
-// 斷線後有些追蹤器會停止發聲。會阻塞最多約 findMs + 6 + 3 + holdMs/1000 秒
+// 斷線後有些追蹤器會停止發聲。會阻塞最多約 findMs + 6 + 3 + holdMs/1000 秒。
+// 讀到的產品資訊在 lastInfo，沒有 DULT 服務、發聲沒成功或 wantInfo 為 false 時是空的
 static Result ring(NimBLEScan* scan, const std::string& addr, uint32_t findMs, uint32_t holdMs,
-                   uint16_t& status, Hint hint = HINT_GENERAL) {
+                   uint16_t& status, Hint hint = HINT_GENERAL, bool wantInfo = true) {
   status = 0;
   lastError = 0;
   lastProtocol = "";
+  cbInfo = dultinfo::Info();
+  lastInfo = dultinfo::Info();
+  infoTried = false;
+  infoChr = nullptr;
   NimBLEScanResults results = scan->getResults(findMs, false);
   const NimBLEAdvertisedDevice* dev = nullptr;
   for (int i = 0; i < results.getCount(); i++) {
@@ -169,6 +236,8 @@ static Result ring(NimBLEScan* scan, const std::string& addr, uint32_t findMs, u
     return CONNECT_FAIL;
   }
 
+  if (wantInfo) infoChr = findChr(c, SVC_UUID, CHR_UUID);  // 有 DULT 服務的話，發聲成功後讀產品資訊
+
   // 第一個找得到服務與特徵值的協定就用它
   static const Proto ORDER_GENERAL[] = {P_DULT, P_AIRTAG, P_FINDMY, P_PEBBLEBEE};
   static const Proto ORDER_AIRTAG[] = {P_AIRTAG, P_DULT, P_FINDMY, P_PEBBLEBEE};
@@ -192,6 +261,7 @@ static Result ring(NimBLEScan* scan, const std::string& addr, uint32_t findMs, u
         break;
     }
   }
+  infoChr = nullptr;
   if (c->isConnected()) c->disconnect();
   NimBLEDevice::deleteClient(c);
   return r;

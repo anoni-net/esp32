@@ -38,6 +38,10 @@ HIST_PATH = {"name": "Test-Panel-0000", "epoch": 1795538292, "uptime": 7200, "tr
     {"addr": "02:00:00:00:00:01", "type": "Apple", "first": 600, "last": 7000, "alert": 3000, "acked": False,
      "maxRssi": -55, "scans": 120, "sound": -1, "autoOff": False, "iv": [[600, 7000]], "pl": [3, 5, 9]}],
     "places": {"3": "家", "9": "公司"}, "marks": []}
+# 發聲時從 DULT 讀到的產品資訊，廠商與型號都是虛構的
+DULT_INFO = {"mfr": "Example Tags", "model": "Demo Tag 1", "cut": False, "cat": 1, "bl": 2, "bt": 1, "fw": "1.2",
+             "hasName": True}
+HIST_INFO = dict(HIST_PATH, trk=[dict(HIST_PATH["trk"][0], sound=0, info=DULT_INFO)])
 MEET_BASE = {"ver": 2, "phase": 1, "rssi": -70, "sec": 20, "baseLeft": 40, "base": 3, "new": 0, "lvl": 0, "alert": False, "rate": 0,
              "baseRate": 0, "probes": 0, "maxNew": 0, "devs": []}
 MEET_ALERT = {"ver": 9, "phase": 2, "rssi": -70, "sec": 900, "baseLeft": 0, "base": 3, "new": 1, "lvl": 2, "alert": True, "rate": 1.5,

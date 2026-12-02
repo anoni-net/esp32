@@ -427,6 +427,18 @@ function drawRadar(list){
   $('radarG').innerHTML=g;
 }
 function cond(name,v,n,txt){const p=pct(v,n);return '<span>'+name+'</span><span class="bar"><i class="'+(p>=100?'done':'')+'" style="width:'+p+'%"></i></span><span class="num">'+txt+'</span>';}
+// DULT 產品資訊：發聲時從追蹤器讀到的，存在警示歷史。藍牙沒有認證，名稱一律轉成純文字顯示
+const CAT={1:'定位追蹤器',128:'其他',129:'行李箱',130:'背包',131:'夾克',132:'外套',133:'鞋子',134:'腳踏車',135:'滑板車',136:'嬰兒車',137:'輪椅',138:'船',139:'安全帽',140:'滑板',141:'雙板滑雪板',142:'單板滑雪板',143:'衝浪板',144:'相機',145:'筆電',146:'手錶',147:'隨身碟',148:'空拍機',149:'頭戴式耳機',150:'入耳式耳機',151:'吸入器',152:'太陽眼鏡',153:'手提包',154:'皮夾',155:'雨傘',156:'水壺',157:'工具或工具箱',158:'鑰匙',159:'保護殼',160:'遙控器',161:'帽子',162:'機車',163:'消費性電子產品',164:'服飾',165:'交通工具',166:'運動用品',167:'個人物品'};
+const BLEVEL=['滿','中','低','非常低'],BTYPE=['外部供電','不可充電的電池','充電電池'];
+const infoName=i=>((i.mfr||'')+' '+(i.model||'')).trim();
+function infoParts(i){const p=[],v=(m,n)=>m[n]||'保留值 '+n;
+  if(i.cat>=0)p.push('類別：'+v(CAT,i.cat));if(i.bl>=0)p.push('電量：'+v(BLEVEL,i.bl));if(i.bt>=0)p.push('電池：'+v(BTYPE,i.bt));if(i.fw)p.push('韌體 '+i.fw);return p;}
+const infoText=i=>[infoName(i)].concat(infoParts(i)).filter(Boolean).join('，');
+const histOf=a=>((curH&&curH.trk)||[]).find(h=>h.addr==a);
+function infoBox(i){if(!i)return '';const n=infoName(i),p=infoParts(i);
+  return '<div class="meta"><b>型號</b>：'+(n?esc(n)+(i.cut?'（名稱可能不完整）':''):'沒有讀到')+'</div>'+(p.length?'<div class="meta">'+esc(p.join('，'))+'</div>':'')+
+    '<div class="meta">以上是追蹤器自己回報的資訊，無法驗證。停用之前先拍照保留，部分追蹤器停用後會回到出廠設定，警方就無法再向廠商查詢擁有者。懷疑是認識的人放的，停用後對方會發現位置不再更新，先跟信任的人或 113 保護專線討論。'+
+    (i.bt==1?'這個追蹤器用不可充電的電池，通常取出電池就能停用。':i.bt==2?'這個追蹤器用充電電池，可能無法自行取出，停用方式照手機警示畫面的「停用說明」。':'')+'</div>';}
 function soundLine(t){return S.soundAddr==t.addr&&(S.soundBusy||S.soundAgo<60)?'<div class="meta">'+(S.soundBusy?'正在連線… ':'')+esc(S.soundMsg)+'</div>':'';}
 function drawList(){
   const list=S.trk||[];
@@ -436,7 +448,7 @@ function drawList(){
       '<span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag" style="color:'+ink(t)+'">'+tag+'</span>'+
       '<div class="meta num">'+t.addr+'，'+t.rssi+' dBm，'+(t.ago<5?'剛剛出現':mins(t.ago)+'前')+'</div>'+trend(t)+
       '<div class="prog">'+cond('出現時間',t.span,S.needSpan,mins(t.span))+cond('近距離',t.near,S.needNear,t.near+'/'+S.needNear+' 次')+cond('出現比例',t.pres,S.needPresence,t.pres+'%')+(S.needPlaces?cond('經過地點',t.places,S.needPlaces,t.places+'/'+S.needPlaces+' 個'):'')+'</div>'+
-      '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+'</div>';}).join('')
+      '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+infoBox((histOf(t.addr)||{}).info)+'</div>';}).join('')
     :'<div class="empty">附近沒有追蹤器</div>';
 }
 $('trkList').onclick=e=>{const f=e.target.dataset.find,s=e.target.dataset.sound;if(f)find(f);else if(s)sound(s);};
@@ -564,7 +576,7 @@ function otaUpload(){const f=$('fw').files[0];if(!f){toast('先選擇 .bin 檔')
 const at=sec=>H&&H.epoch?fmt(H.epoch-(H.uptime-sec)):'開機後 '+Math.floor(sec/60)+' 分';
 function atFull(sec){if(H&&H.epoch){const d=new Date((H.epoch-(H.uptime-sec))*1000);return d.toLocaleDateString('zh-TW')+' '+fmt(d/1000);}return '開機後 '+Math.floor(sec/60)+' 分';}
 const soundText=t=>t.sound>=0?(SOUND[t.sound]||'未知'):(t.autoOff?'觸發警示時自動發聲沒有作用（關閉，或移動判斷沒開），沒有嘗試':'還沒嘗試');
-async function loadHistory(){try{curH=await (await fetch('/api/history',{cache:'no-store'})).json();if(!sess){H=curH;drawHistory();drawTimeline();}}catch(e){}}
+async function loadHistory(){try{curH=await (await fetch('/api/history',{cache:'no-store'})).json();drawList();if(!sess){H=curH;drawHistory();drawTimeline();}}catch(e){}}
 // 之前的開機：存在 flash 的 JSON 陣列，新的在前
 async function loadPrev(){try{P=await (await fetch('/api/history/prev',{cache:'no-store'})).json();}catch(e){P=[];}if(sess>P.length)sess=0;drawSess();}
 const startOf=h=>h.epoch?new Date((h.epoch-h.uptime)*1000):null;
@@ -579,7 +591,7 @@ async function clearPrev(){try{toast(await post('/api/history/clear'));}catch(e)
 const plPath=t=>(t.pl||[]).map(id=>(H.places||{})[id]||'地點 #'+id).join(' → ');
 function drawHistory(){const al=(H.trk||[]).filter(t=>t.alert>=0);
   $('histList').innerHTML=al.length?al.map(t=>'<div class="row trk"><span class="bullet" style="background:var(--alert)"></span><span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(t.acked?'已確認':'未確認')+'</span>'+
-    '<div class="meta num">'+t.addr+'，最強 '+t.maxRssi+' dBm，出現在 '+t.scans+' 次掃描</div><div class="meta">'+at(t.first)+' 出現，'+at(t.alert)+' 警示，'+at(t.last)+' 最後一次</div>'+(t.pl&&t.pl.length>1?'<div class="meta">經過的地點：'+esc(plPath(t))+'</div>':'')+'<div class="meta">發聲：'+soundText(t)+'</div></div>').join('')
+    '<div class="meta num">'+t.addr+'，最強 '+t.maxRssi+' dBm，出現在 '+t.scans+' 次掃描</div><div class="meta">'+at(t.first)+' 出現，'+at(t.alert)+' 警示，'+at(t.last)+' 最後一次</div>'+(t.pl&&t.pl.length>1?'<div class="meta">經過的地點：'+esc(plPath(t))+'</div>':'')+'<div class="meta">發聲：'+soundText(t)+'</div>'+infoBox(t.info)+'</div>').join('')
     :'<div class="empty">自開機以來沒有觸發過警示</div>';}
 const TL=[[1,'1 小時'],[3,'3 小時'],[0,'全部']];
 function drawRange(){$('tlRange').innerHTML=TL.map(o=>'<button aria-pressed="'+(o[0]==tlHours)+'" onclick="tlHours='+o[0]+';drawRange();drawTimeline()">'+o[1]+'</button>').join('');}
@@ -601,7 +613,7 @@ function makeSummary(){if(!H){toast('資料還沒載入');return;}
   const marksIn=t=>(H.marks||[]).filter(m=>m.t>=t.first-300&&m.t<=t.last+300).map(m=>at(m.t)+' '+(m.label||'記號 #'+m.n)).join('、')||'無';
   const P=PRESET[S.preset]||['',''],ivText=t=>t.iv.map(v=>at(v[0])+'–'+at(v[1])).join('、');
   let r='追蹤器偵測紀錄摘要\n裝置：'+H.name+(sess?'\n之前的開機，最後一次存檔：':'\n產生時間：')+atFull(H.uptime)+(H.epoch?'':'（偵測器還沒對時，時間以開機後計算）')+'\n紀錄範圍：自開機（'+atFull(0)+'）以來，約 '+Math.round(H.uptime/60)+' 分鐘\n警示門檻：'+P[0]+'（'+P[1]+'）'+(S.needPlaces?'，並要求跟著經過 '+S.needPlaces+' 個地點':'')+(sess?'（現在的設定，當時可能不同）':'')+'\n\n觸發警示的追蹤器：'+al.length+' 個\n';
-  al.forEach((t,i)=>{r+=(i+1)+'. '+(TYPE[t.type]||t.type)+'，位址 '+t.addr+'\n   第一次出現 '+at(t.first)+'，觸發警示 '+at(t.alert)+'，最後一次出現 '+at(t.last)+(t.acked?'（已確認）':'')+'\n   出現時段：'+ivText(t)+'\n   最強訊號 '+t.maxRssi+' dBm，出現在 '+t.scans+' 次掃描'+(t.pl&&t.pl.length?'\n   經過的地點：'+plPath(t):'')+'\n   發聲：'+soundText(t)+'\n   期間的記號：'+marksIn(t)+'\n';});
+  al.forEach((t,i)=>{r+=(i+1)+'. '+(TYPE[t.type]||t.type)+'，位址 '+t.addr+'\n   第一次出現 '+at(t.first)+'，觸發警示 '+at(t.alert)+'，最後一次出現 '+at(t.last)+(t.acked?'（已確認）':'')+'\n   出現時段：'+ivText(t)+'\n   最強訊號 '+t.maxRssi+' dBm，出現在 '+t.scans+' 次掃描'+(t.pl&&t.pl.length?'\n   經過的地點：'+plPath(t):'')+'\n   發聲：'+soundText(t)+(t.info?'\n   追蹤器自己回報的資訊：'+infoText(t.info):'')+'\n   期間的記號：'+marksIn(t)+'\n';});
   if(other.length){r+='\n出現超過 10 分鐘、沒有觸發警示的追蹤器：'+other.length+' 個\n';other.slice(0,10).forEach(t=>{r+='- '+(TYPE[t.type]||t.type)+' '+t.addr+'，'+at(t.first)+'–'+at(t.last)+'，最強訊號 '+t.maxRssi+' dBm\n';});}
   if((H.marks||[]).length)r+='\n記號：'+H.marks.map(m=>at(m.t)+' '+(m.label||'#'+m.n)).join('、')+'\n';
   r+='\n判斷方式與限制：\n- 偵測器只被動接收藍牙廣播，辨識 Apple Find My、Samsung SmartTag、Tile、Google 尋找我的裝置、Chipolo、Pebblebee 的配件，以及支援 DULT 規格（Apple 與 Google 共同提出的防止不當追蹤規格）的追蹤器\n- 與主人分開的 AirPods 也使用 Find My 的廣播格式，會被列入。Tile、Chipolo、Pebblebee 的廣播不標示是否與主人分開，主人帶在身上的也可能被列入\n- iPhone、iPad、Mac 等 Apple 自家裝置與主人分開時也會發送同樣的廣播，'+(S.needPlaces?'只有跟著經過好幾個地點才列入':'沒有列入')+'\n- '+(S.needPlaces?'地點的變化是用周圍 Wi-Fi 基地台推算的，不是 GPS':'偵測器沒有 GPS，無法分辨追蹤器跟著你移動，還是你待在追蹤器附近（例如住家、辦公室、同一班車上的其他乘客）')+'\n- 藍牙廣播沒有經過認證，任何裝置都可以假裝成某種追蹤器。位址是藍牙廣播用的位址，不代表追蹤器的序號或擁有者\n- 這份摘要只涵蓋同一次開機的紀錄，偵測器的 flash 另外保留最近 8 次開機的警示歷史。開啟 flash 記錄時，完整的原始紀錄另外存在偵測器上\n';

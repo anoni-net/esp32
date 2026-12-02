@@ -1168,6 +1168,301 @@ cn = '''，'''
 en = ''', '''
 
 [[s]]
+tw = '''定位追蹤器'''
+cn = '''定位追踪器'''
+en = '''Location tracker'''
+
+[[s]]
+tw = '''其他'''
+cn = '''其他'''
+en = '''Other'''
+
+[[s]]
+tw = '''行李箱'''
+cn = '''行李箱'''
+en = '''Luggage'''
+
+[[s]]
+tw = '''背包'''
+cn = '''背包'''
+en = '''Backpack'''
+
+[[s]]
+tw = '''夾克'''
+cn = '''夹克'''
+en = '''Jacket'''
+
+[[s]]
+tw = '''外套'''
+cn = '''外套'''
+en = '''Coat'''
+
+[[s]]
+tw = '''鞋子'''
+cn = '''鞋子'''
+en = '''Shoes'''
+
+[[s]]
+tw = '''腳踏車'''
+cn = '''自行车'''
+en = '''Bike'''
+
+[[s]]
+tw = '''滑板車'''
+cn = '''滑板车'''
+en = '''Scooter'''
+
+[[s]]
+tw = '''嬰兒車'''
+cn = '''婴儿车'''
+en = '''Stroller'''
+
+[[s]]
+tw = '''輪椅'''
+cn = '''轮椅'''
+en = '''Wheelchair'''
+
+[[s]]
+tw = '''船'''
+cn = '''船'''
+en = '''Boat'''
+
+[[s]]
+tw = '''安全帽'''
+cn = '''头盔'''
+en = '''Helmet'''
+
+[[s]]
+tw = '''滑板'''
+cn = '''滑板'''
+en = '''Skateboard'''
+
+[[s]]
+tw = '''雙板滑雪板'''
+cn = '''双板滑雪板'''
+en = '''Skis'''
+
+[[s]]
+tw = '''單板滑雪板'''
+cn = '''单板滑雪板'''
+en = '''Snowboard'''
+
+[[s]]
+tw = '''衝浪板'''
+cn = '''冲浪板'''
+en = '''Surfboard'''
+
+[[s]]
+tw = '''相機'''
+cn = '''相机'''
+en = '''Camera'''
+
+[[s]]
+tw = '''筆電'''
+cn = '''笔记本电脑'''
+en = '''Laptop'''
+
+[[s]]
+tw = '''手錶'''
+cn = '''手表'''
+en = '''Watch'''
+
+[[s]]
+tw = '''隨身碟'''
+cn = '''U盘'''
+en = '''Flash drive'''
+
+[[s]]
+tw = '''空拍機'''
+cn = '''无人机'''
+en = '''Drone'''
+
+[[s]]
+tw = '''頭戴式耳機'''
+cn = '''头戴式耳机'''
+en = '''Headphones'''
+
+[[s]]
+tw = '''入耳式耳機'''
+cn = '''入耳式耳机'''
+en = '''Earphones'''
+
+[[s]]
+tw = '''吸入器'''
+cn = '''吸入器'''
+en = '''Inhaler'''
+
+[[s]]
+tw = '''太陽眼鏡'''
+cn = '''太阳镜'''
+en = '''Sunglasses'''
+
+[[s]]
+tw = '''手提包'''
+cn = '''手提包'''
+en = '''Handbag'''
+
+[[s]]
+tw = '''皮夾'''
+cn = '''钱包'''
+en = '''Wallet'''
+
+[[s]]
+tw = '''雨傘'''
+cn = '''雨伞'''
+en = '''Umbrella'''
+
+[[s]]
+tw = '''水壺'''
+cn = '''水杯'''
+en = '''Water bottle'''
+
+[[s]]
+tw = '''工具或工具箱'''
+cn = '''工具或工具箱'''
+en = '''Tools or tool box'''
+
+[[s]]
+tw = '''鑰匙'''
+cn = '''钥匙'''
+en = '''Keys'''
+
+[[s]]
+tw = '''保護殼'''
+cn = '''保护壳'''
+en = '''Smart case'''
+
+[[s]]
+tw = '''遙控器'''
+cn = '''遥控器'''
+en = '''Remote'''
+
+[[s]]
+tw = '''帽子'''
+cn = '''帽子'''
+en = '''Hat'''
+
+[[s]]
+tw = '''機車'''
+cn = '''摩托车'''
+en = '''Motorbike'''
+
+[[s]]
+tw = '''消費性電子產品'''
+cn = '''消费电子产品'''
+en = '''Consumer electronic device'''
+
+[[s]]
+tw = '''服飾'''
+cn = '''服饰'''
+en = '''Apparel'''
+
+[[s]]
+tw = '''交通工具'''
+cn = '''交通工具'''
+en = '''Transportation device'''
+
+[[s]]
+tw = '''運動用品'''
+cn = '''运动用品'''
+en = '''Sports equipment'''
+
+[[s]]
+tw = '''個人物品'''
+cn = '''个人物品'''
+en = '''Personal item'''
+
+[[s]]
+tw = '''滿'''
+cn = '''满'''
+en = '''full'''
+
+[[s]]
+tw = '''中'''
+cn = '''中'''
+en = '''medium'''
+
+[[s]]
+tw = '''低'''
+cn = '''低'''
+en = '''low'''
+
+[[s]]
+tw = '''非常低'''
+cn = '''极低'''
+en = '''critically low'''
+
+[[s]]
+tw = '''外部供電'''
+cn = '''外部供电'''
+en = '''external power'''
+
+[[s]]
+tw = '''不可充電的電池'''
+cn = '''不可充电的电池'''
+en = '''non-rechargeable battery'''
+
+[[s]]
+tw = '''充電電池'''
+cn = '''充电电池'''
+en = '''rechargeable battery'''
+
+[[s]]
+tw = '''保留值'''
+cn = '''保留值'''
+en = '''reserved value'''
+
+[[s]]
+tw = '''類別：'''
+cn = '''类别：'''
+en = '''Category: '''
+
+[[s]]
+tw = '''電量：'''
+cn = '''电量：'''
+en = '''Battery level: '''
+
+[[s]]
+tw = '''電池：'''
+cn = '''电池：'''
+en = '''Battery: '''
+
+[[s]]
+tw = '''型號'''
+cn = '''型号'''
+en = '''Model'''
+
+[[s]]
+tw = '''：'''
+cn = '''：'''
+en = ''': '''
+
+[[s]]
+tw = '''（名稱可能不完整）'''
+cn = '''（名称可能不完整）'''
+en = ''' (name may be incomplete)'''
+
+[[s]]
+tw = '''沒有讀到'''
+cn = '''没有读到'''
+en = '''not read'''
+
+[[s]]
+tw = '''以上是追蹤器自己回報的資訊，無法驗證。停用之前先拍照保留，部分追蹤器停用後會回到出廠設定，警方就無法再向廠商查詢擁有者。懷疑是認識的人放的，停用後對方會發現位置不再更新，先跟信任的人或 113 保護專線討論。'''
+cn = '''以上是追踪器自己回报的信息，无法验证。停用之前先拍照保留，部分追踪器停用后会恢复出厂设置，警方就无法再向厂商查询物主。怀疑是认识的人放的，停用后对方会发现位置不再更新，先跟信任的人或当地的求助热线讨论。'''
+en = '''This information is reported by the tracker itself and cannot be verified. Take a photo before you disable it: some trackers reset to factory settings when disabled, and the police can then no longer ask the manufacturer who owns it. If you suspect someone you know planted it, they will notice when its location stops updating, so talk with someone you trust or a local hotline first. '''
+
+[[s]]
+tw = '''這個追蹤器用不可充電的電池，通常取出電池就能停用。'''
+cn = '''这个追踪器用不可充电的电池，通常取出电池就能停用。'''
+en = '''This tracker uses a non-rechargeable battery. Removing the battery usually disables it.'''
+
+[[s]]
+tw = '''這個追蹤器用充電電池，可能無法自行取出，停用方式照手機警示畫面的「停用說明」。'''
+cn = '''这个追踪器用充电电池，可能无法自行取出，停用方式参照手机提醒画面的“停用说明”。'''
+en = '''This tracker uses a rechargeable battery that you may not be able to remove. Follow the disable instructions in your phone’s alert.'''
+
+[[s]]
 tw = '''正在連線…'''
 cn = '''正在连接…'''
 en = '''Connecting…'''
@@ -1943,11 +2238,6 @@ cn = '''新版'''
 en = '''new version'''
 
 [[s]]
-tw = '''：'''
-cn = '''：'''
-en = ''': '''
-
-[[s]]
 tw = '''下載完成，正在重新開機換成'''
 cn = '''下载完成，正在重新开机换成'''
 en = '''Download complete, restarting into'''
@@ -2031,11 +2321,6 @@ en = '''Arrived'''
 tw = '''回家'''
 cn = '''回家'''
 en = '''Home'''
-
-[[s]]
-tw = '''其他'''
-cn = '''其他'''
-en = '''Other'''
 
 [[s]]
 tw = '''請輸入名稱'''
@@ -2406,6 +2691,11 @@ en = '''Seen during: '''
 tw = '''最強訊號'''
 cn = '''最强信号'''
 en = '''Strongest signal'''
+
+[[s]]
+tw = '''追蹤器自己回報的資訊：'''
+cn = '''追踪器自己回报的信息：'''
+en = '''Reported by the tracker: '''
 
 [[s]]
 tw = '''期間的記號：'''

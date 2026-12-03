@@ -38,6 +38,11 @@ HIST_PATH = {"name": "Test-Panel-0000", "epoch": 1795538292, "uptime": 7200, "tr
     {"addr": "02:00:00:00:00:01", "type": "Apple", "first": 600, "last": 7000, "alert": 3000, "acked": False,
      "maxRssi": -55, "scans": 120, "sound": -1, "autoOff": False, "iv": [[600, 7000]], "pl": [3, 5, 9]}],
     "places": {"3": "家", "9": "公司"}, "marks": []}
+# 這支手機給熱點看到的資訊（/api/leak）。名稱與網域都是虛構的
+LEAK_NONE = {"found": False, "captive": True}
+LEAK_DEMO = {"found": True, "since": 95, "left": 505, "dns": 9, "dot": 0, "more": 0, "rand": False, "dhcp": True,
+             "ddr": True, "captive": True, "host": "Example-Phone", "vendor": "android-dhcp-14",
+             "domains": [["connectivitycheck.example.com", 4], ["time.example.net", 2], ["_dns.resolver.arpa", 1]]}
 # 發聲時從 DULT 讀到的產品資訊，廠商與型號都是虛構的
 DULT_INFO = {"mfr": "Example Tags", "model": "Demo Tag 1", "cut": False, "cat": 1, "bl": 2, "bt": 1, "fw": "1.2",
              "hasName": True}
@@ -59,8 +64,8 @@ PROBES = {"ver": 3, "on": True, "sec": 130, "left": 170, "ch": 6, "frames": 523,
 WIFI_ON = {"wifiscan": True, "needPlaces": 3, "placeId": 3, "placeName": "家", "wifiNow": 12}
 
 # 把面板的 fetch 換成回傳假資料。%(fx)s 是 /api/status，其餘依網址開頭。POST 一律回 ok
-FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s;
-window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:__FX,text:async()=>'ok'};};
+FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s,__LX=%(lx)s;
+window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:u.startsWith('/api/leak')?__LX:__FX,text:async()=>'ok'};};
 """
 
 
@@ -102,6 +107,8 @@ DEMO = [
      "tab": "room", "status": dict(_NO_TRACKER, meetPhase=2, meetVer=9, meetAlert=True), "meeting": _MEET_DEMO},
     {"key": "probes", "title": "周圍手機洩漏的 Wi-Fi 名稱", "desc": "手機找 Wi-Fi 時送出的網路名稱，看得出去過哪些地方",
      "tab": "room", "status": dict(_NO_TRACKER, probeVer=3), "probes": _PROBES_DEMO, "scroll": "probeSum"},
+    {"key": "leak", "title": "這支手機給熱點看到的資訊", "desc": "連上偵測器熱點的手機報上的名稱與查詢過的網域",
+     "tab": "room", "status": _NO_TRACKER, "leak": LEAK_DEMO, "scroll": "leakSum"},
 ]
 
 
@@ -116,6 +123,7 @@ DEMO_TEXT = {
         "房間檢查": "房间检查", "旅館房間裡可能是攝影機的裝置，每一個都寫出判斷理由": "酒店房间里可能是摄像头的设备，每一个都写出判断理由",
         "會議室檢查": "会议室检查", "建立基準之後，房間裡多出一支還開著藍牙的手機": "建立基准之后，房间里多出一部还开着蓝牙的手机",
         "周圍手機洩漏的 Wi-Fi 名稱": "周围手机泄露的 Wi-Fi 名称", "手機找 Wi-Fi 時送出的網路名稱，看得出去過哪些地方": "手机寻找 Wi-Fi 时发出的网络名称，看得出去过哪些地方",
+        "這支手機給熱點看到的資訊": "这部手机被热点看到的信息", "連上偵測器熱點的手機報上的名稱與查詢過的網域": "连上探测器热点的手机报上的名称与查询过的域名",
         "出門": "出门", "家": "家", "辦公室": "办公室",
         "示範品牌 的裝置": "演示品牌 的设备", "連在「Room-1203」": "连在“Room-1203”",
         "MAC 位址屬於攝影機品牌 示範品牌\n持續上傳：3 輪監聽有 3 輪在送資料，平均 38 KB/s，送出是收到的 21 倍\n":
@@ -138,6 +146,7 @@ DEMO_TEXT = {
         "房間檢查": "Room check", "旅館房間裡可能是攝影機的裝置，每一個都寫出判斷理由": "Devices in a hotel room that may be cameras, each with the reason",
         "會議室檢查": "Meeting room check", "建立基準之後，房間裡多出一支還開著藍牙的手機": "After the baseline, one more phone with Bluetooth still on shows up in the room",
         "周圍手機洩漏的 Wi-Fi 名稱": "Wi-Fi names leaked by phones nearby", "手機找 Wi-Fi 時送出的網路名稱，看得出去過哪些地方": "Network names phones send while looking for Wi-Fi reveal places they have been",
+        "這支手機給熱點看到的資訊": "What the hotspot sees from this phone", "連上偵測器熱點的手機報上的名稱與查詢過的網域": "The name a phone on the detector’s hotspot reports and the domains it looked up",
         "出門": "Leaving home", "家": "Home", "辦公室": "Office",
         "示範品牌 的裝置": "DemoBrand device", "連在「Room-1203」": "On “Room-1203”",
         "MAC 位址屬於攝影機品牌 示範品牌\n持續上傳：3 輪監聽有 3 輪在送資料，平均 38 KB/s，送出是收到的 21 倍\n":
@@ -186,7 +195,8 @@ def demo_script(scn, shot=False, lang="zh-TW"):
                          "hx": json.dumps(tr(scn.get("hist", _HIST_DEMO), lang), ensure_ascii=False),
                          "px": json.dumps(tr(scn.get("places", PLACES), lang), ensure_ascii=False),
                          "qx": json.dumps(scn.get("probes", {"ver": 0}), ensure_ascii=False),
-                         "mx": json.dumps(scn.get("meeting", {"ver": 0}), ensure_ascii=False)}
+                         "mx": json.dumps(scn.get("meeting", {"ver": 0}), ensure_ascii=False),
+                         "lx": json.dumps(scn.get("leak", LEAK_DEMO), ensure_ascii=False)}
     note = ("" if shot else "document.body.insertAdjacentHTML('afterbegin','<p role=\"note\" style=\"margin:0;padding:6px 12px;"
             "font:14px/1.5 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;text-align:center\">"
             + tr("示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置", lang) + "</p>');")

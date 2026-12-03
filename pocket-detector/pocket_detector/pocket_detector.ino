@@ -962,6 +962,12 @@ static void handleCommand(const String& cmd) {
                   probeOn ? "監聽中" : "沒在監聽", probeCh, (unsigned long)probeSurvey.frames,
                   (unsigned)probeSurvey.sources.size(), (unsigned long)probeSurvey.fixedSources,
                   (unsigned long)probeSurvey.directed, (unsigned)probeSurvey.ssids.size());
+  } else if (cmd == "leak") {
+    // 連上熱點的手機洩漏的資訊：序列埠只印數量，名稱與網域只給那支手機自己的面板
+    uint32_t phones, dns, domains;
+    webpanel::leakCounts(phones, dns, domains);
+    Serial.printf("LEAK,phones=%lu,dns=%lu,domains=%lu\n", (unsigned long)phones, (unsigned long)dns,
+                  (unsigned long)domains);
   } else if (cmd == "room") {
     if (!requestRoomCheck()) Serial.println("現在不能開始房間檢查（正在檢查、更新韌體或發聲）");
   } else if (cmd.startsWith("room find ")) {

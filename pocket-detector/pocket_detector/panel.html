@@ -234,6 +234,11 @@ section[hidden]{display:none}
 <li>保持隨機位址開著，iPhone 是「私人 Wi-Fi 位址」，Android 是「使用隨機 MAC」。名稱就算送出去了，也比較難連結到同一支手機</li>
 <li>出門時到「設定」把 Wi-Fi 關掉。iPhone 在控制中心點 Wi-Fi 只會中斷連線，還會繼續掃描</li></ul>
 <p class="note">改完之後再監聽一次，看看你的網路名稱還會不會出現。</p></details></div>
+<h2>這支手機給熱點看到的資訊</h2>
+<div class="rows"><div class="row"><p class="mute" style="margin:0">連上咖啡店、旅館這類公共 Wi-Fi 時，提供網路的一方看得到手機的位址有沒有隨機、手機自報的名稱，以及手機查詢了哪些網域。偵測器的熱點也是這樣的網路，這裡列出它從你這支手機看到的內容。只顯示在這支手機上，不寫進記錄，手機斷線後清除。</p>
+<div class="inline"><button class="b" id="leakBtn" onclick="loadLeak(true)">重新整理</button></div>
+<p class="mute num" id="leakSum"></p></div>
+<div id="leakList"></div></div>
 </section>
 
 <section id="t-set" role="tabpanel" aria-labelledby="tab-set" hidden>
@@ -342,7 +347,7 @@ var H=null,curH=null,P=[],sess=0;let fails=0,lastOk=0,S={},histVer=-1,tlHours=0,
 
 // 分頁
 const tabs=[...document.querySelectorAll('nav button')];
-function showTab(t){document.body.classList.toggle('sub',t!='scan');tabs.forEach(b=>{b.setAttribute('aria-selected',b.dataset.t==t);b.tabIndex=b.dataset.t==t?0:-1;});document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='t-'+t);if(t=='hist'){$('histBadge').hidden=true;if(window.H)drawTimeline();loadPrev();}try{localStorage.tab=t}catch(e){}scrollTo(0,0);}
+function showTab(t){document.body.classList.toggle('sub',t!='scan');tabs.forEach(b=>{b.setAttribute('aria-selected',b.dataset.t==t);b.tabIndex=b.dataset.t==t?0:-1;});document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='t-'+t);if(t=='hist'){$('histBadge').hidden=true;if(window.H)drawTimeline();loadPrev();}if(t=='room')loadLeak();try{localStorage.tab=t}catch(e){}scrollTo(0,0);}
 tabs.forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 tabs.forEach(b=>b.tabIndex=b.getAttribute('aria-selected')=='true'?0:-1);
 // 分頁的鍵盤操作：左右方向鍵切換到前後一個（頭尾相接），Home、End 到第一個與最後一個
@@ -672,6 +677,26 @@ function drawMeeting(){const m=MT;$('meetBtn').textContent=S.meetPhase?'結束�
     (wg.length?'<div class="row"><div class="lbl">在找 Wi-Fi 的裝置（依指紋估計）</div><p class="note">新的手機每次都換隨機位址，這裡用封包的指紋分組，同一種型號的手機可能被算成一組。</p></div>'+wNow.map(wt).join('')+wg.filter(g=>!g.now).map(wt).join(''):'')+
     (m.phase?meetTimeline(m,rows):'');}
 $('meetList').onclick=e=>{const i=e.target.dataset.mf;if(i!==undefined)post('/api/meeting/find',{i:i}).then(t=>{toast(t);setTimeout(poll,600);}).catch(()=>toast('送出失敗，請再試一次'));};
+// 這支手機給熱點看到的資訊：/api/leak 只回傳發出請求的那支手機自己的紀錄。名稱與網域一律當成純文字
+let LK=null;
+async function loadLeak(manual){try{LK=await (await fetch('/api/leak',{cache:'no-store'})).json();drawLeak();if(manual)announce($('leakSum').textContent);}catch(e){if(manual)toast('讀取失敗，請再試一次');}}
+function leakRow(c,name,tag,meta){return '<div class="row trk"><span class="bullet" style="background:'+c+'"></span><span class="name">'+name+'</span><span class="tag">'+tag+'</span><div class="meta">'+meta+'</div></div>';}
+function drawLeak(){const k=LK;if(!k)return;
+  if(!k.found){$('leakSum').textContent='偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。';$('leakList').innerHTML='';return;}
+  $('leakSum').textContent='手機連上約 '+mins(k.since)+'，'+(k.left>0?'接下來 '+mins(k.left)+'繼續記錄。':'已經記錄滿 10 分鐘，之後的查詢不再記錄。');
+  let h=leakRow(k.rand?'var(--safe)':'var(--alert)','位址',k.rand?'隨機':'固定',k.rand?'每個 Wi-Fi 看到的位址都不同，換了網路就認不出是同一支手機。':'這支手機在每個 Wi-Fi 都用同一個位址，去過的網路都認得出是同一支手機。iPhone 在 Wi-Fi 設定點進這個網路，打開「私人 Wi-Fi 位址」。Android 在網路的詳細資料把「隱私」設成「使用隨機 MAC」。');
+  h+=!k.dhcp?leakRow('var(--line)','裝置名稱','還沒收到','偵測器沒有收到這支手機取得 IP 的請求，可能是這支手機的紀錄中途清除過、之後重新建立。關掉 Wi-Fi 再連一次熱點，就看得到。')
+    :k.host===null?leakRow('var(--safe)','裝置名稱','沒有送出','手機取得 IP 時沒有報上名稱，網路的一方看不到。')
+    :leakRow('var(--alert)',esc(k.host),'裝置名稱','手機取得 IP 時報上的名稱，網路的一方都看得到，常帶著主人的名字。名稱可以在手機的設定裡改成不帶名字的，iPhone 在「一般」的「關於本機」，Android 在「關於手機」。');
+  if(k.vendor!==null)h+=leakRow('var(--watch)',esc(k.vendor),'系統種類','手機取得 IP 時報上的系統種類（DHCP 的 vendor class），網路的一方可以看出是哪一種裝置。');
+  const n=k.domains.length+k.more;
+  h+=leakRow(n?'var(--watch)':'var(--line)','查詢的網域',n+' 個',n?'DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查連線檢查用的網域，在一般的公共 Wi-Fi 會看到更多。'+(k.more?'另外 '+k.more+' 個網域沒有列出名稱。':'')
+    :'還沒收到 DNS 查詢。可能是手機用了加密的 DNS（Android 的私人 DNS、iCloud 私密轉送），也可能是手機判斷這個熱點不能上網，把查詢改走行動網路。');
+  h+=k.domains.map(d=>'<div class="row"><span class="name num">'+esc(d[0])+'</span><span class="tag num">'+d[1]+' 次</span></div>').join('');
+  if(k.dot||k.ddr)h+=leakRow('var(--safe)','加密 DNS','有嘗試','手機試著改用加密的 DNS'+(k.dot?'（連線到 853 埠）':'（詢問了這個網路的加密 DNS 伺服器）')+'。在有提供的網路上，查詢的網域就不會被看到。偵測器的熱點沒有提供，上面的查詢仍是沒有加密的。');
+  if(!k.captive)h+='<p class="mute">「連上熱點時自動跳出面板」關著時，偵測器不回應 DNS 查詢，手機查不到就可能少查一些。</p>';
+  $('leakList').innerHTML=h;}
+
 // 周圍手機洩漏的 Wi-Fi 名稱：偵測器每 2 秒更新一次統計，面板看到 probeVer 變了才讀取
 let probeVer=-1,PR=null;
 async function loadProbes(){try{PR=await (await fetch('/api/probes',{cache:'no-store'})).json();drawProbes();}catch(e){}}

@@ -27,7 +27,7 @@ PAGE_SRC = Path(os.environ.get("PANEL_SRC", ROOT / "pocket_detector" / "panel.ht
 
 # 虛構的狀態與假的 fetch 放在 scenarios.py，網站的截圖與模擬面板用同一份
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
+from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
                        ROOM_IDLE, WIFI_ON)
 
 # 每個案例：(覆寫的欄位, 分頁, 檢查)。檢查是一段 JS，回傳失敗原因的陣列，空陣列代表通過
@@ -251,6 +251,35 @@ CASES = {
         if(b.textContent=='倒數已暫停'||b.getAttribute('aria-pressed')!='false') f.push('再按一次要繼續倒數');
         return f;"""),
     # WCAG 1.4.1：時間軸不只靠紅色標出警示的追蹤器
+    # 這支手機給熱點看到的資訊：切到「空間」分頁時讀取
+    "leak_none": ({}, "room", """
+        const t=$('leakSum').textContent;
+        return t.startsWith('偵測器還沒收到這支手機的封包')&&!$('leakList').innerHTML?[]:['沒有紀錄時的說明不對：'+t];"""),
+    "leak_fixed": ({}, "room", """
+        const f=[],t=$('leakList').innerText;
+        if(!$('leakSum').textContent.startsWith('手機連上約 1 分，接下來 8 分繼續記錄')) f.push('摘要不對：'+$('leakSum').textContent);
+        if(!t.includes('固定')||!t.includes('私人 Wi-Fi 位址')) f.push('固定位址要提示打開隨機位址：'+t);
+        if(!t.includes('Example-Phone')||!t.includes('關於本機')) f.push('要顯示裝置名稱與改名的方式：'+t);
+        if(!t.includes('android-dhcp-14')) f.push('要顯示系統種類');
+        if(!t.includes('connectivitycheck.example.com')||!t.includes('4 次')) f.push('要列出網域與次數：'+t);
+        if(!t.includes('詢問了這個網路的加密 DNS 伺服器')) f.push('查詢過 _dns.resolver.arpa 要標示嘗試加密 DNS');
+        return f;""", {"leak": LEAK_DEMO}),
+    "leak_quiet": ({}, "room", """
+        const f=[],t=$('leakList').innerText;
+        if(!t.includes('隨機')||t.includes('私人 Wi-Fi 位址')) f.push('隨機位址不必提示：'+t);
+        if(!t.includes('沒有送出')) f.push('沒有送出名稱是好事，要寫明：'+t);
+        if(!t.includes('也可能是手機判斷這個熱點不能上網')) f.push('沒有查詢時兩種可能都要寫：'+t);
+        if(t.includes('有嘗試')) f.push('沒有證據時不該寫有嘗試加密 DNS');
+        if(!t.includes('偵測器不回應 DNS 查詢')) f.push('自動跳出面板關著時要說明');
+        return f;""", {"leak": dict(LEAK_DEMO, rand=True, host=None, vendor=None, domains=[], dns=0, ddr=False,
+                                    captive=False)}),
+    "leak_escape": ({}, "room", """
+        const f=[];
+        if(document.querySelector('#leakList img')) f.push('名稱被當成 HTML');
+        if(window.__x) f.push('名稱裡的程式被執行');
+        if(!$('leakList').innerText.includes('<img src=x onerror=window.__x=1>')) f.push('名稱要照原樣顯示成文字');
+        return f;""", {"leak": dict(LEAK_DEMO, host="<img src=x onerror=window.__x=1>",
+                                    domains=[["<img src=x onerror=window.__x=1>", 1]])}),
     # 發聲時讀到的 DULT 產品資訊：歷史、即時清單與摘要都要顯示，數值換成文字
     "hist_dult_info": ({}, "hist", """
         const f=[],t=$('histList').innerText;
@@ -409,7 +438,8 @@ def run_case(browser, page, name, tmp):
                     "hx": json.dumps(extra.get("hist", {}), ensure_ascii=False),
                     "px": json.dumps(extra.get("places", PLACES), ensure_ascii=False),
                     "qx": json.dumps(extra.get("probes", {"ver": 0}), ensure_ascii=False),
-                    "mx": json.dumps(extra.get("meeting", {"ver": 0}), ensure_ascii=False)}
+                    "mx": json.dumps(extra.get("meeting", {"ver": 0}), ensure_ascii=False),
+                    "lx": json.dumps(extra.get("leak", LEAK_NONE), ensure_ascii=False)}
     marker = "<script>\nconst $"
     if marker not in page:
         return [f"面板 HTML 裡找不到插入點 {marker!r}"]

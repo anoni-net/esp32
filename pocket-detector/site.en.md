@@ -1,5 +1,5 @@
 +++
-source = "5736052a3b"
+source = "3c84d38b52"
 +++
 
 Pocket Detector sits in your bag or pocket and keeps receiving the Bluetooth advertisements around you. When the same tracker shows up again and again over a period of time and follows you to several places, the detector beeps, lights up red, and the panel on your phone shows an alert. At a hotel or in a meeting room, switch the same firmware to the “Rooms” tab to check the wireless devices in the room.
@@ -56,6 +56,19 @@ When looking for Wi-Fi, some phones ask outright “is the network I joined befo
 
 Names can reveal where someone lives, where they work and which hotels they have stayed at. The detector only shows the names on the panel and does not write them to the log, and phone addresses are counted only as scrambled codes.
 
+## What the hotspot sees from this phone
+
+<!-- shot leak -->
+
+When you join a public Wi-Fi network at a café or hotel, whoever runs it can see quite a lot. The detector’s Wi-Fi is that kind of network, and the bottom of the “Rooms” tab lists what it sees from your phone:
+
+- Whether your phone’s address is random or the same on every Wi-Fi network, with how to turn on random addresses if it is the same
+- The name your phone reports when it gets a network address, which often includes the owner’s name
+- Which domains your phone looked up, which shows the services it uses
+- Whether your phone tried to switch to encrypted DNS
+
+This is shown only on that phone’s own panel. Other phones cannot see it, it is not written to the log, and it is cleared when the phone disconnects.
+
 ## Getting started
 
 1. **Prepare**: an ESP32-S3 N16R8 development board and a USB-C cable that can carry data. [How to choose]({root}about-esp32/)
@@ -72,6 +85,7 @@ The board alone is enough. The lights on the board show the status, and everythi
 
 - Normally it only receives Bluetooth signals around it. It does not connect to anything or send any signals, so people nearby cannot tell you carry it. Room check actively scans Bluetooth for 15 seconds, making a tracker ring connects to it, and opening the panel makes the detector send Wi-Fi. All of these start only when you tap them
 - Detection mode records only devices that match tracker characteristics. Phones, earphones and watches are not recorded
+- When a phone joins the detector’s Wi-Fi, the detector looks at the packets that phone sends and summarizes them in “What the hotspot sees from this phone”. It is shown only to that phone, not written to the log, and cleared when the phone disconnects
 - Records stay on the detector and nothing is uploaded. It connects to the Wi-Fi you set only when updating the firmware, to download versions published by the community
 - The hotspot and Bluetooth use a new random address every time, so others cannot recognize the same detector in different places
 - Research modes (stats, crowd counting, recording all devices) are off by default

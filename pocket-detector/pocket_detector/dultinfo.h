@@ -18,6 +18,8 @@
 #include <stdio.h>
 #include <string>
 
+#include "safetext.h"
+
 namespace dultinfo {
 
 static const uint16_t OP_GET_PRODUCT_DATA = 0x0003;
@@ -64,44 +66,8 @@ static inline void request(uint16_t op, uint8_t out[2]) {
   out[1] = (uint8_t)(op >> 8);
 }
 
-static inline bool bidiOrSeparator(uint32_t cp) {
-  return cp == 0x061C || cp == 0x200E || cp == 0x200F || (cp >= 0x2028 && cp <= 0x202E) ||
-         (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
-}
-
-// 名稱：到第一個 0 為止，最多 64 bytes。只留合法的 UTF-8，去掉控制字元（C0、DEL、C1）與
-// 改變文字方向、換行的字元，前後的空白去掉
-static inline std::string cleanName(const uint8_t* d, size_t n) {
-  if (n > NAME_BYTES) n = NAME_BYTES;
-  std::string o;
-  size_t i = 0;
-  while (i < n && d[i]) {
-    const uint8_t b = d[i];
-    uint32_t cp = 0;
-    size_t len = 0;
-    if (b < 0x80) { cp = b; len = 1; }
-    else if (b >= 0xC2 && b <= 0xDF) { cp = b & 0x1F; len = 2; }
-    else if (b >= 0xE0 && b <= 0xEF) { cp = b & 0x0F; len = 3; }
-    else if (b >= 0xF0 && b <= 0xF4) { cp = b & 0x07; len = 4; }
-    else { i++; continue; }  // 不合法的開頭 byte
-    bool ok = i + len <= n;
-    for (size_t k = 1; ok && k < len; k++) {
-      const uint8_t c = d[i + k];
-      if ((c & 0xC0) != 0x80) ok = false;
-      else cp = cp << 6 | (c & 0x3F);
-    }
-    // 過長的編碼、代理對、超出範圍的都不收
-    if (ok && ((len == 3 && cp < 0x800) || (len == 4 && (cp < 0x10000 || cp > 0x10FFFF)) ||
-               (cp >= 0xD800 && cp <= 0xDFFF)))
-      ok = false;
-    if (!ok) { i++; continue; }
-    const bool control = cp < 0x20 || cp == 0x7F || (cp >= 0x80 && cp <= 0x9F);
-    if (!control && !bidiOrSeparator(cp)) o.append((const char*)d + i, len);
-    i += len;
-  }
-  const size_t a = o.find_first_not_of(' '), z = o.find_last_not_of(' ');
-  return a == std::string::npos ? std::string() : o.substr(a, z - a + 1);
-}
+// 名稱：到第一個 0 為止，最多 64 bytes，清理規則見 safetext.h
+static inline std::string cleanName(const uint8_t* d, size_t n) { return safetext::clean(d, n, NAME_BYTES); }
 
 // 名稱是否可能被截斷：沒有結尾的 0、還不到 64 bytes，而且剛好塞滿一個 indication
 static inline bool nameCut(const uint8_t* d, size_t n, size_t maxPayload) {

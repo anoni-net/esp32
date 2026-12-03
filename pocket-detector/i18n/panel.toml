@@ -363,6 +363,21 @@ cn = '''改完之后再监听一次，看看你的网络名称还会不会出现
 en = '''After making changes, listen again to see whether your network names still appear.'''
 
 [[s]]
+tw = '''這支手機給熱點看到的資訊'''
+cn = '''这部手机被热点看到的信息'''
+en = '''What the hotspot sees from this phone'''
+
+[[s]]
+tw = '''連上咖啡店、旅館這類公共 Wi-Fi 時，提供網路的一方看得到手機的位址有沒有隨機、手機自報的名稱，以及手機查詢了哪些網域。偵測器的熱點也是這樣的網路，這裡列出它從你這支手機看到的內容。只顯示在這支手機上，不寫進記錄，手機斷線後清除。'''
+cn = '''连上咖啡店、酒店这类公共 Wi-Fi 时，提供网络的一方看得到手机的地址是否随机、手机自报的名称，以及手机查询了哪些域名。探测器的热点也是这样的网络，这里列出它从你这部手机看到的内容。只显示在这部手机上，不写进记录，手机断开后清除。'''
+en = '''When you join a public Wi-Fi network such as a café or hotel, whoever runs it can see whether your phone’s address is random, the name your phone reports, and which domains it looks up. The detector’s hotspot is that kind of network, and this lists what it sees from this phone. It is shown only on this phone, not written to the log, and cleared when the phone disconnects.'''
+
+[[s]]
+tw = '''重新整理'''
+cn = '''刷新'''
+en = '''Refresh'''
+
+[[s]]
 tw = '''連線'''
 cn = '''连接'''
 en = '''Connection'''
@@ -3066,6 +3081,161 @@ en = '''Devices looking for Wi-Fi (estimated by fingerprint)'''
 tw = '''新的手機每次都換隨機位址，這裡用封包的指紋分組，同一種型號的手機可能被算成一組。'''
 cn = '''新的手机每次都换随机地址，这里用数据包的指纹分组，同一种型号的手机可能被算成一组。'''
 en = '''Newer phones switch to a random address each time, so they are grouped by packet fingerprint here. Phones of the same model may be counted as one group.'''
+
+[[s]]
+tw = '''讀取失敗，請再試一次'''
+cn = '''读取失败，请再试一次'''
+en = '''Could not load, please try again'''
+
+[[s]]
+tw = '''偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。'''
+cn = '''探测器还没收到这部手机的数据包。手机连上探测器的热点，再从这部手机打开面板才看得到。'''
+en = '''The detector has not received anything from this phone yet. Join the detector’s hotspot and open the panel on this phone to see it.'''
+
+[[s]]
+tw = '''手機連上約'''
+cn = '''手机连上约'''
+en = '''Phone connected for about'''
+
+[[s]]
+tw = '''接下來'''
+cn = '''接下来'''
+en = '''recording for another'''
+
+[[s]]
+tw = '''繼續記錄。'''
+cn = '''继续记录。'''
+en = '''.'''
+
+[[s]]
+tw = '''已經記錄滿 10 分鐘，之後的查詢不再記錄。'''
+cn = '''已经记录满 10 分钟，之后的查询不再记录。'''
+en = '''the 10-minute recording window is over, later lookups are not recorded.'''
+
+[[s]]
+tw = '''位址'''
+cn = '''地址'''
+en = '''Address'''
+
+[[s]]
+tw = '''隨機'''
+cn = '''随机'''
+en = '''Random'''
+
+[[s]]
+tw = '''固定'''
+cn = '''固定'''
+en = '''Fixed'''
+
+[[s]]
+tw = '''每個 Wi-Fi 看到的位址都不同，換了網路就認不出是同一支手機。'''
+cn = '''每个 Wi-Fi 看到的地址都不同，换了网络就认不出是同一部手机。'''
+en = '''Each Wi-Fi network sees a different address, so other networks cannot tell it is the same phone.'''
+
+[[s]]
+tw = '''這支手機在每個 Wi-Fi 都用同一個位址，去過的網路都認得出是同一支手機。iPhone 在 Wi-Fi 設定點進這個網路，打開「私人 Wi-Fi 位址」。Android 在網路的詳細資料把「隱私」設成「使用隨機 MAC」。'''
+cn = '''这部手机在每个 Wi-Fi 都用同一个地址，去过的网络都认得出是同一部手机。iPhone 在无线局域网设置点进这个网络，打开“私有无线局域网地址”。Android 在网络详情把“隐私”设成“使用随机 MAC 地址”。'''
+en = '''This phone uses the same address on every Wi-Fi network, so every network it has joined can recognize it. On iPhone, tap this network in Wi-Fi settings and turn on “Private Wi-Fi Address”. On Android, set “Privacy” to “Use randomized MAC” in the network details.'''
+
+[[s]]
+tw = '''裝置名稱'''
+cn = '''设备名称'''
+en = '''Device name'''
+
+[[s]]
+tw = '''還沒收到'''
+cn = '''还没收到'''
+en = '''Not yet'''
+
+[[s]]
+tw = '''偵測器沒有收到這支手機取得 IP 的請求，可能是這支手機的紀錄中途清除過、之後重新建立。關掉 Wi-Fi 再連一次熱點，就看得到。'''
+cn = '''探测器没有收到这部手机获取 IP 的请求，可能是这部手机的记录中途清除过、之后重新建立。关掉 Wi-Fi 再连一次热点，就看得到。'''
+en = '''The detector did not see this phone ask for an IP address, possibly because this phone’s record was cleared and started again. Turn Wi-Fi off and rejoin the hotspot to see it.'''
+
+[[s]]
+tw = '''沒有送出'''
+cn = '''没有发送'''
+en = '''Not sent'''
+
+[[s]]
+tw = '''手機取得 IP 時沒有報上名稱，網路的一方看不到。'''
+cn = '''手机获取 IP 时没有报上名称，网络的一方看不到。'''
+en = '''Your phone did not report a name when it got an IP address, so the network cannot see one.'''
+
+[[s]]
+tw = '''手機取得 IP 時報上的名稱，網路的一方都看得到，常帶著主人的名字。名稱可以在手機的設定裡改成不帶名字的，iPhone 在「一般」的「關於本機」，Android 在「關於手機」。'''
+cn = '''手机获取 IP 时报上的名称，网络的一方都看得到，常带着机主的名字。名称可以在手机的设置里改成不带名字的，iPhone 在“通用”的“关于本机”，Android 在“关于手机”。'''
+en = '''The name your phone reported when it got an IP address. Every network can see it, and it often includes the owner’s name. You can change it in the phone’s settings to something without your name: on iPhone under General › About, on Android under About phone.'''
+
+[[s]]
+tw = '''系統種類'''
+cn = '''系统种类'''
+en = '''System type'''
+
+[[s]]
+tw = '''手機取得 IP 時報上的系統種類（DHCP 的 vendor class），網路的一方可以看出是哪一種裝置。'''
+cn = '''手机获取 IP 时报上的系统种类（DHCP 的 vendor class），网络的一方可以看出是哪一种设备。'''
+en = '''The system type your phone reported when it got an IP address (the DHCP vendor class). The network can tell what kind of device it is.'''
+
+[[s]]
+tw = '''查詢的網域'''
+cn = '''查询的域名'''
+en = '''Domains looked up'''
+
+[[s]]
+tw = '''DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查連線檢查用的網域，在一般的公共 Wi-Fi 會看到更多。'''
+cn = '''DNS 查询没有加密，网络的一方看不到网页的内容，仍然看得出手机连了哪些服务。探测器的热点没有连上互联网，手机多半只查连接检查用的域名，在一般的公共 Wi-Fi 会看到更多。'''
+en = '''DNS lookups are not encrypted. The network cannot see page contents, but it can still tell which services your phone uses. The detector’s hotspot has no internet connection, so phones mostly look up connectivity-check domains; on a normal public Wi-Fi network you would see more. '''
+
+[[s]]
+tw = '''另外'''
+cn = '''另外'''
+en = '''Another'''
+
+[[s]]
+tw = '''個網域沒有列出名稱。'''
+cn = '''个域名没有列出名称。'''
+en = '''domains are not listed by name.'''
+
+[[s]]
+tw = '''還沒收到 DNS 查詢。可能是手機用了加密的 DNS（Android 的私人 DNS、iCloud 私密轉送），也可能是手機判斷這個熱點不能上網，把查詢改走行動網路。'''
+cn = '''还没收到 DNS 查询。可能是手机用了加密的 DNS（Android 的私人 DNS、iCloud 专用代理），也可能是手机判断这个热点不能上网，把查询改走移动网络。'''
+en = '''No DNS lookups yet. Your phone may be using encrypted DNS (Private DNS on Android, iCloud Private Relay), or it may have decided this hotspot has no internet and sent lookups over mobile data instead.'''
+
+[[s]]
+tw = '''加密 DNS'''
+cn = '''加密 DNS'''
+en = '''Encrypted DNS'''
+
+[[s]]
+tw = '''有嘗試'''
+cn = '''有尝试'''
+en = '''Tried'''
+
+[[s]]
+tw = '''手機試著改用加密的 DNS'''
+cn = '''手机试着改用加密的 DNS'''
+en = '''Your phone tried to use encrypted DNS'''
+
+[[s]]
+tw = '''（連線到 853 埠）'''
+cn = '''（连接到 853 端口）'''
+en = ''' (connecting to port 853)'''
+
+[[s]]
+tw = '''（詢問了這個網路的加密 DNS 伺服器）'''
+cn = '''（询问了这个网络的加密 DNS 服务器）'''
+en = ''' (asked this network for an encrypted DNS server)'''
+
+[[s]]
+tw = '''。在有提供的網路上，查詢的網域就不會被看到。偵測器的熱點沒有提供，上面的查詢仍是沒有加密的。'''
+cn = '''。在有提供的网络上，查询的域名就不会被看到。探测器的热点没有提供，上面的查询仍是没有加密的。'''
+en = '''. On networks that offer it, the domains it looks up are hidden. The detector’s hotspot does not, so the lookups above are still unencrypted.'''
+
+[[s]]
+tw = '''「連上熱點時自動跳出面板」關著時，偵測器不回應 DNS 查詢，手機查不到就可能少查一些。'''
+cn = '''“连上热点时自动弹出面板”关着时，探测器不回应 DNS 查询，手机查不到就可能少查一些。'''
+en = '''When “Open panel automatically when joining the hotspot” is off, the detector does not answer DNS lookups, so the phone may make fewer of them.'''
 
 [[s]]
 tw = '''停止監聽'''

@@ -14,8 +14,12 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include "esp_mac.h"
+#include "esp_netif_net_stack.h"
 #include "esp_random.h"
 #include "esp_wifi.h"
+#include "leak.h"
+#include "lwip/netif.h"
+#include "lwip/tcpip.h"
 
 namespace webpanel {
 
@@ -442,6 +446,79 @@ static void handleTail() {
   sendText(t);
 }
 
+// 連上熱點的手機洩漏的資訊（leak.h）：包一層熱點網路介面的收包函式，每個收到的訊框先交給
+// leakTable 記下 DHCP 與 DNS 的內容，再照原本的路徑交給 lwIP。包裝函式在 Wi-Fi 的工作裡執行，
+// 拿不到鎖就略過這個訊框，不等待、不印記錄。
+// 位址只存加鹽的雜湊，鹽值在熱點每次開啟時重新產生。名稱與網域只放在記憶體，只透過 /api/leak
+// 回傳給同一個 IP 的手機，不放進狀態快照、不寫進記錄、不印到序列埠
+static leak::Table leakTable;
+static SemaphoreHandle_t leakLock = nullptr;
+static netif_input_fn leakOrig = nullptr;
+static uint32_t leakExpireAt = 0;
+
+static err_t leakInput(struct pbuf* p, struct netif* inp) {
+  if (p && p->payload && leakLock && xSemaphoreTake(leakLock, 0) == pdTRUE) {
+    leakTable.observe((const uint8_t*)p->payload, p->len, millis());
+    xSemaphoreGive(leakLock);
+  }
+  return leakOrig ? leakOrig(p, inp) : tcpip_input(p, inp);
+}
+
+static void leakClear() {
+  if (!leakLock) return;
+  xSemaphoreTake(leakLock, portMAX_DELAY);
+  leakTable.clear((uint64_t)esp_random() << 32 | esp_random());
+  xSemaphoreGive(leakLock);
+}
+
+// 熱點每次開啟後呼叫。網路介面可能是重新建立的，已經包過的不再包，避免包裝函式呼叫自己
+static void leakHook() {
+  if (!leakLock) leakLock = xSemaphoreCreateMutex();
+  leakClear();
+  esp_netif_t* en = WiFi.AP.netif();
+  struct netif* n = en ? (struct netif*)esp_netif_get_netif_impl(en) : nullptr;
+  if (!n) {
+    Serial.println("LEAK,no_netif");
+    return;
+  }
+  if (n->input != leakInput) {
+    leakOrig = n->input;
+    n->input = leakInput;
+  }
+}
+
+// 序列埠的 leak 指令：只有數量，沒有名稱與網域
+static void leakCounts(uint32_t& phones, uint32_t& dns, uint32_t& domains) {
+  phones = dns = domains = 0;
+  if (!leakLock) return;
+  xSemaphoreTake(leakLock, portMAX_DELAY);
+  for (const auto& x : leakTable.c) {
+    if (!x.used) continue;
+    phones++;
+    dns += x.dns;
+    domains += x.domains.size() + x.moreDomains;
+  }
+  xSemaphoreGive(leakLock);
+}
+
+// 只回傳發出這個請求的手機自己的紀錄
+static void handleLeak() {
+  const IPAddress ip = server.client().remoteIP();
+  const uint32_t v = (uint32_t)ip[0] << 24 | (uint32_t)ip[1] << 16 | (uint32_t)ip[2] << 8 | ip[3];
+  std::string j;
+  if (leakLock) {
+    xSemaphoreTake(leakLock, portMAX_DELAY);
+    const uint32_t now = millis();
+    leakTable.expire(now);
+    j = leak::toJson(leakTable.byIp(v), now, captive);
+    xSemaphoreGive(leakLock);
+  } else {
+    j = leak::toJson(nullptr, 0, captive);
+  }
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json; charset=utf-8", j.c_str());
+}
+
 // 熱點的事件印在序列埠，方便排查手機連不上的原因
 static void onWifiEvent(arduino_event_id_t id, arduino_event_info_t info) {
   switch (id) {
@@ -453,6 +530,11 @@ static void onWifiEvent(arduino_event_id_t id, arduino_event_info_t info) {
       break;
     case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
       Serial.printf("WIFIEV,client_leave,reason=%d\n", info.wifi_ap_stadisconnected.reason);
+      if (leakLock) {
+        xSemaphoreTake(leakLock, portMAX_DELAY);
+        leakTable.forgetMac(info.wifi_ap_stadisconnected.mac);
+        xSemaphoreGive(leakLock);
+      }
       break;
     case ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED:
       Serial.printf("WIFIEV,client_ip,%s\n", IPAddress(info.wifi_ap_staipassigned.ip.addr).toString().c_str());
@@ -481,6 +563,7 @@ static void apply(bool on) {
     // 再加上 DHCP option 114（RFC 8910）直接告訴手機面板的網址
     const IPAddress ip(192, 168, 4, 1);
     WiFi.softAPConfig(ip, ip, IPAddress(255, 255, 255, 0), IPAddress(192, 168, 4, 2), ip);
+    leakHook();
     if (captive) WiFi.AP.enableDhcpCaptivePortal();
     delay(100);
     Serial.printf("WIFIEV,apply_on,mode=%d,softap=%d,ip=%s,ch=%d\n", modeOk, apOk,
@@ -490,6 +573,7 @@ static void apply(bool on) {
   } else {
     server.stop();
     dns.stop();
+    leakClear();
     WiFi.softAPdisconnect(true);
     WiFi.mode(keepStaCfg ? WIFI_STA : WIFI_OFF);
   }
@@ -550,6 +634,12 @@ static void task(void*) {
     if (active) {
       if (captive) dns.processNextRequest();
       server.handleClient();
+      if (leakLock && millis() - leakExpireAt > 5000) {
+        leakExpireAt = millis();
+        xSemaphoreTake(leakLock, portMAX_DELAY);
+        leakTable.expire(leakExpireAt);
+        xSemaphoreGive(leakLock);
+      }
     }
     vTaskDelay(pdMS_TO_TICKS(5));
   }
@@ -592,6 +682,7 @@ static void registerRoutes() {
   server.on("/api/room", HTTP_GET, handleRoom);
   server.on("/api/places", HTTP_GET, handlePlaces);
   server.on("/api/probes", HTTP_GET, handleProbes);
+  server.on("/api/leak", HTTP_GET, handleLeak);
   server.on("/api/meeting", HTTP_GET, handleMeeting);
   server.on("/api/meeting/start", HTTP_POST, []() {
     const int r = server.arg("rssi").toInt();

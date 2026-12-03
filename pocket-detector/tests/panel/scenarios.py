@@ -42,7 +42,7 @@ HIST_PATH = {"name": "Test-Panel-0000", "epoch": 1795538292, "uptime": 7200, "tr
 LEAK_NONE = {"found": False, "captive": True}
 LEAK_DEMO = {"found": True, "since": 95, "left": 505, "dns": 9, "dot": 0, "more": 0, "rand": False, "dhcp": True,
              "ddr": True, "captive": True, "host": "Example-Phone", "vendor": "android-dhcp-14",
-             "domains": [["connectivitycheck.example.com", 4], ["time.example.net", 2], ["_dns.resolver.arpa", 1]]}
+             "domains": [["_dns.resolver.arpa", 1], ["connectivitycheck.gstatic.com", 4], ["mtalk.google.com", 2]]}
 # 發聲時從 DULT 讀到的產品資訊，廠商與型號都是虛構的
 DULT_INFO = {"mfr": "Example Tags", "model": "Demo Tag 1", "cut": False, "cat": 1, "bl": 2, "bt": 1, "fw": "1.2",
              "hasName": True}

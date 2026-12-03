@@ -105,6 +105,13 @@ ul.why{grid-column:2/-1;margin:4px 0 0;padding-left:1.1em;font-size:13px}
 ul.why li{margin:2px 0}
 ul.lim{margin:0;padding-left:1.1em;font-size:14px;color:var(--mute)}ul.lim li{margin:4px 0}
 details.more summary{cursor:pointer;font-weight:600}
+.doms{grid-column:2/-1;list-style:none;margin:4px 0 0;padding:0}
+.doms li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.doms li:first-child{border-top:0}
+.doms .dn{min-width:0;overflow-wrap:anywhere}
+.doms .dh{display:block;font-size:13px;color:var(--mute)}
+.doms .dc{flex:none;font-size:13px;color:var(--mute)}
+details.dmore{grid-column:2/-1;font-size:14px}details.dmore summary{cursor:pointer;font-weight:600;padding:7px 0}
 #probeWhy p{font-size:14px;margin:10px 0 4px}
 details.more .trk{padding-top:10px}
 table.keys{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
@@ -680,7 +687,14 @@ $('meetList').onclick=e=>{const i=e.target.dataset.mf;if(i!==undefined)post('/ap
 // 這支手機給熱點看到的資訊：/api/leak 只回傳發出請求的那支手機自己的紀錄。名稱與網域一律當成純文字
 let LK=null;
 async function loadLeak(manual){try{LK=await (await fetch('/api/leak',{cache:'no-store'})).json();drawLeak();if(manual)announce($('leakSum').textContent);}catch(e){if(manual)toast('讀取失敗，請再試一次');}}
-function leakRow(c,name,tag,meta){return '<div class="row trk"><span class="bullet" style="background:'+c+'"></span><span class="name">'+name+'</span><span class="tag">'+tag+'</span><div class="meta">'+meta+'</div></div>';}
+function leakRow(c,name,tag,meta,extra){return '<div class="row trk"><span class="bullet" style="background:'+c+'"></span><span class="name">'+name+'</span><span class="tag">'+tag+'</span><div class="meta">'+meta+'</div>'+(extra||'')+'</div>';}
+// 認得的網域寫出用途，讓清單看得懂。只列確定的系統服務
+const DOMAIN_USE=[[/^captive\.apple\.com$/,'iPhone 檢查這個網路能不能上網'],[/(^|\.)push\.apple\.com$/,'Apple 的推播通知'],[/^_dns\.resolver\.arpa$/,'尋找這個網路的加密 DNS 伺服器'],
+  [/^connectivitycheck\.(gstatic|android)\.com$/,'Android 檢查這個網路能不能上網'],[/^mtalk\.google\.com$/,'Google 的推播通知'],[/^time(-ios)?\.apple\.com$/,'iPhone 對時'],[/^time\.android\.com$/,'Android 對時']];
+const domainUse=n=>{const m=DOMAIN_USE.find(x=>x[0].test(n));return m?m[1]:'';};
+function domainList(ds){const li=d=>{const u=domainUse(d[0]);return '<li><span class="dn">'+esc(d[0])+(u?'<span class="dh">'+u+'</span>':'')+'</span><span class="dc num">'+d[1]+' 次</span></li>';};
+  const sorted=ds.slice().sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)),head=sorted.slice(0,6),rest=sorted.slice(6);
+  return (head.length?'<ul class="doms">'+head.map(li).join('')+'</ul>':'')+(rest.length?'<details class="dmore"><summary>其他 '+rest.length+' 個網域</summary><ul class="doms">'+rest.map(li).join('')+'</ul></details>':'');}
 function drawLeak(){const k=LK;if(!k)return;
   if(!k.found){$('leakSum').textContent='偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。';$('leakList').innerHTML='';return;}
   $('leakSum').textContent='手機連上約 '+mins(k.since)+'，'+(k.left>0?'接下來 '+mins(k.left)+'繼續記錄。':'已經記錄滿 10 分鐘，之後的查詢不再記錄。');
@@ -690,9 +704,8 @@ function drawLeak(){const k=LK;if(!k)return;
     :leakRow('var(--alert)',esc(k.host),'裝置名稱','手機取得 IP 時報上的名稱，網路的一方都看得到，常帶著主人的名字。名稱可以在手機的設定裡改成不帶名字的，iPhone 在「一般」的「關於本機」，Android 在「關於手機」。');
   if(k.vendor!==null)h+=leakRow('var(--watch)',esc(k.vendor),'系統種類','手機取得 IP 時報上的系統種類（DHCP 的 vendor class），網路的一方可以看出是哪一種裝置。');
   const n=k.domains.length+k.more;
-  h+=leakRow(n?'var(--watch)':'var(--line)','查詢的網域',n+' 個',n?'DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查連線檢查用的網域，在一般的公共 Wi-Fi 會看到更多。'+(k.more?'另外 '+k.more+' 個網域沒有列出名稱。':'')
-    :'還沒收到 DNS 查詢。可能是手機用了加密的 DNS（Android 的私人 DNS、iCloud 私密轉送），也可能是手機判斷這個熱點不能上網，把查詢改走行動網路。');
-  h+=k.domains.map(d=>'<div class="row"><span class="name num">'+esc(d[0])+'</span><span class="tag num">'+d[1]+' 次</span></div>').join('');
+  h+=leakRow(n?'var(--watch)':'var(--line)','查詢的網域',n+' 個',n?'DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查檢查網路、推播通知這類系統服務的網域，在一般的公共 Wi-Fi 還會看到 App 與網站的網域。'+(k.more?'另外 '+k.more+' 個網域沒有列出名稱。':'')
+    :'還沒收到 DNS 查詢。可能是手機用了加密的 DNS（Android 的私人 DNS、iCloud 私密轉送），也可能是手機判斷這個熱點不能上網，把查詢改走行動網路。',domainList(k.domains));
   if(k.dot||k.ddr)h+=leakRow('var(--safe)','加密 DNS','有嘗試','手機試著改用加密的 DNS'+(k.dot?'（連線到 853 埠）':'（詢問了這個網路的加密 DNS 伺服器）')+'。在有提供的網路上，查詢的網域就不會被看到。偵測器的熱點沒有提供，上面的查詢仍是沒有加密的。');
   if(!k.captive)h+='<p class="mute">「連上熱點時自動跳出面板」關著時，偵測器不回應 DNS 查詢，手機查不到就可能少查一些。</p>';
   $('leakList').innerHTML=h;}

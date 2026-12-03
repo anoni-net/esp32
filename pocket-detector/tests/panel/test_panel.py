@@ -261,9 +261,20 @@ CASES = {
         if(!t.includes('固定')||!t.includes('私人 Wi-Fi 位址')) f.push('固定位址要提示打開隨機位址：'+t);
         if(!t.includes('Example-Phone')||!t.includes('關於本機')) f.push('要顯示裝置名稱與改名的方式：'+t);
         if(!t.includes('android-dhcp-14')) f.push('要顯示系統種類');
-        if(!t.includes('connectivitycheck.example.com')||!t.includes('4 次')) f.push('要列出網域與次數：'+t);
+        const li=[...document.querySelectorAll('#leakList .doms li')];
+        if(li.length!=3) f.push('網域要列成清單：'+li.length);
+        else {
+          if(li[0].querySelector('.dn').firstChild.textContent!='connectivitycheck.gstatic.com'||li[0].querySelector('.dc').textContent!='4 次') f.push('要依次數排序，次數另外一欄：'+li[0].innerText);
+          if(!li[0].innerText.includes('Android 檢查這個網路能不能上網')) f.push('認得的網域要寫用途：'+li[0].innerText);
+        }
         if(!t.includes('詢問了這個網路的加密 DNS 伺服器')) f.push('查詢過 _dns.resolver.arpa 要標示嘗試加密 DNS');
         return f;""", {"leak": LEAK_DEMO}),
+    "leak_many": ({}, "room", """
+        const f=[],top=document.querySelectorAll('#leakList > .row .doms:not(details .doms) li'),more=document.querySelector('#leakList details.dmore');
+        if(top.length!=6) f.push('只先顯示 6 個網域：'+top.length);
+        if(!more||more.open||!more.querySelector('summary').textContent.includes('其他 4 個網域')) f.push('其餘的要收起來：'+(more&&more.innerText));
+        if(more&&more.querySelectorAll('li').length!=4) f.push('收起來的數量不對');
+        return f;""", {"leak": dict(LEAK_DEMO, domains=[["d%d.example.com" % i, 10 - i] for i in range(10)])}),
     "leak_quiet": ({}, "room", """
         const f=[],t=$('leakList').innerText;
         if(!t.includes('隨機')||t.includes('私人 Wi-Fi 位址')) f.push('隨機位址不必提示：'+t);

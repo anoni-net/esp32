@@ -3088,6 +3088,46 @@ cn = '''读取失败，请再试一次'''
 en = '''Could not load, please try again'''
 
 [[s]]
+tw = '''iPhone 檢查這個網路能不能上網'''
+cn = '''iPhone 检查这个网络能否上网'''
+en = '''iPhone checking whether this network has internet'''
+
+[[s]]
+tw = '''Apple 的推播通知'''
+cn = '''Apple 的推送通知'''
+en = '''Apple push notifications'''
+
+[[s]]
+tw = '''尋找這個網路的加密 DNS 伺服器'''
+cn = '''寻找这个网络的加密 DNS 服务器'''
+en = '''Looking for this network’s encrypted DNS server'''
+
+[[s]]
+tw = '''Android 檢查這個網路能不能上網'''
+cn = '''Android 检查这个网络能否上网'''
+en = '''Android checking whether this network has internet'''
+
+[[s]]
+tw = '''Google 的推播通知'''
+cn = '''Google 的推送通知'''
+en = '''Google push notifications'''
+
+[[s]]
+tw = '''iPhone 對時'''
+cn = '''iPhone 校时'''
+en = '''iPhone time sync'''
+
+[[s]]
+tw = '''Android 對時'''
+cn = '''Android 校时'''
+en = '''Android time sync'''
+
+[[s]]
+tw = '''個網域'''
+cn = '''个域名'''
+en = '''domains'''
+
+[[s]]
 tw = '''偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。'''
 cn = '''探测器还没收到这部手机的数据包。手机连上探测器的热点，再从这部手机打开面板才看得到。'''
 en = '''The detector has not received anything from this phone yet. Join the detector’s hotspot and open the panel on this phone to see it.'''
@@ -3183,9 +3223,9 @@ cn = '''查询的域名'''
 en = '''Domains looked up'''
 
 [[s]]
-tw = '''DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查連線檢查用的網域，在一般的公共 Wi-Fi 會看到更多。'''
-cn = '''DNS 查询没有加密，网络的一方看不到网页的内容，仍然看得出手机连了哪些服务。探测器的热点没有连上互联网，手机多半只查连接检查用的域名，在一般的公共 Wi-Fi 会看到更多。'''
-en = '''DNS lookups are not encrypted. The network cannot see page contents, but it can still tell which services your phone uses. The detector’s hotspot has no internet connection, so phones mostly look up connectivity-check domains; on a normal public Wi-Fi network you would see more. '''
+tw = '''DNS 查詢沒有加密，網路的一方看不到網頁的內容，仍然看得出手機連了哪些服務。偵測器的熱點沒有連上網際網路，手機多半只查檢查網路、推播通知這類系統服務的網域，在一般的公共 Wi-Fi 還會看到 App 與網站的網域。'''
+cn = '''DNS 查询没有加密，网络的一方看不到网页的内容，仍然看得出手机连了哪些服务。探测器的热点没有连上互联网，手机多半只查检查网络、推送通知这类系统服务的域名，在一般的公共 Wi-Fi 还会看到 App 与网站的域名。'''
+en = '''DNS lookups are not encrypted. The network cannot see page contents, but it can still tell which services your phone uses. The detector’s hotspot has no internet connection, so phones mostly look up system services such as connectivity checks and push notifications; on a normal public Wi-Fi network you would also see the domains of apps and websites. '''
 
 [[s]]
 tw = '''另外'''

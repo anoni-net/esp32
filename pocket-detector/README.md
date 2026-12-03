@@ -480,7 +480,7 @@ flash 記錄裡的 `AP,…` 行仍然存著完整的 BSSID 與名稱，取得記
 | 位址是否隨機 | 乙太網路標頭的來源位址，第一個 byte 的 locally administered 位元 |
 | 裝置名稱 | DHCP 請求的 option 12（host name）。沒有送出時面板寫「沒有送出」，這是好的結果 |
 | 系統種類 | DHCP 請求的 option 60（vendor class），例如 `android-dhcp-14` |
-| 查詢的網域 | DNS 查詢的名稱與次數，每支手機最多記 48 個 |
+| 查詢的網域 | DNS 查詢的名稱與次數，每支手機最多記 48 個。面板依次數排序，先列 6 個，其餘收起來，認得的系統服務（連線檢查、推播通知、`_dns.resolver.arpa`、對時）在下方寫出用途 |
 | 加密 DNS 的嘗試 | 往 853 埠的連線（DNS over TLS 的 SYN、DNS over QUIC），或查詢 `_dns.resolver.arpa`（RFC 9462） |
 
 做法是包一層熱點網路介面的收包函式（ESP-IDF 5.5 的 `wlanif_input` 呼叫 `netif->input`），每個訊框先交給 `leak.h` 解析，再照原本的路徑交給 lwIP，與 `DNSServer` 回不回應無關。包裝函式在 Wi-Fi 的工作裡執行，拿不到鎖就略過那個訊框。封包來自任何連上熱點的人，每個長度欄位都對照實際收到的長度，DNS 名稱的壓縮指標一律不收。單元測試（`tests/unit/test_leak.cpp`）包含截斷與長度說謊的封包，並在電腦上用 AddressSanitizer 與隨機變造的封包測過。
@@ -494,7 +494,7 @@ flash 記錄裡的 `AP,…` 行仍然存著完整的 BSSID 與名稱，取得記
 - 查詢用「最近以這個 IP 送出封包的位址」找紀錄。DHCP 把同一個 IP 發給另一支手機時，上一支的紀錄立刻清除
 - 手機斷線、熱點關閉或重新啟動（換頻道、改名稱、房間檢查），或 10 分鐘沒收到它的封包時清除
 
-2026-12-03 在開發板上用 iPhone 實測，面板讀得到這支手機的紀錄。Android 還沒有試過。
+2026-12-03 在開發板上用 iPhone 實測，面板列出它查詢了 `captive.apple.com`、`_dns.resolver.arpa` 與 Apple 推播通知的伺服器。熱點沒有對外網路時，手機查的多半是這類系統服務。Android 還沒有試過。
 
 ### 讓追蹤器發出聲音
 

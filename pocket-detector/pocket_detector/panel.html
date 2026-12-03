@@ -195,13 +195,13 @@ section[hidden]{display:none}
 <h2>會議室檢查</h2>
 <div class="rows"><div class="row"><p class="mute" style="margin:0">收走手機之後，監看房間裡有沒有還開著藍牙或 Wi-Fi 的裝置。開始後 2 分鐘建立基準，記下隔壁、走廊與房間裡固定的設備。之後基準之外出現訊號夠強的藍牙裝置就在這裡提醒，近距離有裝置在找 Wi-Fi 時標成留意。偵測器不出聲、不亮警示燈。只開行動網路、Wi-Fi 與藍牙都關掉的手機偵測不到，沒有無線功能的錄音設備也偵測不到。</p>
 <div class="lbl sub">範圍</div><div class="seg" id="seg_meet"></div>
-<div class="inline"><button class="b main" id="meetBtn" onclick="meetToggle()">開始檢查</button></div>
+<div class="inline"><button class="b main" id="meetBtn" onclick="meetToggle()">開始會議室檢查</button></div>
 <p class="num" id="meetSum"></p></div>
 <div id="meetList"></div></div>
 
 <h2>房間檢查</h2>
-<div class="rows"><div class="row"><p class="mute" style="margin:0">住旅館、民宿時，進房間先檢查一遍：列出附近的 Wi-Fi 與藍牙裝置，標出可能是攝影機的裝置與判斷理由。整個檢查約 2 分鐘，開始 15 秒後熱點會關閉、手機會斷線，追蹤器偵測也暫停。燈號從白色呼吸變成綠色連閃兩下就是完成，再到手機的 Wi-Fi 設定連回熱點看報告。短按 BOOT 可以中途取消。</p>
-<div class="inline"><button class="b main" id="roomBtn" onclick="roomStart()">開始檢查</button></div><p class="mute" id="roomMsg" style="margin:8px 0 0"></p></div></div>
+<div class="rows"><div class="row"><p class="mute" style="margin:0">住旅館、民宿時，進房間先檢查一遍：列出附近的 Wi-Fi 與藍牙裝置，標出可能是攝影機的裝置與判斷理由，也檢查有沒有冒充其他網路的假基地台。整個檢查約 2 分鐘，開始 15 秒後熱點會關閉、手機會斷線，追蹤器偵測也暫停。燈號從白色呼吸變成綠色連閃兩下就是完成，再到手機的 Wi-Fi 設定連回熱點看報告。短按 BOOT 可以中途取消。</p>
+<div class="inline"><button class="b main" id="roomBtn" onclick="roomStart()">開始房間檢查</button></div><p class="mute" id="roomMsg" style="margin:8px 0 0"></p></div></div>
 <h2 id="roomHead">檢查結果</h2>
 <div class="rows" id="roomList"><div class="empty">還沒有檢查過</div></div>
 <p class="note" id="roomSum"></p>
@@ -666,7 +666,7 @@ function meetTimeline(m,rows){if(!rows.length)return '';const W=Math.max(300,($(
   [0,0.5,1].forEach((f,k)=>{const xx=L+f*(W-L-R);g+='<line x1="'+xx+'" y1="'+top+'" x2="'+xx+'" y2="'+(h-16)+'" stroke="var(--line)"/><text x="'+xx+'" y="'+(h-3)+'" font-size="11" text-anchor="'+(k==0?'start':k==2?'end':'middle')+'" fill="var(--mute)">'+(k==0?'開始':k==2?'現在':mins(Math.round(span/2)))+'</text>';});
   rows.forEach((r,k)=>{const y=top+k*rowH;g+='<text x="0" y="'+(y+14)+'" font-size="11" fill="var(--ink)">'+esc(r.t.slice(0,9))+'</text><rect x="'+x(r.a)+'" y="'+(y+4)+'" width="'+Math.max(3,x(r.b)-x(r.a))+'" height="'+(rowH-8)+'" rx="3" fill="'+(r.now?'var(--alert)':'var(--mute)')+'"/>';});
   return '<div class="row"><div class="lbl">時間軸</div><svg class="tl" viewBox="0 0 '+W+' '+h+'" role="img" aria-label="會議中多出來的裝置出現的時段">'+g+'</svg><p class="note">從開始檢查到現在。紅色是現在還收得到的，灰色是已經離開的。</p></div>';}
-function drawMeeting(){const m=MT;$('meetBtn').textContent=S.meetPhase?'結束檢查':'開始檢查';drawMeetSeg();
+function drawMeeting(){const m=MT;$('meetBtn').textContent=S.meetPhase?'結束會議室檢查':'開始會議室檢查';drawMeetSeg();
   if(!m||!m.ver){$('meetSum').textContent='';$('meetList').innerHTML='';return;}
   const devs=m.devs||[],wg=m.wg||[],nowD=devs.filter(d=>d.now),wNow=wg.filter(g=>g.now);
   const wifi='近距離的 Wi-Fi 探測請求：最近每分鐘 '+m.rate.toFixed(1)+' 個（基準 '+m.baseRate.toFixed(1)+' 個）。';
@@ -750,7 +750,7 @@ function schedule(ms){clearTimeout(timer);timer=setTimeout(poll,ms);}
 async function poll(){try{S=await (await fetch('/api/status',{cache:'no-store'})).json();
   if(S.histVer!==histVer){if(histVer>=0&&(curH?(curH.trk||[]).filter(t=>t.alert>=0).length:0)<(S.trk||[]).filter(t=>t.alerted).length)$('histBadge').hidden=false;histVer=S.histVer;loadHistory();}
   if(S.roomVer!==roomVer){const first=roomVer<0;roomVer=S.roomVer;loadRoom(first);}checkRoomWait();
-  if(S.meetVer!==meetVer){meetVer=S.meetVer;loadMeeting();}else{$('meetBtn').textContent=S.meetPhase?'結束檢查':'開始檢查';}
+  if(S.meetVer!==meetVer){meetVer=S.meetVer;loadMeeting();}else{$('meetBtn').textContent=S.meetPhase?'結束會議室檢查':'開始會議室檢查';}
   if(S.probeVer!==probeVer){probeVer=S.probeVer;loadProbes();}else $('probeBtn').textContent=S.probeOn?'停止監聽':'開始監聽';
   fails=0;lastOk=Date.now();render();schedule(S.findOn?1000:2500);}catch(e){offline();schedule(3000);}}
 // Wi-Fi 掃描時熱點會停約 2 秒，連續失敗而且超過 8 秒沒更新才當成斷線

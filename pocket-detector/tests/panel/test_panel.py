@@ -346,7 +346,7 @@ CASES = {
     # 會議室檢查
     "meeting_idle": ({}, "room", """
         const f=[];
-        if($('meetBtn').textContent!='開始檢查') f.push('按鈕文字不對');
+        if($('meetBtn').textContent!='開始會議室檢查') f.push('按鈕文字不對');
         if(document.querySelectorAll('#seg_meet button').length!=3) f.push('範圍要有三個選項');
         if($('seg_meet').querySelector('[aria-pressed=true]').textContent!='中，-70 dBm') f.push('預設範圍要是中');
         return f;"""),
@@ -354,7 +354,7 @@ CASES = {
         const f=[],t=$('meetSum').textContent;
         if(!t.startsWith('建立基準中，剩下 40 秒。目前收到 3 個訊號強於 -70 dBm')) f.push('基準的說明不對：'+t);
         if(!$('seg_meet').querySelector('button').disabled) f.push('檢查中不能換範圍');
-        if($('meetBtn').textContent!='結束檢查') f.push('檢查中要能結束');
+        if($('meetBtn').textContent!='結束會議室檢查') f.push('檢查中要能結束');
         return f;""", {"meeting": MEET_BASE}),
     "meeting_alert": ({"meetPhase": 2, "meetVer": 9, "meetAlert": True, "every": 10}, "room", """
         const f=[],t=$('meetSum').textContent,rows=[...document.querySelectorAll('#meetList .trk')];

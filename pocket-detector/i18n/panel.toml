@@ -168,9 +168,9 @@ cn = '''范围'''
 en = '''Range'''
 
 [[s]]
-tw = '''開始檢查'''
-cn = '''开始检查'''
-en = '''Start check'''
+tw = '''開始會議室檢查'''
+cn = '''开始会议室检查'''
+en = '''Start meeting room check'''
 
 [[s]]
 tw = '''房間檢查'''
@@ -178,9 +178,14 @@ cn = '''房间检查'''
 en = '''Room check'''
 
 [[s]]
-tw = '''住旅館、民宿時，進房間先檢查一遍：列出附近的 Wi-Fi 與藍牙裝置，標出可能是攝影機的裝置與判斷理由。整個檢查約 2 分鐘，開始 15 秒後熱點會關閉、手機會斷線，追蹤器偵測也暫停。燈號從白色呼吸變成綠色連閃兩下就是完成，再到手機的 Wi-Fi 設定連回熱點看報告。短按 BOOT 可以中途取消。'''
-cn = '''住酒店、民宿时，进房间先检查一遍：列出附近的 Wi-Fi 与蓝牙设备，标出可能是摄像头的设备与判断理由。整个检查约 2 分钟，开始 15 秒后热点会关闭、手机会断开连接，追踪器探测也暂停。指示灯从白色呼吸变成绿色连闪两下就是完成，再到手机的 Wi-Fi 设置重新连接热点查看报告。短按 BOOT 可以中途取消。'''
-en = '''When staying at a hotel or guesthouse, check the room when you arrive: it lists nearby Wi-Fi and Bluetooth devices and marks the ones that may be cameras, with the reasons. The check takes about 2 minutes. 15 seconds after it starts, the hotspot turns off, your phone disconnects and tracker detection pauses. When the light changes from white breathing to two green flashes, it is done. Then reconnect to the hotspot in your phone’s Wi-Fi settings to see the report. Short press BOOT to cancel at any time.'''
+tw = '''住旅館、民宿時，進房間先檢查一遍：列出附近的 Wi-Fi 與藍牙裝置，標出可能是攝影機的裝置與判斷理由，也檢查有沒有冒充其他網路的假基地台。整個檢查約 2 分鐘，開始 15 秒後熱點會關閉、手機會斷線，追蹤器偵測也暫停。燈號從白色呼吸變成綠色連閃兩下就是完成，再到手機的 Wi-Fi 設定連回熱點看報告。短按 BOOT 可以中途取消。'''
+cn = '''住酒店、民宿时，进房间先检查一遍：列出附近的 Wi-Fi 与蓝牙设备，标出可能是摄像头的设备与判断理由，也检查有没有冒充其他网络的假接入点。整个检查约 2 分钟，开始 15 秒后热点会关闭、手机会断开连接，追踪器探测也暂停。指示灯从白色呼吸变成绿色连闪两下就是完成，再到手机的 Wi-Fi 设置重新连接热点查看报告。短按 BOOT 可以中途取消。'''
+en = '''When staying at a hotel or guesthouse, check the room when you arrive: it lists nearby Wi-Fi and Bluetooth devices and marks the ones that may be cameras, with the reasons. It also checks for fake access points that impersonate other networks. The check takes about 2 minutes. 15 seconds after it starts, the hotspot turns off, your phone disconnects and tracker detection pauses. When the light changes from white breathing to two green flashes, it is done. Then reconnect to the hotspot in your phone’s Wi-Fi settings to see the report. Short press BOOT to cancel at any time.'''
+
+[[s]]
+tw = '''開始房間檢查'''
+cn = '''开始房间检查'''
+en = '''Start room check'''
 
 [[s]]
 tw = '''檢查結果'''
@@ -2903,9 +2908,9 @@ cn = '''从开始检查到现在。红色是现在还能收到的，灰色是已
 en = '''From the start of the check until now. Red is still being received, gray has left.'''
 
 [[s]]
-tw = '''結束檢查'''
-cn = '''结束检查'''
-en = '''Stop check'''
+tw = '''結束會議室檢查'''
+cn = '''结束会议室检查'''
+en = '''Stop meeting room check'''
 
 [[s]]
 tw = '''近距離的 Wi-Fi 探測請求：最近每分鐘'''

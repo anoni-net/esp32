@@ -1,5 +1,5 @@
 +++
-source = "3c84d38b52"
+source = "70b04bd5c9"
 +++
 
 Pocket Detector sits in your bag or pocket and keeps receiving the Bluetooth advertisements around you. When the same tracker shows up again and again over a period of time and follows you to several places, the detector beeps, lights up red, and the panel on your phone shows an alert. At a hotel or in a meeting room, switch the same firmware to the “Rooms” tab to check the wireless devices in the room.
@@ -34,6 +34,8 @@ When you stay at a hotel or guesthouse, check the room once when you walk in. It
 - It keeps uploading data, sending far more than it receives, like a video stream
 
 Whether to track it down is up to you. The “Find” button shows the signal strength to help you get closer. Only cameras that use a wireless network can be found. Cameras on a network cable, recording only to a memory card, or with Wi-Fi turned off cannot be found.
+
+The same check also looks for fake Wi-Fi access points. Some devices impersonate public Wi-Fi networks that phones have saved; once a phone joins automatically, its traffic passes through them. The detector asks for a random network name that cannot exist, and lists any access point that answers that it is that network. Access points that share a name with others but have no encryption are also flagged, as a reminder not to join the hotel Wi-Fi yet.
 
 ## Check a meeting room
 

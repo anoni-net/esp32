@@ -962,6 +962,13 @@ static void handleCommand(const String& cmd) {
                   probeOn ? "監聽中" : "沒在監聽", probeCh, (unsigned long)probeSurvey.frames,
                   (unsigned)probeSurvey.sources.size(), (unsigned long)probeSurvey.fixedSources,
                   (unsigned long)probeSurvey.directed, (unsigned)probeSurvey.ssids.size());
+  } else if (cmd.startsWith("probetest ")) {
+    // 開發用：確認指定名稱的探測有作用。附近存在的名稱應該 >= 1，隨機的名稱應該是 0。只印數量
+    if (roomcheck::running()) {
+      Serial.println("房間檢查中，不能測試");
+    } else {
+      Serial.printf("PROBETEST,%d\n", roomcheck::probeTest(cmd.substring(10).c_str()));
+    }
   } else if (cmd == "leak") {
     // 連上熱點的手機洩漏的資訊：序列埠只印數量，名稱與網域只給那支手機自己的面板
     uint32_t phones, dns, domains;
@@ -3007,6 +3014,15 @@ static void finishRoomCheck() {
   out.printf("ROOM,%lu,%s,%d,%d,%d,%d,%d,%lu\n", (unsigned long)scanCount, done ? "done" : "cancelled",
              roomcheck::apCount, (int)roomcheck::staCount, roomcheck::bleTotal, lv2, lv1,
              (unsigned long)((millis() - roomcheck::startedAt) / 1000));
+  // KARMA,掃描次數,回應隨機名稱的基地台數,同名而沒有加密的基地台數。探測的掃描都失敗時寫 failed，
+  // 中途取消、沒有做探測時寫 skipped
+  if (roomcheck::karmaRan) {
+    out.printf("KARMA,%lu,%u,%d\n", (unsigned long)scanCount, (unsigned)roomcheck::karma.size(), roomcheck::twinCount);
+  } else {
+    out.printf("KARMA,%lu,%s\n", (unsigned long)scanCount, roomcheck::karmaFailed ? "failed" : "skipped");
+  }
+  // ROOMMAC,掃描次數,換成隨機位址,結束後換回原本的位址（1 或 0，不印位址）
+  out.printf("ROOMMAC,%lu,%d,%d\n", (unsigned long)scanCount, roomcheck::macRandom, roomcheck::macRestored);
   if (done) printRoomReport(roomLog);
   webpanel::publishRoom(roomcheck::json(roomVer));
   flushLog();

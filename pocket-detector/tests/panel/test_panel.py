@@ -27,7 +27,7 @@ PAGE_SRC = Path(os.environ.get("PANEL_SRC", ROOT / "pocket_detector" / "panel.ht
 
 # 虛構的狀態與假的 fetch 放在 scenarios.py，網站的截圖與模擬面板用同一份
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
+from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, ROOM_KARMA, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
                        ROOM_IDLE, WIFI_ON)
 
 # 每個案例：(覆寫的欄位, 分頁, 檢查)。檢查是一段 JS，回傳失敗原因的陣列，空陣列代表通過
@@ -251,6 +251,19 @@ CASES = {
         if(b.textContent=='倒數已暫停'||b.getAttribute('aria-pressed')!='false') f.push('再按一次要繼續倒數');
         return f;"""),
     # WCAG 1.4.1：時間軸不只靠紅色標出警示的追蹤器
+    # 房間檢查的假基地台：摘要寫出結果，限制寫在「能找到與找不到的」
+    "room_karma": ({"roomVer": 4}, "room", """
+        const f=[],sum=$('roomSum').textContent,list=$('roomList').innerText;
+        if(!sum.includes('有 1 個基地台回答了偵測器隨機產生的網路名稱')) f.push('摘要要寫出 karma 的結果：'+sum);
+        if(!sum.includes('有 1 個基地台和其他基地台同名，卻沒有加密')) f.push('摘要要寫出同名沒加密的數量：'+sum);
+        if(!list.includes('回應任何名稱的基地台')) f.push('清單要列出回應隨機名稱的基地台：'+list);
+        if($('roomHow').hidden||!$('roomHow').innerText.includes('改用行動網路')) f.push('要說明找到假基地台時怎麼做');
+        if(!document.body.innerText.includes('新的設備多半只回應周圍手機問過的名稱')) f.push('限制要寫出找不到不代表沒有');
+        return f;""", {"room": dict(ROOM_KARMA)}),
+    "room_no_karma": ({"roomVer": 4}, "room", """
+        const sum=$('roomSum').textContent;
+        return sum.includes('沒有基地台冒充')&&!sum.includes('同名')?[]:['沒有假基地台時的摘要不對：'+sum];""",
+                      {"room": dict(ROOM_KARMA, karma=0, twins=0, items=[])}),
     # 這支手機給熱點看到的資訊：切到「空間」分頁時讀取
     "leak_none": ({}, "room", """
         const t=$('leakSum').textContent;
@@ -445,7 +458,7 @@ def run_case(browser, page, name, tmp):
     extra = extra[0] if extra else {}
     fx = dict(BASE, **over)
     inj = INJECT % {"tab": json.dumps(tab), "fx": json.dumps(fx, ensure_ascii=False),
-                    "rx": json.dumps(ROOM_IDLE), "check": check,
+                    "rx": json.dumps(extra.get("room", ROOM_IDLE), ensure_ascii=False), "check": check,
                     "hx": json.dumps(extra.get("hist", {}), ensure_ascii=False),
                     "px": json.dumps(extra.get("places", PLACES), ensure_ascii=False),
                     "qx": json.dumps(extra.get("probes", {"ver": 0}), ensure_ascii=False),

@@ -223,6 +223,11 @@ cn = '''列出的设备不一定是摄像头，信号强也可能只是隔壁的
 en = '''A listed device is not necessarily a camera. A strong signal may just be a smart appliance next door.'''
 
 [[s]]
+tw = '''列出會冒充任何網路的基地台，或同名卻沒有加密的基地台時，先不要連旅館的 Wi-Fi，改用行動網路。手機存過的公共 Wi-Fi 關掉自動加入，iPhone 在 Wi-Fi 設定點進那個網路，關閉「自動加入」。'''
+cn = '''列出会冒充任何网络的接入点，或同名却没有加密的接入点时，先不要连酒店的 Wi-Fi，改用移动网络。手机存过的公共 Wi-Fi 关掉自动加入，iPhone 在无线局域网设置点进那个网络，关闭“自动加入”。'''
+en = '''If it lists an access point that impersonates any network, or one with the same name but no encryption, don’t join the hotel Wi-Fi; use mobile data instead. Turn off auto-join for public Wi-Fi networks your phone has saved: on iPhone, tap the network in Wi-Fi settings and turn off “Auto-Join”.'''
+
+[[s]]
 tw = '''能找到與找不到的'''
 cn = '''能找到与找不到的'''
 en = '''What it can and cannot find'''
@@ -256,6 +261,11 @@ en = '''Devices in the next room or the hallway are listed too. The closer the s
 tw = '''廠商的比對來自 IEEE 與藍牙 SIG 公開的登記資料，比對到的不一定是攝影機，改過位址或名稱的裝置也比對不出來。'''
 cn = '''厂商的比对来自 IEEE 与蓝牙 SIG 公开的登记数据，比对到的不一定是摄像头，改过地址或名称的设备也比对不出来。'''
 en = '''Makers are matched against public IEEE and Bluetooth SIG registration data. A match is not necessarily a camera, and devices with a changed address or name cannot be matched.'''
+
+[[s]]
+tw = '''假基地台只認得出會回應任何網路名稱的設備。新的設備多半只回應周圍手機問過的名稱，沒有列出不代表沒有。同名卻沒有加密的基地台，也可能只是業者的設定。'''
+cn = '''假接入点只认得出会回应任何网络名称的设备。新的设备多半只回应周围手机问过的名称，没有列出不代表没有。同名却没有加密的接入点，也可能只是商家的设置。'''
+en = '''Fake access points are only detected if they answer any network name. Newer devices mostly answer only the names nearby phones have asked for, so not being listed doesn’t mean there isn’t one. An unencrypted access point sharing a name with others may also just be how the venue set it up.'''
 
 [[s]]
 tw = '''找到可疑的裝置，先拍照記下位置，不要自行拆除，聯絡業者或報警處理。'''
@@ -3451,6 +3461,26 @@ en = '''Too many devices,'''
 tw = '''個封包沒有記錄。'''
 cn = '''个数据包没有记录。'''
 en = '''packets were not recorded.'''
+
+[[s]]
+tw = '''有'''
+cn = '''有'''
+en = '''Found'''
+
+[[s]]
+tw = '''個基地台回答了偵測器隨機產生的網路名稱，會冒充任何網路。'''
+cn = '''个接入点回答了探测器随机生成的网络名称，会冒充任何网络。'''
+en = '''access point(s) that answered a random network name from the detector and will impersonate any network.'''
+
+[[s]]
+tw = '''偵測器詢問了一個隨機產生的網路名稱，沒有基地台冒充。'''
+cn = '''探测器询问了一个随机生成的网络名称，没有接入点冒充。'''
+en = '''The detector asked for a random network name and no access point pretended to be it.'''
+
+[[s]]
+tw = '''個基地台和其他基地台同名，卻沒有加密。'''
+cn = '''个接入点和其他接入点同名，却没有加密。'''
+en = '''access point(s) that share a name with others but have no encryption.'''
 
 [[s]]
 tw = '''約'''

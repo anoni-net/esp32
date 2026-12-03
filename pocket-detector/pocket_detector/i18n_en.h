@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 284;
+constexpr int N = 287;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -163,6 +163,7 @@ constexpr const char* KEYS[N] = {
   " 倍",
   "，幾乎沒有收到資料",
   "位址是隨機產生的，多半是手機、平板或電腦\n",
+  "偵測器詢問一個隨機產生、不可能存在的網路名稱，這個基地台回答自己就是那個網路。Wi-Fi Pineapple 這類設備用這種方式冒充手機存過的公共 Wi-Fi，手機自動連上之後，流量都經過它\n",
   "「",
   "沒有名稱的基地台",
   "基地台的 MAC 位址",
@@ -170,6 +171,8 @@ constexpr const char* KEYS[N] = {
   "」，有些攝影機會開自己的熱點讓手機直接連\n",
   "Espressif 晶片預設的熱點名稱，常見於還沒設定好或自製的裝置\n",
   "不廣播名稱\n",
+  "同一個名稱還有加密的基地台，這一台沒有加密。有人可能架了同名的開放網路，等手機自動連上\n",
+  "回應任何名稱的基地台",
   "藍牙裝置",
   "藍牙廣播的公司代碼或服務",
   "」\n",
@@ -449,6 +452,7 @@ constexpr const char* VALS[N] = {
   "x what it receives",
   ", almost nothing received",
   "Random address, most likely a phone, tablet or computer\n",
+  "The detector asked for a random network name that cannot exist, and this access point answered that it is that network. Devices like the Wi-Fi Pineapple do this to impersonate public Wi-Fi networks phones have saved; once a phone joins automatically, its traffic passes through them\n",
   "“",
   "Unnamed access point",
   "Access point MAC",
@@ -456,6 +460,8 @@ constexpr const char* VALS[N] = {
   "”. Some cameras host a hotspot phones join directly\n",
   "Espressif chip default hotspot name, common on unconfigured or homemade devices\n",
   "Hidden name\n",
+  "Other access points with the same name are encrypted, but this one is not. Someone may have set up an open network with the same name for phones to join automatically\n",
+  "Access point that answers any name",
   "Bluetooth device",
   "Bluetooth company ID or service",
   "”\n",

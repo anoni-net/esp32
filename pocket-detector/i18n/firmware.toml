@@ -798,6 +798,11 @@ cn = '''地址是随机生成的，多半是手机、平板或电脑\n'''
 en = '''Random address, most likely a phone, tablet or computer\n'''
 
 [[s]]
+tw = '''偵測器詢問一個隨機產生、不可能存在的網路名稱，這個基地台回答自己就是那個網路。Wi-Fi Pineapple 這類設備用這種方式冒充手機存過的公共 Wi-Fi，手機自動連上之後，流量都經過它\n'''
+cn = '''探测器询问一个随机生成、不可能存在的网络名称，这个接入点回答自己就是那个网络。Wi-Fi Pineapple 这类设备用这种方式冒充手机存过的公共 Wi-Fi，手机自动连上之后，流量都经过它\n'''
+en = '''The detector asked for a random network name that cannot exist, and this access point answered that it is that network. Devices like the Wi-Fi Pineapple do this to impersonate public Wi-Fi networks phones have saved; once a phone joins automatically, its traffic passes through them\n'''
+
+[[s]]
 tw = '''「'''
 cn = '''“'''
 en = '''“'''
@@ -831,6 +836,16 @@ en = '''Espressif chip default hotspot name, common on unconfigured or homemade 
 tw = '''不廣播名稱\n'''
 cn = '''不广播名称\n'''
 en = '''Hidden name\n'''
+
+[[s]]
+tw = '''同一個名稱還有加密的基地台，這一台沒有加密。有人可能架了同名的開放網路，等手機自動連上\n'''
+cn = '''同一个名称还有加密的接入点，这一台没有加密。有人可能架设了同名的开放网络，等手机自动连上\n'''
+en = '''Other access points with the same name are encrypted, but this one is not. Someone may have set up an open network with the same name for phones to join automatically\n'''
+
+[[s]]
+tw = '''回應任何名稱的基地台'''
+cn = '''回应任何名称的接入点'''
+en = '''Access point that answers any name'''
 
 [[s]]
 tw = '''藍牙裝置'''

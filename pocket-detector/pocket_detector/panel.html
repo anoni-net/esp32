@@ -158,7 +158,10 @@ section[hidden]{display:none}
 
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
-<div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div></div>
+<div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
+<div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
+<div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
+<div class="inline"><button class="b main" onclick="$('psBox').hidden=true;act('/api/set',{key:'patrolsound',on:1})">我了解，開啟</button><button class="b" onclick="$('psBox').hidden=true">取消</button></div></div></div>
 <h2 id="trkHead">附近的追蹤器</h2>
 <div class="rows" id="trkList"><div class="empty">讀取中</div></div>
 <p class="note" id="rule"></p>
@@ -503,6 +506,7 @@ function render(){
   if(s.needPlaces)chips.push((s.moving?'移動中':'停留中')+'，'+(!s.placeId?'還沒掃描到基地台':s.placeName||'地點 #'+s.placeId));
   if(s.preset==3)chips.push('<span class="chip warn">快速測試門檻，容易誤報</span>');
   if(s.patrol)chips.push('<span class="chip warn">巡查模式，不警示</span>');
+  if(s.patrol&&s.patrolsound)chips.push('巡查中自動讓它響');
   if(s.quiet)chips.push('安靜模式');if(!s.led)chips.push('燈號全關');
   if(s.meetPhase)chips.push(s.meetAlert?'<span class="chip warn">會議室檢查：有多出來的裝置</span>':s.meetCaution?'會議室檢查：留意 Wi-Fi 的動靜':'會議室檢查中');
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
@@ -532,7 +536,7 @@ function render(){
   $('placeBox').hidden=!s.wifiscan;
   $('placeInfo').textContent=!s.placeId?'還沒掃描到 Wi-Fi 基地台':'目前在「'+(s.placeName||'地點 #'+s.placeId)+'」'+(s.placeName?'':'，還沒命名')+'。回到存過的地點時會認出來，警示歷史會寫出追蹤器跟著你經過哪些地點';
   if(s.wifiscan&&placeKey!=s.placeId+'|'+s.placeName+'|'+s.placeCount){placeKey=s.placeId+'|'+s.placeName+'|'+s.placeCount;loadPlaces();}
-  sw('sw_patrol',s.patrol);sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
+  sw('sw_patrol',s.patrol);sw('sw_patrolsound',s.patrolsound);sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
   $('statsInfo').textContent=!s.statsAllowed?'人流計數模式下不能開啟':s.statsOn?'目前 '+s.statNow+' 個裝置，20 分鐘以上 '+s.statPersist+' 個，累計 '+s.statTotal+' 個位址':'記錄周圍所有藍牙裝置的位址，研究用，每小時約 250 KB';
   $('ledInfo').textContent=!s.led&&s.quiet?'燈號與蜂鳴器都關閉，偵測器本身不會提示警示。藍牙連線開著時，警示會推送到藍牙終端機':'關閉後燈號完全不亮，只靠手機面板看狀態';
   $('apName').textContent=s.apName;

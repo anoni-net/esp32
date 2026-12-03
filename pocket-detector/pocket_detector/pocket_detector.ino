@@ -210,6 +210,9 @@ static uint32_t patrolStartedAt = 0;
 static uint32_t patrolSeen = 0;        // 巡查開始後新看到的追蹤器數
 static uint32_t patrolNewThisScan = 0;  // 這次掃描新看到的，掃描結束後合併成一則提醒
 static uint32_t patrolVer = 0;
+// 巡查時自動讓它響：巡查中新出現、響得起來的追蹤器，每個在這次巡查自動響一次，響完繼續巡查。
+// 會讓路人的追蹤器響，面板要先看說明再開啟。不存進 NVS，預設關閉
+static bool patrolSound = false;
 static uint32_t effIntervalMs() { return patrol::intervalMs(patrolOn, scanIntervalMs); }
 static uint32_t linkIdleMs = LINK_IDLE_OFF_MS;
 static bool wifiScanOn = WIFI_SCAN;
@@ -778,6 +781,7 @@ static void unpairAll();
 // wantInfo 為 false 時不讀 DULT 的產品資訊（協助周圍的人：追蹤器沒有觸發警示，也不是使用者選的）
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo = true);
 static void setPatrol(bool on);
+static void setPatrolSound(bool on);
 static void publishPatrolList(uint32_t now);
 static void soundTest();
 static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf);
@@ -932,6 +936,8 @@ static void handleCommand(const String& cmd) {
     setLogEnabled(cmd == "log on");
   } else if (cmd == "patrol on" || cmd == "patrol off") {
     setPatrol(cmd == "patrol on");
+  } else if (cmd == "patrol sound on" || cmd == "patrol sound off") {
+    setPatrolSound(cmd == "patrol sound on");
   } else if (cmd == "quiet on" || cmd == "quiet off") {
     setQuiet(cmd == "quiet on");
   } else if (cmd == "stats on") {
@@ -2069,11 +2075,11 @@ static void announce(const Sighting& s, uint32_t now) {
 }
 
 // 加進自動發聲的佇列。每個位址只排一次，重新開機前不會再自動響第二次
-static void queueAutoSound(const std::string& addr, bool help) {
+static void queueAutoSound(const std::string& addr, bool help, bool patrol = false) {
   for (const auto& a : autoSoundList) {
     if (a.addr == addr) return;
   }
-  autoSoundList.push_back({addr, 0, false, help});
+  autoSoundList.push_back({addr, 0, false, help, patrol});
 }
 
 // Apple 自家裝置換了位址（rotation.h）：舊紀錄改用新位址，累計的時間、地點與警示、確認的狀態都沿用，
@@ -2146,6 +2152,10 @@ static void evaluate(uint32_t now) {
     }
     if (s.alerted && !s.acknowledged) anyActiveAlert = true;
     // 協助周圍的人：與主人分開的 DULT 追蹤器在很近的距離出現夠久
+    // 巡查時自動讓它響：這一輪有出現的都排進去，能不能響在 processAutoSound 判斷
+    if (patrolOn && patrolSound && s.lastSeen == now && s.type != TrackerType::AppleDevice) {
+      queueAutoSound(s.addr, false, true);
+    }
     if (autoMode == 2 && !patrolOn && s.lastSeen == now && s.rssi >= HELP_RSSI && s.lastSeen - s.firstSeen >= HELP_SPAN_MS) {
       const TrackHist* h = findHistory(s.addr);
       if (h && h->dult) queueAutoSound(s.addr, true);
@@ -3375,6 +3385,7 @@ static void publishSnapshot() {
   s.intervalSec = scanIntervalMs / 1000;
   s.everySec = (meet.running() ? MEET_SCAN_MS : effIntervalMs()) / 1000;
   s.patrol = patrolOn;
+  s.patrolSound = patrolSound;
   s.patrolVer = patrolVer;
   s.meetPhase = meet.phase;
   s.meetVer = meetVer;
@@ -3656,6 +3667,7 @@ static void pollWebEvents() {
         else if (key == "autosound") setAutoSound(e.value);
         else if (key == "roomlog") setRoomLog(e.value == 1);
         else if (key == "patrol") setPatrol(e.value == 1);
+        else if (key == "patrolsound") setPatrolSound(e.value == 1);
         else if (key == "autoupd") e.value == 1 ? requestBootConfirm(1) : setAutoUpdate(false);
         else if (key == "testchan") e.value == 1 ? requestBootConfirm(2) : setTestChannel(false);
         break;
@@ -3834,6 +3846,7 @@ static String phoneHelp() {
       + TR("sound 位址  讓追蹤器發出聲音，省略位址時選尋找中、警示中或訊號最強的\n")
       + TR("autosound 0、1、2  自動發聲：關閉、跟著我移動時、也協助周圍的人\n")
          + TR("patrol on、patrol off  巡查模式：列出看過的每一個追蹤器，不判斷是否跟著你\n")
+         + TR("patrol sound on、off  巡查時自動讓它響，路人的追蹤器也會響\n")
       + TR("history  自開機以來觸發過警示的追蹤器\n")
       + TR("stats on、stats off  切換統計模式\n")
       + TR("log on、log off  flash 記錄的寫入\n")
@@ -3919,6 +3932,10 @@ static void pollPhoneCommand() {
     setAutoSound(arg == "on" ? 1 : arg == "off" ? 0 : arg.toInt());
     static const char* const NAMES[] = {TR("關閉"), TR("跟著我移動時"), TR("也協助周圍的人")};
     phonelink::send(String(TR("自動發聲：")) + NAMES[autoMode] + (autoMode && !wifiScanOn ? TR("（移動判斷沒開，不會作用）") : "") + "\n");
+  } else if (cmd == "patrol" && (arg == "sound on" || arg == "sound off")) {
+    setPatrolSound(arg == "sound on");
+    phonelink::send(patrolSound ? TR("巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次\n")
+                                : TR("巡查時不自動讓它響\n"));
   } else if (cmd == "patrol" && (arg == "on" || arg == "off")) {
     setPatrol(arg == "on");
     phonelink::send(patrolOn ? TR("巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n")
@@ -4028,10 +4045,24 @@ static void setPatrol(bool on) {
     patrolStartedAt = millis();
     patrolSeen = patrolNewThisScan = 0;
   }
+  // 每個追蹤器在一次巡查裡最多自動響一次：清掉上一次巡查排的
+  autoSoundList.erase(std::remove_if(autoSoundList.begin(), autoSoundList.end(),
+                                     [](const AutoSoundRec& a) { return a.patrol; }),
+                      autoSoundList.end());
   // PATROL,掃描次數,on 或 off,巡查開始後看過的數量
   out.printf("PATROL,%lu,%s,%lu\n", (unsigned long)scanCount, on ? "on" : "off", (unsigned long)patrolSeen);
   flushLog();
   publishPatrolList(millis());
+  publishSnapshot();
+}
+
+// 巡查時自動讓它響的開關。面板在開啟前先顯示說明，確認後才送出
+static void setPatrolSound(bool on) {
+  if (on == patrolSound) return;
+  patrolSound = on;
+  // PATROL,掃描次數,sound_on 或 sound_off
+  out.printf("PATROL,%lu,%s\n", (unsigned long)scanCount, on ? "sound_on" : "sound_off");
+  flushLog();
   publishSnapshot();
 }
 
@@ -4159,10 +4190,13 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
 // 一次掃描只處理一個（發聲會讓主程式停住數秒），優先挑嘗試次數最少的，
 // 一直連不上的追蹤器不會卡住其他追蹤器
 static void processAutoSound(uint32_t scanEndMs) {
-  if (autoMode == 0 || patrolOn) return;  // 巡查前排進佇列的也不在巡查中自己響
+  // 巡查中只處理巡查時自動讓它響的，巡查前排進佇列的不在巡查中自己響。一般模式不處理巡查排的
+  const bool patrolRing = patrolOn && patrolSound;
+  if (!patrolRing && (autoMode == 0 || patrolOn)) return;
   AutoSoundRec* pick = nullptr;
   for (auto& a : autoSoundList) {
     if (a.done || a.attempts >= AUTO_SOUND_TRIES) continue;
+    if (a.patrol != patrolRing) continue;
     bool present = false;
     for (const auto& t : table) {
       // 協助周圍的人，發聲時也要在很近的距離
@@ -4188,18 +4222,21 @@ static void processAutoSound(uint32_t scanEndMs) {
   }
   if (!pick) return;
   pick->attempts++;
-  // AUTOSOUND,掃描次數,位址,try 次數,follow（跟著你）或 help（協助周圍的人）
+  // AUTOSOUND,掃描次數,位址,try 次數,follow（跟著你）、help（協助周圍的人）或 patrol（巡查）
   out.printf("AUTOSOUND,%lu,%s,try %u,%s\n", (unsigned long)scanCount, CROWD_MODE ? "-" : pick->addr.c_str(),
-             pick->attempts, pick->help ? "help" : "follow");
+             pick->attempts, pick->patrol ? "patrol" : pick->help ? "help" : "follow");
   // 先提醒帶著板子的人：附近有追蹤器要響了，可以留意四周
   if (pick->attempts == 1) {
     for (int i = 0; i < 2; i++) {
       beep(60);
       delay(120);
     }
-    phonelink::send(String(TR("自動發聲：讓附近的")) + (pick->help ? TR("追蹤器（協助周圍的人）") : TR("追蹤器")) + TR("響，留意四周\n"));
+    phonelink::send(String(TR("自動發聲：讓附近的")) +
+                    (pick->patrol ? TR("追蹤器（巡查）") : pick->help ? TR("追蹤器（協助周圍的人）") : TR("追蹤器")) +
+                    TR("響，留意四周\n"));
   }
-  const trackersound::Result r = soundTracker(pick->addr, !pick->help);
+  // 產品資訊只對觸發警示或使用者手動選的追蹤器讀取，協助周圍的人與巡查自動響的不讀
+  const trackersound::Result r = soundTracker(pick->addr, !pick->help && !pick->patrol);
   pick->done = r == trackersound::OK || r == trackersound::NO_SERVICE || r == trackersound::REFUSED ||
                r == trackersound::NOT_CONNECTABLE;
 }

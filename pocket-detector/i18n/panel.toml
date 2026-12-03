@@ -48,6 +48,31 @@ cn = '''带着探测器在路上检查有没有被放了追踪器：每 15 秒�
 en = '''Carry the detector to check for planted trackers on the go: it scans every 15 seconds, lists every tracker it has seen and keeps them, and you can tap “Make it ring”. It does not judge whether a tracker is following you and does not alert. Turn it off or restart to go back to normal detection.'''
 
 [[s]]
+tw = '''巡查時自動讓它響'''
+cn = '''巡查时自动让它响'''
+en = '''Auto-ring while patrolling'''
+
+[[s]]
+tw = '''巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。'''
+cn = '''巡查中新出现、能响的追踪器，每个自动响一次，响完继续巡查。重新开机后关闭。'''
+en = '''Each new tracker that can ring is rung once automatically during the patrol, then patrolling continues. Turns off after a restart.'''
+
+[[s]]
+tw = '''：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
+cn = '''：巡查中出现、能响的追踪器（收到过 DULT 广播的、AirTag、Pebblebee），不论距离都会让它响一次，每响一次巡查暂停约 5 到 20 秒。会响的都是主人手机不在旁边的追踪器，走在路上也包括路人包里的。听到的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
+en = ''': any tracker that appears during the patrol and can ring (those that sent DULT advertisements, AirTag, Pebblebee) is rung once regardless of distance, and the patrol pauses for about 5 to 20 seconds each time. Only trackers whose owner’s phone is not nearby will ring, and on the street that includes trackers in passers-by’s bags. People who hear it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for others to make their bags ring, so make sure you understand before turning it on.'''
+
+[[s]]
+tw = '''我了解，開啟'''
+cn = '''我了解，开启'''
+en = '''I understand, turn on'''
+
+[[s]]
+tw = '''取消'''
+cn = '''取消'''
+en = '''Cancel'''
+
+[[s]]
 tw = '''附近的追蹤器'''
 cn = '''附近的追踪器'''
 en = '''Nearby trackers'''
@@ -566,16 +591,6 @@ en = '''Also help people nearby'''
 tw = '''：除了跟著你的追蹤器，附近與主人分開的 DULT 追蹤器在很近的距離（訊號強於 -70 dBm）出現超過 10 分鐘，也會讓它響一次，幫帶著它的人發現。會響的只有主人手機不在旁邊的追蹤器，但聽到聲音的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
 cn = '''：除了跟着你的追踪器，附近与主人分开的 DULT 追踪器在很近的距离（信号强于 -70 dBm）出现超过 10 分钟，也会让它响一次，帮带着它的人发现。会响的只有主人手机不在旁边的追踪器，但听到声音的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。这等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
 en = ''': besides trackers following you, a DULT tracker nearby that is separated from its owner and stays very close (signal stronger than -70 dBm) for more than 10 minutes is also made to ring once, so the person carrying it notices. Only trackers whose owner’s phone is not nearby will ring, but the person who hears it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for someone else to make their bag ring, so make sure you understand this before turning it on.'''
-
-[[s]]
-tw = '''我了解，開啟'''
-cn = '''我了解，开启'''
-en = '''I understand, turn on'''
-
-[[s]]
-tw = '''取消'''
-cn = '''取消'''
-en = '''Cancel'''
 
 [[s]]
 tw = '''安靜模式'''
@@ -1781,6 +1796,11 @@ en = '''Quick test threshold, prone to false alerts'''
 tw = '''巡查模式，不警示'''
 cn = '''巡查模式，不发出警报'''
 en = '''Patrol mode, no alerts'''
+
+[[s]]
+tw = '''巡查中自動讓它響'''
+cn = '''巡查中自动让它响'''
+en = '''Auto-ringing while patrolling'''
 
 [[s]]
 tw = '''燈號全關'''

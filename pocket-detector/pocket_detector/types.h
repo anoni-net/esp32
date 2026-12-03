@@ -86,6 +86,7 @@ struct AutoSoundRec {
   uint8_t attempts;
   bool done;  // 已經成功，或追蹤器不支援、明確拒絕，不再嘗試
   bool help;  // 協助周圍的人：不是跟著你的追蹤器，發聲前再確認一次距離
+  bool patrol;  // 巡查時自動讓它響：只在巡查模式中處理，巡查開始時清掉上一次巡查的
 };
 
 // 一組警示門檻，見 pocket_detector.ino 的 PRESETS

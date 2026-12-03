@@ -1,5 +1,5 @@
 +++
-source = "21b1776a1a"
+source = "9509f302ca"
 +++
 
 Pocket Detector sits in your bag or pocket and keeps receiving the Bluetooth advertisements around you. When the same tracker shows up again and again over a period of time and follows you to several places, the detector beeps, lights up red, and the panel on your phone shows an alert. At a hotel or in a meeting room, switch the same firmware to the “Rooms” tab to check the wireless devices in the room.
@@ -16,7 +16,7 @@ A tracker triggers an alert only when it meets three conditions at once: it has 
 
 The panel’s signal distance chart puts you at the center: the stronger the signal, the closer to the center, so you can see whether a tracker is getting closer. Tap “Find” and the signal strength updates every second, so you can carry the detector around to find where the tracker is hidden. Supported trackers can also be made to play a sound.
 
-If you only want to check for planted trackers on the go, turn on Patrol mode at the top of the “Detection” tab. It scans every 15 seconds, lists every tracker it has seen and keeps them, and each one has “Make it ring”. Patrol mode does not judge whether a tracker is following you and does not alert; turn it off or restart to go back to normal detection.
+If you only want to check for planted trackers on the go, turn on Patrol mode at the top of the “Detection” tab. It scans every 15 seconds, lists every tracker it has seen and keeps them, and each one has “Make it ring”. Patrol mode does not judge whether a tracker is following you and does not alert; turn it off or restart to go back to normal detection. You can also turn on “Auto-ring while patrolling” so each new tracker rings once, but trackers in passers-by’s bags will ring too; the panel explains this before you turn it on.
 
 ## Keep a record as evidence
 

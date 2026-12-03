@@ -143,6 +143,7 @@ struct Snapshot {
   uint8_t roomState = 0;  // 0 沒在檢查、1 藍牙掃描（或等著開始）、2 關熱點、3 Wi-Fi 監聽
   uint32_t roomVer = 0, roomLeftSec = 0, roomEst = 0;
   bool patrol = false;       // 巡查模式
+  bool patrolSound = false;  // 巡查時自動讓它響
   uint32_t patrolVer = 0;    // 巡查清單（/api/patrol）更新時加一
   bool probeOn = false;    // 正在監聽探測請求
   uint8_t meetPhase = 0;   // 會議室檢查：0 沒在檢查、1 建立基準、2 監看
@@ -339,7 +340,7 @@ static String statusJson() {
   j += ",\"blePin\":\"" + String(pin) + "\",\"bleBonds\":" + String(s.bleBonds) + ",\"bleSecure\":" + String(jb(s.bleSecure));
   j += ",\"soundBusy\":" + String(jb(s.soundBusy)) + ",\"soundAddr\":\"" + String(s.soundAddr) + "\",\"soundMsg\":\"" +
        jsonEscape(s.soundMsg) + "\",\"soundAgo\":" + String(s.soundAgoSec);
-  j += ",\"meetPhase\":" + String(s.meetPhase) + ",\"meetVer\":" + String(s.meetVer) + ",\"meetAlert\":" + String(jb(s.meetAlert)) + ",\"meetCaution\":" + String(jb(s.meetCaution)) + ",\"every\":" + String(s.everySec) + ",\"probeOn\":" + String(jb(s.probeOn)) + ",\"probeVer\":" + String(s.probeVer) + ",\"roomState\":" + String(s.roomState) + ",\"roomVer\":" + String(s.roomVer) + ",\"patrol\":" + String(jb(s.patrol)) + ",\"patrolVer\":" + String(s.patrolVer) + ",\"roomLeft\":" +
+  j += ",\"meetPhase\":" + String(s.meetPhase) + ",\"meetVer\":" + String(s.meetVer) + ",\"meetAlert\":" + String(jb(s.meetAlert)) + ",\"meetCaution\":" + String(jb(s.meetCaution)) + ",\"every\":" + String(s.everySec) + ",\"probeOn\":" + String(jb(s.probeOn)) + ",\"probeVer\":" + String(s.probeVer) + ",\"roomState\":" + String(s.roomState) + ",\"roomVer\":" + String(s.roomVer) + ",\"patrol\":" + String(jb(s.patrol)) + ",\"patrolsound\":" + String(jb(s.patrolSound)) + ",\"patrolVer\":" + String(s.patrolVer) + ",\"roomLeft\":" +
        String(s.roomLeftSec) + ",\"roomEst\":" + String(s.roomEst) + ",\"roomlog\":" + String(jb(s.roomLog));
   j += ",\"testchan\":" + String(jb(s.testChan));
   j += ",\"autoupd\":" + String(jb(s.autoUpd)) + ",\"netLastAuto\":" + String(jb(s.netLastAuto)) + ",\"netAgo\":" +
@@ -817,6 +818,9 @@ static void registerRoutes() {
     } else if (key == "patrol") {
       pushEvent(EV_CFG, key, on);
       sendText(on ? TR("巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示") : TR("巡查模式關閉，回到一般的偵測"));
+    } else if (key == "patrolsound") {
+      pushEvent(EV_CFG, key, on);
+      sendText(on ? TR("巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次") : TR("巡查時不自動讓它響"));
     } else if (key == "quiet") {
       pushEvent(EV_QUIET, "", on);
       sendText(on ? TR("安靜模式開啟，蜂鳴器不響") : TR("安靜模式關閉"));

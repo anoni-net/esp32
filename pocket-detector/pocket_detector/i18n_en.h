@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 294;
+constexpr int N = 300;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -68,6 +68,7 @@ constexpr const char* KEYS[N] = {
   "sound 位址  讓追蹤器發出聲音，省略位址時選尋找中、警示中或訊號最強的\n",
   "autosound 0、1、2  自動發聲：關閉、跟著我移動時、也協助周圍的人\n",
   "patrol on、patrol off  巡查模式：列出看過的每一個追蹤器，不判斷是否跟著你\n",
+  "patrol sound on、off  巡查時自動讓它響，路人的追蹤器也會響\n",
   "history  自開機以來觸發過警示的追蹤器\n",
   "stats on、stats off  切換統計模式\n",
   "log on、log off  flash 記錄的寫入\n",
@@ -102,6 +103,8 @@ constexpr const char* KEYS[N] = {
   "也協助周圍的人",
   "自動發聲：",
   "（移動判斷沒開，不會作用）",
+  "巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次\n",
+  "巡查時不自動讓它響\n",
   "巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n",
   "巡查模式關閉，回到一般的偵測\n",
   "用法：time 1795500000\n",
@@ -145,6 +148,7 @@ constexpr const char* KEYS[N] = {
   "送出指令後追蹤器沒有回覆",
   "追蹤器拒絕：",
   "自動發聲：讓附近的",
+  "追蹤器（巡查）",
   "追蹤器（協助周圍的人）",
   "追蹤器",
   "響，留意四周\n",
@@ -233,6 +237,8 @@ constexpr const char* KEYS[N] = {
   "flash 記錄暫停",
   "巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示",
   "巡查模式關閉，回到一般的偵測",
+  "巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次",
+  "巡查時不自動讓它響",
   "安靜模式開啟，蜂鳴器不響",
   "安靜模式關閉",
   "已開啟自動跳出面板，下次連線生效",
@@ -364,6 +370,7 @@ constexpr const char* VALS[N] = {
   "sound address  Make a tracker ring; with no address, the one being found, alerting or strongest\n",
   "autosound 0, 1, 2  Auto ring: off, when following me, also help people nearby\n",
   "patrol on, patrol off  Patrol mode: list every tracker seen, without judging whether it follows you\n",
+  "patrol sound on, off  Auto-ring while patrolling; passers-by’s trackers ring too\n",
   "history  Trackers that alerted this session\n",
   "stats on, stats off  Switch stats mode\n",
   "log on, log off  Flash log writing\n",
@@ -398,6 +405,8 @@ constexpr const char* VALS[N] = {
   "help people nearby",
   "Auto ring: ",
   " (movement check is off, no effect)",
+  "Auto-ring while patrolling: each new tracker that can ring rings once on this patrol\n",
+  "No auto-ring while patrolling\n",
   "Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts\n",
   "Patrol mode off, back to normal detection\n",
   "Usage: time 1795500000\n",
@@ -441,6 +450,7 @@ constexpr const char* VALS[N] = {
   "No reply from tracker after command",
   "Tracker refused: ",
   "Auto ring: making a nearby ",
+  "tracker (patrol)",
   "tracker (helping people nearby)",
   "tracker",
   " ring, look around\n",
@@ -529,6 +539,8 @@ constexpr const char* VALS[N] = {
   "Flash log paused",
   "Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts",
   "Patrol mode off, back to normal detection",
+  "Auto-ring while patrolling: each new tracker that can ring rings once on this patrol",
+  "No auto-ring while patrolling",
   "Quiet mode on, buzzer silent",
   "Quiet mode off",
   "Panel pop-up on, applies next time you connect",

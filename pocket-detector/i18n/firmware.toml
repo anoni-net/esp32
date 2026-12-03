@@ -323,6 +323,11 @@ cn = '''patrol on、patrol off  巡查模式：列出看过的每一个追踪器
 en = '''patrol on, patrol off  Patrol mode: list every tracker seen, without judging whether it follows you\n'''
 
 [[s]]
+tw = '''patrol sound on、off  巡查時自動讓它響，路人的追蹤器也會響\n'''
+cn = '''patrol sound on、off  巡查时自动让它响，路人的追踪器也会响\n'''
+en = '''patrol sound on, off  Auto-ring while patrolling; passers-by’s trackers ring too\n'''
+
+[[s]]
 tw = '''history  自開機以來觸發過警示的追蹤器\n'''
 cn = '''history  自开机以来触发过警报的追踪器\n'''
 en = '''history  Trackers that alerted this session\n'''
@@ -491,6 +496,16 @@ en = '''Auto ring: '''
 tw = '''（移動判斷沒開，不會作用）'''
 cn = '''（移动判断没开，不会起作用）'''
 en = ''' (movement check is off, no effect)'''
+
+[[s]]
+tw = '''巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次\n'''
+cn = '''巡查时自动让它响：新出现、能响的追踪器，每个在这次巡查响一次\n'''
+en = '''Auto-ring while patrolling: each new tracker that can ring rings once on this patrol\n'''
+
+[[s]]
+tw = '''巡查時不自動讓它響\n'''
+cn = '''巡查时不自动让它响\n'''
+en = '''No auto-ring while patrolling\n'''
 
 [[s]]
 tw = '''巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n'''
@@ -706,6 +721,11 @@ en = '''Tracker refused: '''
 tw = '''自動發聲：讓附近的'''
 cn = '''自动发声：让附近的'''
 en = '''Auto ring: making a nearby '''
+
+[[s]]
+tw = '''追蹤器（巡查）'''
+cn = '''追踪器（巡查）'''
+en = '''tracker (patrol)'''
 
 [[s]]
 tw = '''追蹤器（協助周圍的人）'''
@@ -1146,6 +1166,16 @@ en = '''Patrol mode on: scanning every 15 seconds and listing every tracker seen
 tw = '''巡查模式關閉，回到一般的偵測'''
 cn = '''巡查模式关闭，回到一般的探测'''
 en = '''Patrol mode off, back to normal detection'''
+
+[[s]]
+tw = '''巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次'''
+cn = '''巡查时自动让它响：新出现、能响的追踪器，每个在这次巡查响一次'''
+en = '''Auto-ring while patrolling: each new tracker that can ring rings once on this patrol'''
+
+[[s]]
+tw = '''巡查時不自動讓它響'''
+cn = '''巡查时不自动让它响'''
+en = '''No auto-ring while patrolling'''
 
 [[s]]
 tw = '''安靜模式開啟，蜂鳴器不響'''

@@ -268,6 +268,24 @@ CASES = {
         if(!$('rule').textContent.includes('沒出現也不會移除')) f.push('要說明清單一直留著');
         if(!$('appleNote').textContent.includes('另有 14 個')||!$('appleNote').textContent.includes('巡查看不到')) f.push('要說明 Apple 自家裝置不列出：'+$('appleNote').textContent);
         return f;""", {"patrol": PATROL_DEMO}),
+    # 巡查時自動讓它響：打開前先顯示說明，按「我了解，開啟」才送出
+    "patrol_sound_confirm": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];let sent=null;window.act=(u,p)=>{sent=p;};
+        $('sw_patrolsound').click();
+        if($('psBox').hidden) f.push('打開前要先顯示說明');
+        if(sent) f.push('還沒確認就送出了');
+        if(!$('psBox').innerText.includes('替旁人決定')) f.push('說明要寫出會讓路人的追蹤器響');
+        [...$('psBox').querySelectorAll('button')].find(b=>b.textContent=='我了解，開啟').click();
+        if(!sent||sent.key!='patrolsound'||sent.on!=1) f.push('確認後要送出開啟：'+JSON.stringify(sent));
+        if(!$('psBox').hidden) f.push('確認後說明要收起來');
+        return f;""", {"patrol": PATROL_DEMO}),
+    "patrol_sound_on": ({"patrol": True, "patrolsound": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];let sent=null;window.act=(u,p)=>{sent=p;};
+        if($('sw_patrolsound').getAttribute('aria-checked')!='true') f.push('開關要是開的');
+        if(!$('chips').innerText.includes('巡查中自動讓它響')) f.push('頂端要標示');
+        $('sw_patrolsound').click();
+        if(!$('psBox').hidden||!sent||sent.key!='patrolsound'||sent.on!=0) f.push('關掉不用確認：'+JSON.stringify(sent));
+        return f;""", {"patrol": PATROL_DEMO}),
     "patrol_empty": ({"patrol": True, "patrolVer": 1, "trk": [], "alert": False}, "scan", """
         const t=$('trkList').innerText;
         return t.includes('這次巡查還沒有看到追蹤器')&&$('say').textContent.includes('還沒有看到追蹤器')?[]:['空的巡查清單不對：'+t];""",

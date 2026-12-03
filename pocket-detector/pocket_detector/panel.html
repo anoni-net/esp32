@@ -225,7 +225,7 @@ section[hidden]{display:none}
 <li>假基地台只認得出會回應任何網路名稱的設備。新的設備多半只回應周圍手機問過的名稱，沒有列出不代表沒有。同名卻沒有加密的基地台，也可能只是業者的設定。</li>
 <li>找到可疑的裝置，先拍照記下位置，不要自行拆除，聯絡業者或報警處理。</li>
 </ul></div></div>
-<div class="rows" style="margin-top:8px"><div class="row set"><div><div class="lbl">記錄裝置的位址</div><div class="mute">監聽會收到同住的人、隔壁房客手機的 MAC 位址。報告只顯示廠商、名稱與判斷理由，打開這個選項才把位址寫進 flash 記錄</div></div><button class="sw" role="switch" id="sw_roomlog" onclick="tog('roomlog')"></button></div></div>
+<div class="rows" style="margin-top:8px"><div class="row set"><div><div class="lbl">記錄裝置的位址</div><div class="mute">監聽會收到同住的人、隔壁房客手機的 MAC 位址。報告裡的位址只顯示在面板上，打開這個選項才把位址也寫進 flash 記錄</div></div><button class="sw" role="switch" id="sw_roomlog" onclick="tog('roomlog')"></button></div></div>
 <h2>周圍手機洩漏的 Wi-Fi 名稱</h2>
 <div class="rows"><div class="row"><p class="mute" style="margin:0">手機找 Wi-Fi 時會送出探測請求，有些會直接問存過的網路，名稱（家、公司、住過的旅館）就跟著送出來，附近的人都收得到。這裡統計這個空間有多少這樣的資訊：監聽 5 分鐘，熱點與面板照常可以用。位址只在偵測器的記憶體裡計數，名稱只顯示在這裡，都不寫進記錄。停止後結果留在這裡，下次開始或重新開機時清除。</p>
 <div class="inline"><button class="b main" id="probeBtn" onclick="probeToggle()">開始監聽</button></div>
@@ -730,7 +730,7 @@ async function loadRoom(first){try{R=await (await fetch('/api/room',{cache:'no-s
 function roomRow(it){const c=it.lv==2?'var(--alert)':it.lv==1?'var(--watch)':'var(--line)',tc=it.lv==2?'var(--alert)':'var(--watchInk)';
   return '<div class="row trk"><span class="bullet" style="background:'+c+'"></span><span class="name">'+esc(it.name)+'</span><span class="tag" style="color:'+tc+'">'+(it.lv==2?'建議找出來':it.lv==1?'可以留意':'')+'</span>'+
     '<div class="meta num">'+ROOMKIND[it.k]+'，'+(it.rssi<=-127?'訊號不明':it.rssi+' dBm')+(it.ch?'，頻道 '+it.ch:'')+(it.up>=1024?'，上傳 '+(it.up/1024).toFixed(it.up<10240?1:0)+' KB/s':'')+(it.sub?'，'+esc(it.sub):'')+'</div>'+
-    (it.why?'<ul class="why">'+it.why.trim().split('\n').map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'')+
+    (it.mac?'<div class="meta num">位址 '+esc(it.mac)+'</div>':'')+(it.why?'<ul class="why">'+it.why.trim().split('\n').map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'')+
     (it.lv>0?'<div class="btns"><button class="b" data-rf="'+it.i+'" data-k="'+it.k+'">尋找</button></div>':'')+'</div>';}
 $('roomList').onclick=e=>{const i=e.target.dataset.rf;if(i!==undefined)act('/api/room/find',{i:i,k:e.target.dataset.k});};
 function drawRoom(){if(!R)return;

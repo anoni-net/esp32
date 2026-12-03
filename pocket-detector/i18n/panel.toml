@@ -283,9 +283,9 @@ cn = '''记录设备的地址'''
 en = '''Log device addresses'''
 
 [[s]]
-tw = '''監聽會收到同住的人、隔壁房客手機的 MAC 位址。報告只顯示廠商、名稱與判斷理由，打開這個選項才把位址寫進 flash 記錄'''
-cn = '''监听会收到同住的人、隔壁房客手机的 MAC 地址。报告只显示厂商、名称与判断理由，打开这个选项才把地址写进 flash 记录'''
-en = '''Listening picks up the MAC addresses of phones belonging to people you are staying with and guests next door. The report shows only maker, name and reasons. Turn this on to also write the addresses to the flash log'''
+tw = '''監聽會收到同住的人、隔壁房客手機的 MAC 位址。報告裡的位址只顯示在面板上，打開這個選項才把位址也寫進 flash 記錄'''
+cn = '''监听会收到同住的人、隔壁房客手机的 MAC 地址。报告里的地址只显示在面板上，打开这个选项才把地址也写进 flash 记录'''
+en = '''Listening picks up the MAC addresses of phones belonging to people you are staying with and guests next door. Addresses in the report are shown only on the panel. Turn this on to also write the addresses to the flash log'''
 
 [[s]]
 tw = '''周圍手機洩漏的 Wi-Fi 名稱'''

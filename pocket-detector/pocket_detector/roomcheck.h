@@ -17,8 +17,9 @@
 // 檢查期間 Station 介面換成隨機的位址，主動掃描與探測請求不會帶著偵測器出廠的固定位址，
 // 結束後換回原本的位址。
 //
-// 隱私：監聽會收到房內與隔壁所有裝置的 MAC 位址。報告與面板只顯示廠商、名稱與判斷理由，
-// MAC 位址只在主程式開啟「記錄房間檢查」時才寫進 flash 記錄。報告不觸發蜂鳴器，也不算進警示。
+// 隱私：監聽會收到房內與隔壁所有裝置的 MAC 位址。面板的報告顯示每個裝置的位址，讓使用者對照
+// 路由器、業者的設備清單或拿去搜尋型號。位址不印到序列埠，只在主程式開啟「記錄裝置的位址」時
+// 才寫進 flash 記錄。報告不觸發蜂鳴器，也不算進警示。
 #pragma once
 #include <Arduino.h>
 #include <WiFi.h>
@@ -635,7 +636,16 @@ static String esc(const String& s) {
 
 static const char* KIND[] = {"sta", "ap", "ble"};
 
-// 面板讀的 JSON，不含 MAC 位址。一般裝置只列前 40 個
+// 位址的一般寫法。藍牙的位址在 NimBLE 裡是 little-endian，要反過來
+static String macText(const Item& it) {
+  const uint8_t* m = it.mac;
+  char b[18];
+  if (it.kind == 2) snprintf(b, sizeof(b), "%02X:%02X:%02X:%02X:%02X:%02X", m[5], m[4], m[3], m[2], m[1], m[0]);
+  else snprintf(b, sizeof(b), "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+  return b;
+}
+
+// 面板讀的 JSON，含每個裝置的位址。一般裝置只列前 40 個
 static String json(uint32_t ver) {
   String j;
   j.reserve(4096);
@@ -656,7 +666,7 @@ static String json(uint32_t ver) {
     if (shown++) j += ",";
     // i：在 items 裡的編號，面板按「尋找」時送回來，位址留在板子上不送出
     j += "{\"i\":" + String(i) + ",\"k\":\"" + String(KIND[it.kind]) + "\",\"lv\":" + String(it.level) + ",\"name\":\"" + esc(it.name) +
-         "\",\"sub\":\"" + esc(it.sub) + "\",\"rssi\":" + String(it.rssi) + ",\"ch\":" + String(it.ch) +
+         "\",\"sub\":\"" + esc(it.sub) + "\",\"mac\":\"" + macText(it) + "\",\"rssi\":" + String(it.rssi) + ",\"ch\":" + String(it.ch) +
          ",\"up\":" + String(it.upBps) + ",\"why\":\"" + esc(it.why) + "\"}";
   }
   j += "]}";

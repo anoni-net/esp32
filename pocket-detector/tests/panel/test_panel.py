@@ -259,6 +259,7 @@ CASES = {
         if(!list.includes('回應任何名稱的基地台')) f.push('清單要列出回應隨機名稱的基地台：'+list);
         if($('roomHow').hidden||!$('roomHow').innerText.includes('改用行動網路')) f.push('要說明找到假基地台時怎麼做');
         if(!document.body.innerText.includes('新的設備多半只回應周圍手機問過的名稱')) f.push('限制要寫出找不到不代表沒有');
+        if(!list.includes('位址 02:00:00:00:00:')) f.push('每個裝置要顯示位址：'+list);
         return f;""", {"room": dict(ROOM_KARMA)}),
     "room_no_karma": ({"roomVer": 4}, "room", """
         const sum=$('roomSum').textContent;

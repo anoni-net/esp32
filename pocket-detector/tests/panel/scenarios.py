@@ -76,18 +76,18 @@ _DEMO_BASE = dict(BASE, apName="BLE-Tracker-0000", rev="demo", build="Nov 27 202
                   logOn=False, log=False)
 _ROOM_DONE = {"ver": 4, "state": "done", "at": 7100, "dur": 128, "chs": [1, 6, 11], "aps": 18, "stas": 9, "rand": 4,
               "ble": 21, "drop": 0, "karma": 0, "karmaRan": True, "twins": 0, "macRandom": True, "items": [
-    {"i": 0, "k": "sta", "lv": 2, "name": "示範品牌 的裝置", "sub": "連在「Room-1203」", "rssi": -48, "ch": 6, "up": 38912,
+    {"i": 0, "k": "sta", "lv": 2, "name": "示範品牌 的裝置", "sub": "連在「Room-1203」", "mac": "02:00:00:00:00:11", "rssi": -48, "ch": 6, "up": 38912,
      "why": "MAC 位址屬於攝影機品牌 示範品牌\n持續上傳：3 輪監聽有 3 輪在送資料，平均 38 KB/s，送出是收到的 21 倍\n"},
-    {"i": 1, "k": "ble", "lv": 1, "name": "藍牙裝置", "sub": "示範模組廠", "rssi": -71, "ch": 0, "up": 0,
+    {"i": 1, "k": "ble", "lv": 1, "name": "藍牙裝置", "sub": "示範模組廠", "mac": "02:00:00:00:00:12", "rssi": -71, "ch": 0, "up": 0,
      "why": "藍牙廣播的公司代碼或服務屬於 示範模組廠，這家的晶片或模組常用在便宜的 Wi-Fi 攝影機，也用在插座、燈泡等智慧家電\n"},
-    {"i": 2, "k": "ap", "lv": 0, "name": "「Room-1203」", "sub": "", "rssi": -40, "ch": 6, "up": 0, "why": ""},
-    {"i": 3, "k": "sta", "lv": 0, "name": "隨機位址的裝置", "sub": "連在「Room-1203」", "rssi": -60, "ch": 6, "up": 0,
+    {"i": 2, "k": "ap", "lv": 0, "name": "「Room-1203」", "sub": "", "mac": "02:00:00:00:00:13", "rssi": -40, "ch": 6, "up": 0, "why": ""},
+    {"i": 3, "k": "sta", "lv": 0, "name": "隨機位址的裝置", "sub": "連在「Room-1203」", "mac": "02:00:00:00:00:14", "rssi": -60, "ch": 6, "up": 0,
      "why": "位址是隨機產生的，多半是手機、平板或電腦\n"}]}
 # 房間檢查找到假基地台：一個回應隨機名稱的，一個同名卻沒有加密的。名稱與位址都是虛構的
 ROOM_KARMA = dict(_ROOM_DONE, karma=1, karmaRan=True, twins=1, items=[
-    {"i": 0, "k": "ap", "lv": 2, "name": "回應任何名稱的基地台", "sub": "", "rssi": -52, "ch": 11, "up": 0,
+    {"i": 0, "k": "ap", "lv": 2, "name": "回應任何名稱的基地台", "sub": "", "mac": "02:00:00:00:00:15", "rssi": -52, "ch": 11, "up": 0,
      "why": "偵測器詢問一個隨機產生、不可能存在的網路名稱，這個基地台回答自己就是那個網路。\n"},
-    {"i": 1, "k": "ap", "lv": 1, "name": "「Hotel-Guest」", "sub": "", "rssi": -58, "ch": 6, "up": 0,
+    {"i": 1, "k": "ap", "lv": 1, "name": "「Hotel-Guest」", "sub": "", "mac": "02:00:00:00:00:16", "rssi": -58, "ch": 6, "up": 0,
      "why": "同一個名稱還有加密的基地台，這一台沒有加密。\n"}])
 _PROBES_DEMO = {"ver": 3, "on": False, "sec": 300, "left": 0, "ch": 6, "frames": 486, "src": 63, "fixed": 9, "directed": 57,
                 "full": False, "ssids": [

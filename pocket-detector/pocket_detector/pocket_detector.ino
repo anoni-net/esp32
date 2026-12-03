@@ -50,6 +50,7 @@
 #include "places.h"
 #include "probes.h"
 #include "meeting.h"
+#include "patrol.h"
 #include "rotation.h"
 
 #include <algorithm>
@@ -202,7 +203,14 @@ static uint16_t alertMinWindows = PRESETS[DEFAULT_PRESET].windows;
 static int alertMinRssi = PRESETS[DEFAULT_PRESET].rssi;
 static uint8_t alertMinPresence = PRESETS[DEFAULT_PRESET].presence;
 static uint32_t scanDurationMs = SCAN_DURATION_MS;
-static uint32_t scanIntervalMs = SCAN_INTERVAL_MS;
+static uint32_t scanIntervalMs = SCAN_INTERVAL_MS;  // 存檔的設定。排程用 effIntervalMs()
+// 巡查模式（patrol.h）：只要出現就列出，不判斷是否跟著你。不存進 NVS，重新開機回到一般模式
+static bool patrolOn = false;
+static uint32_t patrolStartedAt = 0;
+static uint32_t patrolSeen = 0;        // 巡查開始後新看到的追蹤器數
+static uint32_t patrolNewThisScan = 0;  // 這次掃描新看到的，掃描結束後合併成一則提醒
+static uint32_t patrolVer = 0;
+static uint32_t effIntervalMs() { return patrol::intervalMs(patrolOn, scanIntervalMs); }
 static uint32_t linkIdleMs = LINK_IDLE_OFF_MS;
 static bool wifiScanOn = WIFI_SCAN;
 static bool apLogOn = AP_LOG;
@@ -492,6 +500,10 @@ static void recordSighting(const std::string& addr, TrackerType type, int rssi,
 
   Sighting s{addr, type, now, now, 1, near, scanCount, rssi, false, false, placeId, 0};
   s.lastScan = scanCount;
+  if (patrolOn && type != TrackerType::AppleDevice) {
+    patrolSeen++;
+    patrolNewThisScan++;
+  }
   noteRssi(s, rssi);
   notePlace(s);
   if (table.size() < MAX_TRACKED) {
@@ -552,7 +564,7 @@ static void updateHistory(const std::string& addr, TrackerType type, int rssi, u
   if (CROWD_MODE) return;
   histDirty = true;
   // 相隔不到 2.5 次掃描間隔算同一段，中間漏掉一兩次掃描不會被切開
-  const uint32_t gap = scanIntervalMs * 5 / 2;
+  const uint32_t gap = effIntervalMs() * 5 / 2;
   if (TrackHist* h = findHistory(addr)) {
     h->lastMs = now;
     h->scans++;
@@ -604,9 +616,10 @@ static void updateHistory(const std::string& addr, TrackerType type, int rssi, u
   history.push_back(h);
 }
 
+// 30 分鐘沒出現的移除。巡查中，Apple 自家裝置以外的追蹤器一直保留
 static void forgetStale(uint32_t now) {
   for (size_t i = 0; i < table.size();) {
-    if (now - table[i].lastSeen > FORGET_AFTER_MS) {
+    if (!patrol::keep(patrolOn, table[i].type == TrackerType::AppleDevice, now, table[i].lastSeen, FORGET_AFTER_MS)) {
       table.erase(table.begin() + i);
     } else {
       i++;
@@ -764,6 +777,8 @@ static void newBlePin();
 static void unpairAll();
 // wantInfo 為 false 時不讀 DULT 的產品資訊（協助周圍的人：追蹤器沒有觸發警示，也不是使用者選的）
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo = true);
+static void setPatrol(bool on);
+static void publishPatrolList(uint32_t now);
 static void soundTest();
 static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf);
 static String dultInfoJson(const dultinfo::Info& i);
@@ -915,6 +930,8 @@ static void handleCommand(const String& cmd) {
     Serial.printf("自動跳出面板：%s\n", webpanel::captive ? "開啟" : "關閉");
   } else if (cmd == "log on" || cmd == "log off") {
     setLogEnabled(cmd == "log on");
+  } else if (cmd == "patrol on" || cmd == "patrol off") {
+    setPatrol(cmd == "patrol on");
   } else if (cmd == "quiet on" || cmd == "quiet off") {
     setQuiet(cmd == "quiet on");
   } else if (cmd == "stats on") {
@@ -2119,7 +2136,8 @@ static void evaluate(uint32_t now) {
         // 打開 Wi-Fi 移動判斷時，要在好幾個地點都出現。Apple 自家裝置（iPhone、Mac 等）
         // 路上到處都是，iOS 也不警示，只有移動判斷確認一直跟著你才警示
         (wifiScanOn ? s.places >= MOVE_MIN_PLACES : s.type != TrackerType::AppleDevice);
-    if (persistent && !s.alerted) {
+    // 巡查模式不判斷是否跟著你：不觸發新的警示，也不自動發聲
+    if (persistent && !s.alerted && !patrolOn) {
       s.alerted = true;
       s.alertAddr = s.addr;
       announce(s, now);
@@ -2128,7 +2146,7 @@ static void evaluate(uint32_t now) {
     }
     if (s.alerted && !s.acknowledged) anyActiveAlert = true;
     // 協助周圍的人：與主人分開的 DULT 追蹤器在很近的距離出現夠久
-    if (autoMode == 2 && s.lastSeen == now && s.rssi >= HELP_RSSI && s.lastSeen - s.firstSeen >= HELP_SPAN_MS) {
+    if (autoMode == 2 && !patrolOn && s.lastSeen == now && s.rssi >= HELP_RSSI && s.lastSeen - s.firstSeen >= HELP_SPAN_MS) {
       const TrackHist* h = findHistory(s.addr);
       if (h && h->dult) queueAutoSound(s.addr, true);
     }
@@ -3355,7 +3373,9 @@ static void publishSnapshot() {
   s.moving = wifiScanOn && lastPlaceChangeScan && scanCount - lastPlaceChangeScan <= 3;
   s.preset = presetIdx;
   s.intervalSec = scanIntervalMs / 1000;
-  s.everySec = (meet.running() ? MEET_SCAN_MS : scanIntervalMs) / 1000;
+  s.everySec = (meet.running() ? MEET_SCAN_MS : effIntervalMs()) / 1000;
+  s.patrol = patrolOn;
+  s.patrolVer = patrolVer;
   s.meetPhase = meet.phase;
   s.meetVer = meetVer;
   s.meetAlert = meet.running() && meet.level(now) == 2;
@@ -3457,7 +3477,7 @@ static void toggleFind() {
   } else if (!roomPending && !roomStage && !soundBusy) {
     // 追蹤器 30 分鐘沒出現才移除，所以只挑最近兩次掃描還在的。早就離開的只有警示過才列入，
     // 排在現在還在的後面
-    const uint32_t now = millis(), recent = scanIntervalMs * 2 + scanDurationMs;
+    const uint32_t now = millis(), recent = effIntervalMs() * 2 + scanDurationMs;
     const Sighting* best = nullptr;
     int bestScore = -100000;
     for (const auto& t : table) {
@@ -3635,6 +3655,7 @@ static void pollWebEvents() {
         else if (key == "aplog") setApLog(e.value == 1);
         else if (key == "autosound") setAutoSound(e.value);
         else if (key == "roomlog") setRoomLog(e.value == 1);
+        else if (key == "patrol") setPatrol(e.value == 1);
         else if (key == "autoupd") e.value == 1 ? requestBootConfirm(1) : setAutoUpdate(false);
         else if (key == "testchan") e.value == 1 ? requestBootConfirm(2) : setTestChannel(false);
         break;
@@ -3812,6 +3833,7 @@ static String phoneHelp() {
       + TR("trackers  附近的追蹤器與離警示門檻多遠\n")
       + TR("sound 位址  讓追蹤器發出聲音，省略位址時選尋找中、警示中或訊號最強的\n")
       + TR("autosound 0、1、2  自動發聲：關閉、跟著我移動時、也協助周圍的人\n")
+         + TR("patrol on、patrol off  巡查模式：列出看過的每一個追蹤器，不判斷是否跟著你\n")
       + TR("history  自開機以來觸發過警示的追蹤器\n")
       + TR("stats on、stats off  切換統計模式\n")
       + TR("log on、log off  flash 記錄的寫入\n")
@@ -3897,6 +3919,10 @@ static void pollPhoneCommand() {
     setAutoSound(arg == "on" ? 1 : arg == "off" ? 0 : arg.toInt());
     static const char* const NAMES[] = {TR("關閉"), TR("跟著我移動時"), TR("也協助周圍的人")};
     phonelink::send(String(TR("自動發聲：")) + NAMES[autoMode] + (autoMode && !wifiScanOn ? TR("（移動判斷沒開，不會作用）") : "") + "\n");
+  } else if (cmd == "patrol" && (arg == "on" || arg == "off")) {
+    setPatrol(arg == "on");
+    phonelink::send(patrolOn ? TR("巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n")
+                             : TR("巡查模式關閉，回到一般的偵測\n"));
   } else if ((cmd == "log" || cmd == "quiet") && (arg == "on" || arg == "off")) {
     if (cmd == "log") setLogEnabled(arg == "on");
     else setQuiet(arg == "on");
@@ -3968,6 +3994,47 @@ static void finishFindScan();
 // 手機面板在另一個核心照常回應
 // 測試用：主動掃描 5 秒，找到廣播四種發聲服務之一的裝置（例如用電腦模擬的追蹤器），
 // 對它執行發聲流程。真的追蹤器不會在廣播裡列出這些服務，所以只會找到模擬的裝置
+// 巡查清單：巡查期間看過的每一個追蹤器（Apple 自家裝置只計數），交給面板的 /api/patrol。
+// 這次掃描有新的追蹤器時，藍牙文字通道合併成一則提醒，記錄寫一行不含位址的 PATROL
+static void publishPatrolList(uint32_t now) {
+  std::vector<patrol::Row> rows;
+  uint32_t apple = 0;
+  for (const auto& t : table) {
+    if (t.type == TrackerType::AppleDevice && !t.alerted) {
+      apple++;
+      continue;
+    }
+    rows.push_back({t.addr, trackerShort(t.type), t.rssi, t.firstSeen, t.lastSeen, t.windows});
+  }
+  patrol::sortRows(rows);
+  webpanel::publishPatrol(patrol::json(patrolOn, now, patrolStartedAt, patrolSeen, apple, rows).c_str());
+  patrolVer++;
+  if (patrolOn && patrolNewThisScan) {
+    // PATROL,掃描次數,new,這次新出現的數量,巡查開始後看過的數量
+    out.printf("PATROL,%lu,new,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)patrolNewThisScan,
+               (unsigned long)patrolSeen);
+    phonelink::send(String(TR("巡查：新出現 ")) + patrolNewThisScan + TR(" 個追蹤器，這次巡查共看過 ") + patrolSeen +
+                    TR(" 個\n"));
+  }
+  patrolNewThisScan = 0;
+}
+
+// 巡查模式的開關。不存進 NVS。關掉之後回到一般的偵測：巡查期間一直跟著你的追蹤器，
+// 下一次掃描就可能觸發警示，30 分鐘沒出現的在下一次掃描移除
+static void setPatrol(bool on) {
+  if (on == patrolOn) return;
+  patrolOn = on;
+  if (on) {
+    patrolStartedAt = millis();
+    patrolSeen = patrolNewThisScan = 0;
+  }
+  // PATROL,掃描次數,on 或 off,巡查開始後看過的數量
+  out.printf("PATROL,%lu,%s,%lu\n", (unsigned long)scanCount, on ? "on" : "off", (unsigned long)patrolSeen);
+  flushLog();
+  publishPatrolList(millis());
+  publishSnapshot();
+}
+
 static void soundTest() {
   if (scanRunning) {
     scan->stop();
@@ -4092,7 +4159,7 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
 // 一次掃描只處理一個（發聲會讓主程式停住數秒），優先挑嘗試次數最少的，
 // 一直連不上的追蹤器不會卡住其他追蹤器
 static void processAutoSound(uint32_t scanEndMs) {
-  if (autoMode == 0) return;
+  if (autoMode == 0 || patrolOn) return;  // 巡查前排進佇列的也不在巡查中自己響
   AutoSoundRec* pick = nullptr;
   for (auto& a : autoSoundList) {
     if (a.done || a.attempts >= AUTO_SOUND_TRIES) continue;
@@ -4224,6 +4291,7 @@ static void finishScanWindow() {
   chainRotations();
   forgetStale(now);
   evaluate(now);
+  if (patrolOn) publishPatrolList(now);
   if (statsMode) {
     forgetStaleDevices(now);
     printStatsRow(now);
@@ -4462,7 +4530,7 @@ void loop() {
     }
   } else if (webpanel::otaActive || joining || roomPending || roomStage) {
     // 上傳韌體、手機剛連入或房間檢查時，掃描延後，射頻留給 Wi-Fi
-  } else if (lastScanAt == 0 || now - lastScanAt >= (meet.running() ? MEET_SCAN_MS : scanIntervalMs)) {
+  } else if (lastScanAt == 0 || now - lastScanAt >= (meet.running() ? MEET_SCAN_MS : effIntervalMs())) {
     lastScanAt = now;
     startScanWindow();
   } else if (findOn) {
@@ -4470,7 +4538,7 @@ void loop() {
       startFind("");
       flushLog();
       publishSnapshot();
-    } else if (!findWifi && now - lastScanAt < scanIntervalMs - 1500) {
+    } else if (!findWifi && now - lastScanAt < effIntervalMs() - 1500) {
       startFindScan();  // 下一次正式掃描前 1.5 秒停下，不影響偵測的節奏
     }
   }

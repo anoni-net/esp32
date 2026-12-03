@@ -38,6 +38,16 @@ cn = '''让它响'''
 en = '''Make it ring'''
 
 [[s]]
+tw = '''巡查模式'''
+cn = '''巡查模式'''
+en = '''Patrol mode'''
+
+[[s]]
+tw = '''帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。'''
+cn = '''带着探测器在路上检查有没有被放了追踪器：每 15 秒扫描一次，看过的追踪器都列出来并一直保留，可以按“让它响”。不判断是否跟着你，也不发出警报。关掉或重新开机就回到一般的探测。'''
+en = '''Carry the detector to check for planted trackers on the go: it scans every 15 seconds, lists every tracker it has seen and keeps them, and you can tap “Make it ring”. It does not judge whether a tracker is following you and does not alert. Turn it off or restart to go back to normal detection.'''
+
+[[s]]
 tw = '''附近的追蹤器'''
 cn = '''附近的追踪器'''
 en = '''Nearby trackers'''
@@ -1498,6 +1508,51 @@ cn = '''正在连接…'''
 en = '''Connecting…'''
 
 [[s]]
+tw = '''現在在附近'''
+cn = '''现在在附近'''
+en = '''Nearby now'''
+
+[[s]]
+tw = '''前'''
+cn = '''前'''
+en = ''' ago'''
+
+[[s]]
+tw = '''dBm，第一次出現在'''
+cn = '''dBm，第一次出现在'''
+en = '''dBm, first seen'''
+
+[[s]]
+tw = '''前，出現在'''
+cn = '''前，出现在'''
+en = ''' ago, seen in'''
+
+[[s]]
+tw = '''次掃描'''
+cn = '''次扫描'''
+en = '''scans'''
+
+[[s]]
+tw = '''尋找'''
+cn = '''寻找'''
+en = '''Find'''
+
+[[s]]
+tw = '''這次巡查看過的追蹤器'''
+cn = '''这次巡查看过的追踪器'''
+en = '''Trackers seen on this patrol'''
+
+[[s]]
+tw = '''個追蹤器'''
+cn = '''个追踪器'''
+en = '''trackers'''
+
+[[s]]
+tw = '''這次巡查還沒有看到追蹤器'''
+cn = '''这次巡查还没有看到追踪器'''
+en = '''No trackers seen on this patrol yet'''
+
+[[s]]
 tw = '''已確認'''
 cn = '''已确认'''
 en = '''Acknowledged'''
@@ -1521,11 +1576,6 @@ en = '''dBm, '''
 tw = '''剛剛出現'''
 cn = '''刚刚出现'''
 en = '''just seen'''
-
-[[s]]
-tw = '''前'''
-cn = '''前'''
-en = ''' ago'''
 
 [[s]]
 tw = '''出現時間'''
@@ -1558,9 +1608,9 @@ cn = '''个'''
 en = '''∅'''
 
 [[s]]
-tw = '''尋找'''
-cn = '''寻找'''
-en = '''Find'''
+tw = '''巡查中'''
+cn = '''巡查中'''
+en = '''Patrolling'''
 
 [[s]]
 tw = '''警示'''
@@ -1571,6 +1621,26 @@ en = '''Alert'''
 tw = '''沒有發現'''
 cn = '''没有发现'''
 en = '''Nothing found'''
+
+[[s]]
+tw = '''巡查模式不判斷是否跟著你，也不警示。'''
+cn = '''巡查模式不判断是否跟着你，也不发出警报。'''
+en = '''Patrol mode does not judge whether trackers follow you and does not alert. '''
+
+[[s]]
+tw = '''這次巡查看過'''
+cn = '''这次巡查看过'''
+en = '''Seen on this patrol:'''
+
+[[s]]
+tw = '''個追蹤器，列在下方，可以讓它響。'''
+cn = '''个追踪器，列在下方，可以让它响。'''
+en = '''trackers, listed below. You can make them ring.'''
+
+[[s]]
+tw = '''還沒有看到追蹤器。'''
+cn = '''还没有看到追踪器。'''
+en = '''No trackers seen yet.'''
 
 [[s]]
 tw = '''有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。'''
@@ -1708,6 +1778,11 @@ cn = '''快速测试阈值，容易误报'''
 en = '''Quick test threshold, prone to false alerts'''
 
 [[s]]
+tw = '''巡查模式，不警示'''
+cn = '''巡查模式，不发出警报'''
+en = '''Patrol mode, no alerts'''
+
+[[s]]
 tw = '''燈號全關'''
 cn = '''指示灯全关'''
 en = '''All lights off'''
@@ -1736,6 +1811,11 @@ en = '''Auto ring inactive, Movement check is off'''
 tw = '''自動發聲，含協助周圍'''
 cn = '''自动发声，含协助周围的人'''
 en = '''Auto ring, incl. helping people nearby'''
+
+[[s]]
+tw = '''巡查模式列出這次巡查看過的每一個追蹤器，最近出現的在前，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'''
+cn = '''巡查模式列出这次巡查看过的每一个追踪器，最近出现的在前，没出现也不会移除。主人就在附近的追踪器不列出，它们也不会响。关掉巡查模式后回到一般的探测，巡查期间一直跟着你的追踪器可能马上触发警报。'''
+en = '''Patrol mode lists every tracker seen on this patrol, most recent first, and keeps them even when they are gone. Trackers whose owner is nearby are not listed, and they would not ring anyway. After you turn patrol mode off, normal detection resumes, and a tracker that followed you throughout the patrol may trigger an alert right away.'''
 
 [[s]]
 tw = '''四'''
@@ -1791,6 +1871,11 @@ en = '''. Trackers not seen for 30 min are removed.'''
 tw = '''另有'''
 cn = '''另有'''
 en = '''Another'''
+
+[[s]]
+tw = '''個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。'''
+cn = '''个与主人分开的 Apple 自家设备（iPhone、iPad、Mac）没有列出，路上到处都是。追踪器可以伪装成这类设备，巡查看不到它们，要用一般模式并打开移动判断才能探测到。'''
+en = '''Apple devices separated from their owners (iPhone, iPad, Mac) are not listed; they are everywhere. A tracker can disguise itself as one of these, which patrol mode cannot see; use normal mode with movement detection on to catch it.'''
 
 [[s]]
 tw = '''個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'''
@@ -2551,11 +2636,6 @@ en = ''', strongest'''
 tw = '''dBm，出現在'''
 cn = '''dBm，出现在'''
 en = '''dBm, seen in'''
-
-[[s]]
-tw = '''次掃描'''
-cn = '''次扫描'''
-en = '''scans'''
 
 [[s]]
 tw = '''出現，'''

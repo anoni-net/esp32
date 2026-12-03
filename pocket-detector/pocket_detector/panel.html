@@ -158,7 +158,8 @@ section[hidden]{display:none}
 
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
-<h2>附近的追蹤器</h2>
+<div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div></div>
+<h2 id="trkHead">附近的追蹤器</h2>
 <div class="rows" id="trkList"><div class="empty">讀取中</div></div>
 <p class="note" id="rule"></p>
 <p class="note" id="appleNote"></p>
@@ -454,7 +455,20 @@ function infoBox(i){if(!i)return '';const n=infoName(i),p=infoParts(i);
     '<div class="meta">以上是追蹤器自己回報的資訊，無法驗證。停用之前先拍照保留，部分追蹤器停用後會回到出廠設定，警方就無法再向廠商查詢擁有者。懷疑是認識的人放的，停用後對方會發現位置不再更新，先跟信任的人或 113 保護專線討論。'+
     (i.bt==1?'這個追蹤器用不可充電的電池，通常取出電池就能停用。':i.bt==2?'這個追蹤器用充電電池，可能無法自行取出，停用方式照手機警示畫面的「停用說明」。':'')+'</div>';}
 function soundLine(t){return S.soundAddr==t.addr&&(S.soundBusy||S.soundAgo<60)?'<div class="meta">'+(S.soundBusy?'正在連線… ':'')+esc(S.soundMsg)+'</div>':'';}
+// 巡查清單：/api/patrol 列出這次巡查看過的每一個追蹤器，前 8 個展開，其餘收起來
+let patrolVer=-1,PT=null;
+async function loadPatrol(){try{PT=await (await fetch('/api/patrol',{cache:'no-store'})).json();if(S.patrol)render();else drawList();}catch(e){}}
+function patrolRow(t){const near=t.ago<=(S.every||15)+10;
+  return '<div class="row trk calm" data-a="'+t.addr+'"><span class="bullet" style="background:'+(near?'var(--watch)':'var(--line)')+'"></span>'+
+    '<span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(near?'現在在附近':mins(t.ago)+'前')+'</span>'+
+    '<div class="meta num">'+t.addr+'，'+t.rssi+' dBm，第一次出現在 '+mins(t.first)+'前，出現在 '+t.win+' 次掃描</div>'+
+    '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+infoBox((histOf(t.addr)||{}).info)+'</div>';}
 function drawList(){
+  $('trkHead').textContent=S.patrol?'這次巡查看過的追蹤器':'附近的追蹤器';
+  if(S.patrol){const l=(PT&&PT.trk)||[],head=l.slice(0,8),rest=l.slice(8);
+    $('trkList').innerHTML=l.length?head.map(patrolRow).join('')+(rest.length?'<details class="row more"><summary>其他 '+rest.length+' 個追蹤器</summary>'+rest.map(patrolRow).join('')+'</details>':'')
+      :'<div class="empty">這次巡查還沒有看到追蹤器</div>';
+    return;}
   const list=S.trk||[];
   $('trkList').innerHTML=list.length?list.map(t=>{
     const tag=t.alerted?(t.acked?'已確認':'警示中'):'觀察中';
@@ -471,8 +485,9 @@ $('radar').onclick=()=>showTab('scan');
 function render(){
   const s=S,alert=s.alert,list=s.trk||[],acked=!alert&&list.some(t=>t.alerted);
   setState(alert?'alert':acked?'acked':list.length?'watch':'');
-  $('state').textContent=alert?'警示':acked?'已確認':list.length?'觀察中':'沒有發現';
-  $('say').textContent=alert?'有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。':acked?'你確認過的追蹤器還在附近，可以尋找它或讓它響。':list.length?'附近有 '+list.length+' 個追蹤器，還沒達到警示條件。':'附近沒有發現追蹤器。';
+  const pn=s.patrol&&PT?(PT.trk||[]).length:0;
+  $('state').textContent=s.patrol&&!alert?'巡查中':alert?'警示':acked?'已確認':list.length?'觀察中':'沒有發現';
+  $('say').textContent=s.patrol&&!alert?'巡查模式不判斷是否跟著你，也不警示。'+(pn?'這次巡查看過 '+pn+' 個追蹤器，列在下方，可以讓它響。':'還沒有看到追蹤器。'):alert?'有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。':acked?'你確認過的追蹤器還在附近，可以尋找它或讓它響。':list.length?'附近有 '+list.length+' 個追蹤器，還沒達到警示條件。':'附近沒有發現追蹤器。';
   noteState(alert?'alert':acked?'acked':list.length?'watch':'safe');
   if(alert&&!lastAlert&&navigator.vibrate)navigator.vibrate([200,100,200,100,200]);lastAlert=alert;
   $('dev').textContent=s.apName||'';$('scanNo').textContent='已掃描 '+s.scan+' 次';
@@ -487,13 +502,14 @@ function render(){
   if(s.mode=='stats')chips.push('統計模式');else if(s.mode=='crowd')chips.push('人流計數模式');
   if(s.needPlaces)chips.push((s.moving?'移動中':'停留中')+'，'+(!s.placeId?'還沒掃描到基地台':s.placeName||'地點 #'+s.placeId));
   if(s.preset==3)chips.push('<span class="chip warn">快速測試門檻，容易誤報</span>');
+  if(s.patrol)chips.push('<span class="chip warn">巡查模式，不警示</span>');
   if(s.quiet)chips.push('安靜模式');if(!s.led)chips.push('燈號全關');
   if(s.meetPhase)chips.push(s.meetAlert?'<span class="chip warn">會議室檢查：有多出來的裝置</span>':s.meetCaution?'會議室檢查：留意 Wi-Fi 的動靜':'會議室檢查中');
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
   $('chips').innerHTML=chips.map(c=>c.startsWith('<')?c:'<span class="chip">'+c+'</span>').join('');
   drawRadar(list);drawList();
-  $('rule').textContent=(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
-  $('appleNote').textContent=s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
+  $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，最近出現的在前，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。':(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
+  $('appleNote').textContent=s.patrol?(PT&&PT.apple?'另有 '+PT.apple+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。':''):s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
   // 尋找
   showFind(s.findOn);
   if(s.findOn){$('findWhat').textContent='尋找 '+(s.findLabel||(TYPE[s.findType]||'追蹤器')+' '+s.findAddr);$('findSoundBtn').hidden=!!s.findLabel;
@@ -516,7 +532,7 @@ function render(){
   $('placeBox').hidden=!s.wifiscan;
   $('placeInfo').textContent=!s.placeId?'還沒掃描到 Wi-Fi 基地台':'目前在「'+(s.placeName||'地點 #'+s.placeId)+'」'+(s.placeName?'':'，還沒命名')+'。回到存過的地點時會認出來，警示歷史會寫出追蹤器跟著你經過哪些地點';
   if(s.wifiscan&&placeKey!=s.placeId+'|'+s.placeName+'|'+s.placeCount){placeKey=s.placeId+'|'+s.placeName+'|'+s.placeCount;loadPlaces();}
-  sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
+  sw('sw_patrol',s.patrol);sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
   $('statsInfo').textContent=!s.statsAllowed?'人流計數模式下不能開啟':s.statsOn?'目前 '+s.statNow+' 個裝置，20 分鐘以上 '+s.statPersist+' 個，累計 '+s.statTotal+' 個位址':'記錄周圍所有藍牙裝置的位址，研究用，每小時約 250 KB';
   $('ledInfo').textContent=!s.led&&s.quiet?'燈號與蜂鳴器都關閉，偵測器本身不會提示警示。藍牙連線開著時，警示會推送到藍牙終端機':'關閉後燈號完全不亮，只靠手機面板看狀態';
   $('apName').textContent=s.apName;
@@ -749,6 +765,7 @@ function drawRoom(){if(!R)return;
 function schedule(ms){clearTimeout(timer);timer=setTimeout(poll,ms);}
 async function poll(){try{S=await (await fetch('/api/status',{cache:'no-store'})).json();
   if(S.histVer!==histVer){if(histVer>=0&&(curH?(curH.trk||[]).filter(t=>t.alert>=0).length:0)<(S.trk||[]).filter(t=>t.alerted).length)$('histBadge').hidden=false;histVer=S.histVer;loadHistory();}
+  if(S.patrolVer!==patrolVer){patrolVer=S.patrolVer;loadPatrol();}
   if(S.roomVer!==roomVer){const first=roomVer<0;roomVer=S.roomVer;loadRoom(first);}checkRoomWait();
   if(S.meetVer!==meetVer){meetVer=S.meetVer;loadMeeting();}else{$('meetBtn').textContent=S.meetPhase?'結束會議室檢查':'開始會議室檢查';}
   if(S.probeVer!==probeVer){probeVer=S.probeVer;loadProbes();}else $('probeBtn').textContent=S.probeOn?'停止監聽':'開始監聽';

@@ -27,7 +27,7 @@ PAGE_SRC = Path(os.environ.get("PANEL_SRC", ROOT / "pocket_detector" / "panel.ht
 
 # 虛構的狀態與假的 fetch 放在 scenarios.py，網站的截圖與模擬面板用同一份
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, ROOM_KARMA, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
+from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, PATROL_DEMO, PATROL_NONE, ROOM_KARMA, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
                        ROOM_IDLE, WIFI_ON)
 
 # 每個案例：(覆寫的欄位, 分頁, 檢查)。檢查是一段 JS，回傳失敗原因的陣列，空陣列代表通過
@@ -251,6 +251,33 @@ CASES = {
         if(b.textContent=='倒數已暫停'||b.getAttribute('aria-pressed')!='false') f.push('再按一次要繼續倒數');
         return f;"""),
     # WCAG 1.4.1：時間軸不只靠紅色標出警示的追蹤器
+    # 巡查模式：清單來自 /api/patrol，全部列出，前 8 個展開，不顯示警示門檻的進度
+    "patrol_list": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[],rows=[...document.querySelectorAll('#trkList > .trk')],more=document.querySelector('#trkList details.more');
+        if($('trkHead').textContent!='這次巡查看過的追蹤器') f.push('標題不對：'+$('trkHead').textContent);
+        if($('state').textContent!='巡查中') f.push('狀態要寫巡查中：'+$('state').textContent);
+        if(!$('say').textContent.includes('不判斷是否跟著你，也不警示')||!$('say').textContent.includes('看過 10 個')) f.push('說明不對：'+$('say').textContent);
+        if(rows.length!=8) f.push('前 8 個展開：'+rows.length);
+        if(!more||!more.querySelector('summary').textContent.includes('其他 2 個追蹤器')||more.querySelectorAll('.trk').length!=2) f.push('其餘的要收起來');
+        if(document.querySelector('#trkList .prog')) f.push('巡查中不顯示警示門檻的進度');
+        if(rows[0].dataset.a!='02:00:00:00:01:00'||!rows[0].innerText.includes('現在在附近')) f.push('最近出現的在前：'+rows[0].innerText);
+        if(!rows[3].innerText.includes('前')) f.push('離開的要寫幾分前：'+rows[3].innerText);
+        if(document.querySelectorAll('#trkList [data-sound]').length!=10) f.push('每一個都要能讓它響');
+        if($('sw_patrol').getAttribute('aria-checked')!='true') f.push('開關要是開的');
+        if(!$('chips').innerText.includes('巡查模式，不警示')) f.push('頂端要標示不警示');
+        if(!$('rule').textContent.includes('沒出現也不會移除')) f.push('要說明清單一直留著');
+        if(!$('appleNote').textContent.includes('另有 14 個')||!$('appleNote').textContent.includes('巡查看不到')) f.push('要說明 Apple 自家裝置不列出：'+$('appleNote').textContent);
+        return f;""", {"patrol": PATROL_DEMO}),
+    "patrol_empty": ({"patrol": True, "patrolVer": 1, "trk": [], "alert": False}, "scan", """
+        const t=$('trkList').innerText;
+        return t.includes('這次巡查還沒有看到追蹤器')&&$('say').textContent.includes('還沒有看到追蹤器')?[]:['空的巡查清單不對：'+t];""",
+                     {"patrol": dict(PATROL_DEMO, trk=[], seen=0, apple=0)}),
+    "patrol_off": ({}, "scan", """
+        const f=[];
+        if($('trkHead').textContent!='附近的追蹤器') f.push('一般模式的標題不對');
+        if($('sw_patrol').getAttribute('aria-checked')!='false') f.push('開關要是關的');
+        if(!document.querySelector('#trkList .prog')) f.push('一般模式要顯示警示門檻的進度');
+        return f;"""),
     # 房間檢查的假基地台：摘要寫出結果，限制寫在「能找到與找不到的」
     "room_karma": ({"roomVer": 4}, "room", """
         const f=[],sum=$('roomSum').textContent,list=$('roomList').innerText;
@@ -464,7 +491,8 @@ def run_case(browser, page, name, tmp):
                     "px": json.dumps(extra.get("places", PLACES), ensure_ascii=False),
                     "qx": json.dumps(extra.get("probes", {"ver": 0}), ensure_ascii=False),
                     "mx": json.dumps(extra.get("meeting", {"ver": 0}), ensure_ascii=False),
-                    "lx": json.dumps(extra.get("leak", LEAK_NONE), ensure_ascii=False)}
+                    "lx": json.dumps(extra.get("leak", LEAK_NONE), ensure_ascii=False),
+                    "tx": json.dumps(extra.get("patrol", PATROL_NONE), ensure_ascii=False)}
     marker = "<script>\nconst $"
     if marker not in page:
         return [f"面板 HTML 裡找不到插入點 {marker!r}"]

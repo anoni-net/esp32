@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 287;
+constexpr int N = 294;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -67,6 +67,7 @@ constexpr const char* KEYS[N] = {
   "trackers  附近的追蹤器與離警示門檻多遠\n",
   "sound 位址  讓追蹤器發出聲音，省略位址時選尋找中、警示中或訊號最強的\n",
   "autosound 0、1、2  自動發聲：關閉、跟著我移動時、也協助周圍的人\n",
+  "patrol on、patrol off  巡查模式：列出看過的每一個追蹤器，不判斷是否跟著你\n",
   "history  自開機以來觸發過警示的追蹤器\n",
   "stats on、stats off  切換統計模式\n",
   "log on、log off  flash 記錄的寫入\n",
@@ -101,6 +102,8 @@ constexpr const char* KEYS[N] = {
   "也協助周圍的人",
   "自動發聲：",
   "（移動判斷沒開，不會作用）",
+  "巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n",
+  "巡查模式關閉，回到一般的偵測\n",
   "用法：time 1795500000\n",
   "熱點名稱：",
   "\n密碼：",
@@ -125,6 +128,8 @@ constexpr const char* KEYS[N] = {
   "沒有找到符合規則的裝置\n",
   "關閉連線，回到單純偵測\n",
   "不認得的指令，輸入 help 看指令\n",
+  "巡查：新出現 ",
+  " 個追蹤器，這次巡查共看過 ",
   "追蹤器的廠商與型號：",
   "假追蹤器沒辦法真的發出聲音，這是測試用的模擬結果",
   "尋找並連線到追蹤器中…",
@@ -226,6 +231,8 @@ constexpr const char* KEYS[N] = {
   "統計模式關閉",
   "flash 記錄開始寫入",
   "flash 記錄暫停",
+  "巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示",
+  "巡查模式關閉，回到一般的偵測",
   "安靜模式開啟，蜂鳴器不響",
   "安靜模式關閉",
   "已開啟自動跳出面板，下次連線生效",
@@ -356,6 +363,7 @@ constexpr const char* VALS[N] = {
   "trackers  Nearby trackers and how close to an alert\n",
   "sound address  Make a tracker ring; with no address, the one being found, alerting or strongest\n",
   "autosound 0, 1, 2  Auto ring: off, when following me, also help people nearby\n",
+  "patrol on, patrol off  Patrol mode: list every tracker seen, without judging whether it follows you\n",
   "history  Trackers that alerted this session\n",
   "stats on, stats off  Switch stats mode\n",
   "log on, log off  Flash log writing\n",
@@ -390,6 +398,8 @@ constexpr const char* VALS[N] = {
   "help people nearby",
   "Auto ring: ",
   " (movement check is off, no effect)",
+  "Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts\n",
+  "Patrol mode off, back to normal detection\n",
   "Usage: time 1795500000\n",
   "Hotspot name: ",
   "\nPassword: ",
@@ -414,6 +424,8 @@ constexpr const char* VALS[N] = {
   "No devices matched the rules\n",
   "Connections off, detecting only\n",
   "Unknown command, type help for commands\n",
+  "Patrol: ",
+  " new tracker(s), seen on this patrol so far: ",
   "Tracker manufacturer and model: ",
   "A fake tracker cannot really ring; this is a simulated test result",
   "Finding and connecting…",
@@ -515,6 +527,8 @@ constexpr const char* VALS[N] = {
   "Stats mode off",
   "Flash log started",
   "Flash log paused",
+  "Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts",
+  "Patrol mode off, back to normal detection",
   "Quiet mode on, buzzer silent",
   "Quiet mode off",
   "Panel pop-up on, applies next time you connect",

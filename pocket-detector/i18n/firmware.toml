@@ -318,6 +318,11 @@ cn = '''autosound 0、1、2  自动发声：关闭、跟着我移动时、也协
 en = '''autosound 0, 1, 2  Auto ring: off, when following me, also help people nearby\n'''
 
 [[s]]
+tw = '''patrol on、patrol off  巡查模式：列出看過的每一個追蹤器，不判斷是否跟著你\n'''
+cn = '''patrol on、patrol off  巡查模式：列出看过的每一个追踪器，不判断是否跟着你\n'''
+en = '''patrol on, patrol off  Patrol mode: list every tracker seen, without judging whether it follows you\n'''
+
+[[s]]
 tw = '''history  自開機以來觸發過警示的追蹤器\n'''
 cn = '''history  自开机以来触发过警报的追踪器\n'''
 en = '''history  Trackers that alerted this session\n'''
@@ -488,6 +493,16 @@ cn = '''（移动判断没开，不会起作用）'''
 en = ''' (movement check is off, no effect)'''
 
 [[s]]
+tw = '''巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示\n'''
+cn = '''巡查模式开启：每 15 秒扫描一次，列出看过的每一个追踪器，不判断是否跟着你，也不发出警报\n'''
+en = '''Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts\n'''
+
+[[s]]
+tw = '''巡查模式關閉，回到一般的偵測\n'''
+cn = '''巡查模式关闭，回到一般的探测\n'''
+en = '''Patrol mode off, back to normal detection\n'''
+
+[[s]]
 tw = '''用法：time 1795500000\n'''
 cn = '''用法：time 1795500000\n'''
 en = '''Usage: time 1795500000\n'''
@@ -606,6 +621,16 @@ en = '''Connections off, detecting only\n'''
 tw = '''不認得的指令，輸入 help 看指令\n'''
 cn = '''无法识别的指令，输入 help 查看指令\n'''
 en = '''Unknown command, type help for commands\n'''
+
+[[s]]
+tw = '''巡查：新出現 '''
+cn = '''巡查：新出现 '''
+en = '''Patrol: '''
+
+[[s]]
+tw = ''' 個追蹤器，這次巡查共看過 '''
+cn = ''' 个追踪器，这次巡查共看过 '''
+en = ''' new tracker(s), seen on this patrol so far: '''
 
 [[s]]
 tw = '''追蹤器的廠商與型號：'''
@@ -1111,6 +1136,16 @@ en = '''Flash log started'''
 tw = '''flash 記錄暫停'''
 cn = '''flash 记录暂停'''
 en = '''Flash log paused'''
+
+[[s]]
+tw = '''巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示'''
+cn = '''巡查模式开启：每 15 秒扫描一次，列出看过的每一个追踪器，不判断是否跟着你，也不发出警报'''
+en = '''Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts'''
+
+[[s]]
+tw = '''巡查模式關閉，回到一般的偵測'''
+cn = '''巡查模式关闭，回到一般的探测'''
+en = '''Patrol mode off, back to normal detection'''
 
 [[s]]
 tw = '''安靜模式開啟，蜂鳴器不響'''

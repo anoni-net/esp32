@@ -38,6 +38,11 @@ HIST_PATH = {"name": "Test-Panel-0000", "epoch": 1795538292, "uptime": 7200, "tr
     {"addr": "02:00:00:00:00:01", "type": "Apple", "first": 600, "last": 7000, "alert": 3000, "acked": False,
      "maxRssi": -55, "scans": 120, "sound": -1, "autoOff": False, "iv": [[600, 7000]], "pl": [3, 5, 9]}],
     "places": {"3": "家", "9": "公司"}, "marks": []}
+# 巡查清單（/api/patrol）。位址都是虛構的，最近出現的在前
+PATROL_NONE = {"on": False, "sec": 0, "seen": 0, "apple": 0, "trk": []}
+PATROL_DEMO = {"on": True, "sec": 1260, "seen": 10, "apple": 14, "trk": [
+    {"addr": "02:00:00:00:01:%02x" % i, "type": ["Apple", "Tile", "DULT", "SmTag"][i % 4], "rssi": -50 - i * 3,
+     "first": 600 + i * 60, "ago": 5 + i * 90, "win": 10 - i} for i in range(10)]}
 # 這支手機給熱點看到的資訊（/api/leak）。名稱與網域都是虛構的
 LEAK_NONE = {"found": False, "captive": True}
 LEAK_DEMO = {"found": True, "since": 95, "left": 505, "dns": 9, "dot": 0, "more": 0, "rand": False, "dhcp": True,
@@ -64,8 +69,8 @@ PROBES = {"ver": 3, "on": True, "sec": 130, "left": 170, "ch": 6, "frames": 523,
 WIFI_ON = {"wifiscan": True, "needPlaces": 3, "placeId": 3, "placeName": "家", "wifiNow": 12}
 
 # 把面板的 fetch 換成回傳假資料。%(fx)s 是 /api/status，其餘依網址開頭。POST 一律回 ok
-FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s,__LX=%(lx)s;
-window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:u.startsWith('/api/leak')?__LX:__FX,text:async()=>'ok'};};
+FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s,__LX=%(lx)s,__TX=%(tx)s;
+window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:u.startsWith('/api/leak')?__LX:u.startsWith('/api/patrol')?__TX:__FX,text:async()=>'ok'};};
 """
 
 
@@ -202,7 +207,8 @@ def demo_script(scn, shot=False, lang="zh-TW"):
                          "px": json.dumps(tr(scn.get("places", PLACES), lang), ensure_ascii=False),
                          "qx": json.dumps(scn.get("probes", {"ver": 0}), ensure_ascii=False),
                          "mx": json.dumps(scn.get("meeting", {"ver": 0}), ensure_ascii=False),
-                         "lx": json.dumps(scn.get("leak", LEAK_DEMO), ensure_ascii=False)}
+                         "lx": json.dumps(scn.get("leak", LEAK_DEMO), ensure_ascii=False),
+                         "tx": json.dumps(scn.get("patrol", PATROL_NONE), ensure_ascii=False)}
     note = ("" if shot else "document.body.insertAdjacentHTML('afterbegin','<p role=\"note\" style=\"margin:0;padding:6px 12px;"
             "font:14px/1.5 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;text-align:center\">"
             + tr("示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置", lang) + "</p>');")

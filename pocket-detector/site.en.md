@@ -1,5 +1,5 @@
 +++
-source = "70b04bd5c9"
+source = "21b1776a1a"
 +++
 
 Pocket Detector sits in your bag or pocket and keeps receiving the Bluetooth advertisements around you. When the same tracker shows up again and again over a period of time and follows you to several places, the detector beeps, lights up red, and the panel on your phone shows an alert. At a hotel or in a meeting room, switch the same firmware to the “Rooms” tab to check the wireless devices in the room.
@@ -15,6 +15,8 @@ The detector recognizes Apple’s Find My (AirTag and compatible accessories), S
 A tracker triggers an alert only when it meets three conditions at once: it has followed you for long enough, its signal was close enough often enough, and it was seen in most of the scans. With Wi-Fi Movement check turned on, it also has to follow you through 3 different places, so a neighbor’s tracker causes no false alarm while you sit at home or in the office for a long time.
 
 The panel’s signal distance chart puts you at the center: the stronger the signal, the closer to the center, so you can see whether a tracker is getting closer. Tap “Find” and the signal strength updates every second, so you can carry the detector around to find where the tracker is hidden. Supported trackers can also be made to play a sound.
+
+If you only want to check for planted trackers on the go, turn on Patrol mode at the top of the “Detection” tab. It scans every 15 seconds, lists every tracker it has seen and keeps them, and each one has “Make it ring”. Patrol mode does not judge whether a tracker is following you and does not alert; turn it off or restart to go back to normal detection.
 
 ## Keep a record as evidence
 

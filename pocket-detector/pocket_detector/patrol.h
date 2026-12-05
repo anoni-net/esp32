@@ -4,7 +4,7 @@
 //   - 掃描間隔改成 PATROL_INTERVAL_MS，不改存檔的設定，關掉或重新開機就回到原本的間隔
 //   - 不觸發新的警示，也不自動發聲，「讓它響」照常可以按
 //   - 巡查期間看過的追蹤器不因為 30 分鐘沒出現而移除，清單一直留著（總數仍受 MAX_TRACKED 限制）
-//   - 清單依最近一次出現排序，最近的在前，同一次掃描裡訊號強的在前
+//   - 清單依第一次出現排序，新看到的在前。已經在清單上的位置不再變動，面板每次更新時畫面不會跳
 // Apple 自家裝置（iPhone、Mac 等與主人分開時的 Find My 廣播）路上到處都是，平常只在觸發警示時列出，
 // 巡查不警示，所以不列出，只計數。
 //
@@ -37,11 +37,11 @@ struct Row {
   uint16_t windows;
 };
 
-// 最近出現的在前，同一時間訊號強的在前，再依位址，順序固定
+// 新看到的在前（第一次出現的時間），同一時間再依位址。只看不會變的欄位，順序固定，
+// 追蹤器出現或離開都不會讓已經列出的換位置
 static inline void sortRows(std::vector<Row>& v) {
   std::sort(v.begin(), v.end(), [](const Row& a, const Row& b) {
-    if (a.lastMs != b.lastMs) return a.lastMs > b.lastMs;
-    if (a.rssi != b.rssi) return a.rssi > b.rssi;
+    if (a.firstMs != b.firstMs) return a.firstMs > b.firstMs;
     return a.addr < b.addr;
   });
 }

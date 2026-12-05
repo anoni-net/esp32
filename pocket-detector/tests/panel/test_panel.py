@@ -286,6 +286,16 @@ CASES = {
         $('sw_patrolsound').click();
         if(!$('psBox').hidden||!sent||sent.key!='patrolsound'||sent.on!=0) f.push('關掉不用確認：'+JSON.stringify(sent));
         return f;""", {"patrol": PATROL_DEMO}),
+    # 每次輪詢都會重畫清單：打開的收合區塊、正在看的那一列與焦點都要保留
+    "patrol_refresh_keeps_state": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[],d=document.querySelector('#trkList details.more'),first=document.querySelector('#trkList > .trk'),btn=first.querySelector('[data-sound]');
+        d.open=true;btn.focus();
+        PT=JSON.parse(JSON.stringify(PT));PT.trk.forEach(t=>{t.ago+=15;t.rssi-=2;});drawList();render();
+        if(!document.querySelector('#trkList details.more').open) f.push('更新後收合區塊被收回去');
+        if(document.querySelector('#trkList > .trk')!==first) f.push('同一個追蹤器的那一列被整列換掉');
+        if(document.activeElement!==btn) f.push('更新後按鈕失去焦點');
+        if(!first.innerText.includes('-52 dBm')) f.push('數值沒有更新：'+first.innerText);
+        return f;""", {"patrol": PATROL_DEMO}),
     "patrol_empty": ({"patrol": True, "patrolVer": 1, "trk": [], "alert": False}, "scan", """
         const t=$('trkList').innerText;
         return t.includes('這次巡查還沒有看到追蹤器')&&$('say').textContent.includes('還沒有看到追蹤器')?[]:['空的巡查清單不對：'+t];""",

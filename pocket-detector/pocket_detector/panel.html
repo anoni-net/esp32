@@ -466,21 +466,37 @@ function patrolRow(t){const near=t.ago<=(S.every||15)+10;
     '<span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(near?'現在在附近':mins(t.ago)+'前')+'</span>'+
     '<div class="meta num">'+t.addr+'，'+t.rssi+' dBm，第一次出現在 '+mins(t.first)+'前，出現在 '+t.win+' 次掃描</div>'+
     '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+infoBox((histOf(t.addr)||{}).info)+'</div>';}
+// 清單每次輪詢都會重畫。整塊換掉 innerHTML 會讓打開的收合區塊收回去、按鈕失去焦點，
+// 所以逐個節點比對，只改有變動的文字與屬性。data-a（位址）不同的那一列整列換掉。
+// details 的 open 是使用者打開的，新的 HTML 裡沒有，不移除
+function morph(a,b){
+  for(const at of [...a.attributes])if(!b.hasAttribute(at.name)&&!(a.tagName=='DETAILS'&&at.name=='open'))a.removeAttribute(at.name);
+  for(const at of [...b.attributes])if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
+  morphKids(a,b);}
+function morphKids(a,b){
+  const ac=[...a.childNodes],bc=[...b.childNodes];
+  bc.forEach((y,i)=>{const x=ac[i];
+    if(!x)a.appendChild(y);
+    else if(x.nodeType!=y.nodeType||x.nodeName!=y.nodeName||(x.nodeType==1&&x.getAttribute('data-a')!==y.getAttribute('data-a')))a.replaceChild(y,x);
+    else if(x.nodeType==1)morph(x,y);
+    else if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;});
+  for(let i=a.childNodes.length;i>bc.length;i--)a.removeChild(a.lastChild);}
+function setHTML(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;morphKids(el,t);}
 function drawList(){
   $('trkHead').textContent=S.patrol?'這次巡查看過的追蹤器':'附近的追蹤器';
   if(S.patrol){const l=(PT&&PT.trk)||[],head=l.slice(0,8),rest=l.slice(8);
-    $('trkList').innerHTML=l.length?head.map(patrolRow).join('')+(rest.length?'<details class="row more"><summary>其他 '+rest.length+' 個追蹤器</summary>'+rest.map(patrolRow).join('')+'</details>':'')
-      :'<div class="empty">這次巡查還沒有看到追蹤器</div>';
+    setHTML($('trkList'),l.length?head.map(patrolRow).join('')+(rest.length?'<details class="row more"><summary>其他 '+rest.length+' 個追蹤器</summary>'+rest.map(patrolRow).join('')+'</details>':'')
+      :'<div class="empty">這次巡查還沒有看到追蹤器</div>');
     return;}
   const list=S.trk||[];
-  $('trkList').innerHTML=list.length?list.map(t=>{
+  setHTML($('trkList'),list.length?list.map(t=>{
     const tag=t.alerted?(t.acked?'已確認':'警示中'):'觀察中';
     return '<div class="row trk'+(t.alerted?'':' calm')+'" data-a="'+t.addr+'"><span class="bullet" style="background:'+color(t)+'"></span>'+
       '<span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag" style="color:'+ink(t)+'">'+tag+'</span>'+
       '<div class="meta num">'+t.addr+'，'+t.rssi+' dBm，'+(t.ago<5?'剛剛出現':mins(t.ago)+'前')+'</div>'+trend(t)+
       '<div class="prog">'+cond('出現時間',t.span,S.needSpan,mins(t.span))+cond('近距離',t.near,S.needNear,t.near+'/'+S.needNear+' 次')+cond('出現比例',t.pres,S.needPresence,t.pres+'%')+(S.needPlaces?cond('經過地點',t.places,S.needPlaces,t.places+'/'+S.needPlaces+' 個'):'')+'</div>'+
       '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+infoBox((histOf(t.addr)||{}).info)+'</div>';}).join('')
-    :'<div class="empty">附近沒有追蹤器</div>';
+    :'<div class="empty">附近沒有追蹤器</div>');
 }
 $('trkList').onclick=e=>{const f=e.target.dataset.find,s=e.target.dataset.sound;if(f)find(f);else if(s)sound(s);};
 $('radar').onclick=()=>showTab('scan');
@@ -512,7 +528,7 @@ function render(){
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
   $('chips').innerHTML=chips.map(c=>c.startsWith('<')?c:'<span class="chip">'+c+'</span>').join('');
   drawRadar(list);drawList();
-  $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，最近出現的在前，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。':(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
+  $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。':(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
   $('appleNote').textContent=s.patrol?(PT&&PT.apple?'另有 '+PT.apple+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。':''):s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
   // 尋找
   showFind(s.findOn);

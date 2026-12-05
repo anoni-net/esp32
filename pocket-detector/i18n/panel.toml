@@ -1833,9 +1833,9 @@ cn = '''自动发声，含协助周围的人'''
 en = '''Auto ring, incl. helping people nearby'''
 
 [[s]]
-tw = '''巡查模式列出這次巡查看過的每一個追蹤器，最近出現的在前，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'''
-cn = '''巡查模式列出这次巡查看过的每一个追踪器，最近出现的在前，没出现也不会移除。主人就在附近的追踪器不列出，它们也不会响。关掉巡查模式后回到一般的探测，巡查期间一直跟着你的追踪器可能马上触发警报。'''
-en = '''Patrol mode lists every tracker seen on this patrol, most recent first, and keeps them even when they are gone. Trackers whose owner is nearby are not listed, and they would not ring anyway. After you turn patrol mode off, normal detection resumes, and a tracker that followed you throughout the patrol may trigger an alert right away.'''
+tw = '''巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'''
+cn = '''巡查模式列出这次巡查看过的每一个追踪器，新看到的在前，已经列出的位置不会变动，没出现也不会移除。主人就在附近的追踪器不列出，它们也不会响。关掉巡查模式后回到一般的探测，巡查期间一直跟着你的追踪器可能马上触发警报。'''
+en = '''Patrol mode lists every tracker seen on this patrol, newest first; trackers already listed keep their place, and they stay even when they are gone. Trackers whose owner is nearby are not listed, and they would not ring anyway. After you turn patrol mode off, normal detection resumes, and a tracker that followed you throughout the patrol may trigger an alert right away.'''
 
 [[s]]
 tw = '''四'''

@@ -468,6 +468,11 @@ cn = '''关闭'''
 en = '''Off'''
 
 [[s]]
+tw = '''USB 線'''
+cn = '''USB 线'''
+en = '''USB cable'''
+
+[[s]]
 tw = '''藍牙連線'''
 cn = '''蓝牙连接'''
 en = '''Bluetooth connection'''
@@ -1848,6 +1853,21 @@ cn = '''已开启，等待手机连接'''
 en = '''On, waiting for a phone to connect'''
 
 [[s]]
+tw = '''關閉中。這個面板經由 USB 線連線，熱點關著也能用'''
+cn = '''关闭中。这个面板经由 USB 线连接，热点关着也能用'''
+en = '''Off. This panel is connected over the USB cable and works with the hotspot off'''
+
+[[s]]
+tw = '''開啟'''
+cn = '''开启'''
+en = '''Turn on'''
+
+[[s]]
+tw = '''開啟中。這個面板經由 USB 線連線，關閉熱點不會斷線'''
+cn = '''开启中。这个面板经由 USB 线连接，关闭热点不会断开'''
+en = '''On. This panel is connected over the USB cable, so turning the hotspot off will not disconnect it'''
+
+[[s]]
 tw = '''開啟中，這個面板就是經由它連線。'''
 cn = '''已开启，这个面板就是通过它连接的。'''
 en = '''On. This panel is connected through it. '''
@@ -1866,6 +1886,21 @@ en = '''Turning it off turns everything off'''
 tw = '''，面板會斷線，要再打開請長按 BOOT 2 秒'''
 cn = '''，面板会断开，要再打开请长按 BOOT 2 秒'''
 en = ''', and the panel will disconnect. To turn it back on, hold BOOT for 2 seconds'''
+
+[[s]]
+tw = '''已連上，這個面板就是經由 USB 線連線（http://192.168.7.1）'''
+cn = '''已连上，这个面板就是经由 USB 线连接（http://192.168.7.1）'''
+en = '''Connected. This panel is open over the USB cable (http://192.168.7.1)'''
+
+[[s]]
+tw = '''有手機或電腦用 USB 線接著，在那台裝置打開 http://192.168.7.1'''
+cn = '''有手机或电脑用 USB 线接着，在那台设备上打开 http://192.168.7.1'''
+en = '''A phone or computer is connected by USB cable; open http://192.168.7.1 on that device'''
+
+[[s]]
+tw = '''用 USB 線把手機接到偵測器標「USB」的孔，用瀏覽器打開 http://192.168.7.1，不必開 Wi-Fi 熱點。iPhone 要 USB-C 的機型、iOS 17 以上'''
+cn = '''用 USB 线把手机接到探测器标“USB”的接口，用浏览器打开 http://192.168.7.1，不必开 Wi-Fi 热点。iPhone 需要 USB-C 机型、iOS 17 以上'''
+en = '''Connect your phone to the detector’s port labeled “USB” with a USB cable and open http://192.168.7.1 in the browser; no Wi-Fi hotspot needed. iPhone needs a USB-C model with iOS 17 or later'''
 
 [[s]]
 tw = '''人流計數模式'''
@@ -1906,6 +1941,11 @@ en = '''Patrol mode, no alerts'''
 tw = '''巡查中自動讓它響'''
 cn = '''巡查中自动让它响'''
 en = '''Auto-ringing while patrolling'''
+
+[[s]]
+tw = '''USB 線連線中'''
+cn = '''USB 线连接中'''
+en = '''Connected by USB'''
 
 [[s]]
 tw = '''燈號全關'''
@@ -3331,6 +3371,11 @@ en = '''Android time sync'''
 tw = '''個網域'''
 cn = '''个域名'''
 en = '''domains'''
+
+[[s]]
+tw = '''經由 USB 線連上時，這張卡片不適用：偵測器只看得到經由它的 Wi-Fi 熱點連上的手機送出的封包。'''
+cn = '''经由 USB 线连上时，这张卡片不适用：探测器只看得到经由它的 Wi-Fi 热点连上的手机发出的数据包。'''
+en = '''This card does not apply over a USB cable: the detector only sees packets from phones connected through its Wi-Fi hotspot.'''
 
 [[s]]
 tw = '''偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。'''

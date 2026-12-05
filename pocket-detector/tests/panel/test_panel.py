@@ -348,6 +348,24 @@ CASES = {
         const sum=$('roomSum').textContent;
         return sum.includes('沒有基地台冒充')&&!sum.includes('同名')?[]:['沒有假基地台時的摘要不對：'+sum];""",
                       {"room": dict(ROOM_KARMA, karma=0, twins=0, items=[])}),
+    # USB 線：熱點關著也能用面板，設定頁照實際狀態顯示
+    "usb_settings": ({"usb": True, "wifi": False}, "set", """
+        const f=[];
+        if(!$('usbInfo').textContent.includes('USB 線接著')) f.push('USB 的狀態不對：'+$('usbInfo').textContent);
+        if(!$('wifiInfo').textContent.startsWith('關閉中')) f.push('熱點關著要寫關閉中：'+$('wifiInfo').textContent);
+        if($('wifiBtn').textContent!='開啟') f.push('熱點關著時按鈕要是開啟：'+$('wifiBtn').textContent);
+        if(!$('chips').innerText.includes('USB 線連線中')) f.push('頂端要標示 USB 連線');
+        return f;"""),
+    "usb_none": ({}, "set", """
+        const f=[];
+        if(!$('usbInfo').textContent.includes('標「USB」的孔')) f.push('沒接 USB 時要說明怎麼接：'+$('usbInfo').textContent);
+        if(!$('wifiInfo').textContent.startsWith('開啟中，這個面板就是經由它連線')) f.push('舊的狀態沒有 wifi 欄位時維持原本的寫法：'+$('wifiInfo').textContent);
+        if($('chips').innerText.includes('USB')) f.push('沒接 USB 不該有標籤');
+        return f;"""),
+    "leak_usb": ({}, "room", """
+        const t=$('leakSum').textContent;
+        return t.includes('經由 USB 線連上時，這張卡片不適用')&&!$('leakList').innerHTML?[]:['經由 USB 時要說明不適用：'+t];""",
+                 {"leak": {"found": False, "usb": True, "captive": False}}),
     # 這支手機給熱點看到的資訊：切到「空間」分頁時讀取
     "leak_none": ({}, "room", """
         const t=$('leakSum').textContent;

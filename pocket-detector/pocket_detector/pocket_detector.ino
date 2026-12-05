@@ -29,6 +29,7 @@
 #include "flashlog.h"
 #include "types.h"
 #include "phonelink.h"
+#include "usbnet.h"
 #include "trackersound.h"
 #include "webpanel.h"
 // 網址更新的兩個通道（lib/netupdate）。已經燒進板子的版本都讀這兩個網址，
@@ -1004,6 +1005,11 @@ static void handleCommand(const String& cmd) {
     } else {
       Serial.printf("PROBETEST,%d\n", roomcheck::probeTest(cmd.substring(10).c_str()));
     }
+  } else if (cmd == "usb") {
+    Serial.printf("USBNET,stat,mounted=%d,rx=%lu,tx=%lu,txfail=%lu,rxdrop=%lu,leases=%lu,resets=%lu\n",
+                  usbnet::mounted(), (unsigned long)usbnet::rxFrames, (unsigned long)usbnet::txFrames,
+                  (unsigned long)usbnet::txFail, (unsigned long)usbnet::rxDrop, (unsigned long)usbnet::leases,
+                  (unsigned long)usbnet::resets);
   } else if (cmd == "leak") {
     // 連上熱點的手機洩漏的資訊：序列埠只印數量，名稱與網域只給那支手機自己的面板
     uint32_t phones, dns, domains;
@@ -3339,6 +3345,8 @@ static void publishSnapshot() {
   s.statTotal = sum(totalCount);
   s.bleOn = linkBle;
   s.bleConnected = phonelink::connected;
+  s.usb = usbnet::mounted();
+  s.wifi = linkWifi;
   strlcpy(s.mode, statsMode ? "stats" : CROWD_MODE ? "crowd" : "detect", sizeof(s.mode));
   for (int i = 0; i < recentMarkCount; i++) s.recent[i] = recentMarks[i];
   s.recentCount = recentMarkCount;
@@ -4424,6 +4432,32 @@ static void finishScanWindow() {
   publishSnapshot();
 }
 
+// USB 線接上或拔掉：面板的網頁伺服器跟著開關，燈號橘色恆亮 2 秒。
+// USBNET,掃描次數,on 或 off,發出的 DHCP 位址數（不記手機的位址）。
+// 送出卡住、USB 斷開再接上時寫 USBNET,掃描次數,reset,累計次數
+static void pollUsb() {
+  static uint32_t lastResets = 0;
+  const bool changed = usbnet::poll();
+  if (usbnet::resets != lastResets) {
+    lastResets = usbnet::resets;
+    out.printf("USBNET,%lu,reset,%lu\n", (unsigned long)scanCount, (unsigned long)lastResets);
+    flushLog();
+  }
+  if (!changed) return;
+  const bool up = usbnet::mounted();
+  webpanel::setUsb(up);
+  out.printf("USBNET,%lu,%s,%lu\n", (unsigned long)scanCount, up ? "on" : "off", (unsigned long)usbnet::leases);
+  flushLog();
+  if (up) {
+    linkFlashR = 40;
+    linkFlashG = 16;
+    linkFlashB = 0;
+    linkFlashUntil = millis() + 2000;
+    updateLed(millis());
+  }
+  publishSnapshot();
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -4483,6 +4517,8 @@ void setup() {
   netPass = prefs.getString("netpass", "");
   if (!webpanel::validPass(devicePass)) devicePass = WEB_PANEL_PASS;
   webpanel::configure(deviceName, devicePass, wifiScanOn, prefs.getBool("captive", true));
+  // 標 USB 的孔模擬 USB 網路卡，手機用 USB 線接上就能打開面板（lib/usbnet）
+  if (USBNET_AVAILABLE) out.printf("USBNET,0,begin,%s\n", usbnet::begin() ? "ok" : "fail");
   NimBLEDevice::init("");
   // 對外一律用 RPA（可解析的隨機位址），約 15 分鐘換一次，跟手機的做法相同。配對時把解析
   // 金鑰（IRK）交給手機，配對過的手機仍認得出這塊板子。主動連線追蹤器發聲時也用 RPA
@@ -4558,6 +4594,7 @@ void loop() {
   pollSerialCommand();
   pollWebEvents();
   pollPhoneCommand();
+  pollUsb();
 
   // 短按：確認警示或打記號，雙擊：開始或結束尋找。短按要等 0.35 秒確定不是雙擊才執行，
   // 記號的時間用第一次按下的那一刻。長按 2 秒：切換手機連線，到時間就觸發，不必等放開

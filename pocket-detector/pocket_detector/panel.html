@@ -261,7 +261,8 @@ section[hidden]{display:none}
 <section id="t-set" role="tabpanel" aria-labelledby="tab-set" hidden>
 <h2>連線</h2>
 <div class="rows">
-<div class="row set"><div><div class="lbl">Wi-Fi 熱點</div><div class="mute" id="wifiInfo">開啟中，這個面板就是經由它連線</div></div><button class="b" onclick="twice(this,'關閉',()=>act('/api/link',{wifi:0,ble:S.bleOn?1:0}))">關閉</button></div>
+<div class="row set"><div><div class="lbl">Wi-Fi 熱點</div><div class="mute" id="wifiInfo">開啟中，這個面板就是經由它連線</div></div><button class="b" id="wifiBtn" onclick="S.wifi===false?act('/api/link',{wifi:1,ble:S.bleOn?1:0}):twice(this,'關閉',()=>act('/api/link',{wifi:0,ble:S.bleOn?1:0}))">關閉</button></div>
+<div class="row set"><div><div class="lbl">USB 線</div><div class="mute" id="usbInfo"></div></div></div>
 <div class="row set"><div><div class="lbl">藍牙連線</div><div class="mute" id="bleInfo"></div></div><button class="sw" role="switch" id="sw_ble" onclick="act('/api/link',{wifi:1,ble:S.bleOn?0:1})"></button></div>
 <div class="row" id="pinRow"><div class="lbl">藍牙配對碼</div><div class="pin num" id="blePin">------</div><div class="mute">手機跳出配對視窗時輸入這組數字，已配對 <span id="bleBonds">0</span> 支手機</div>
 <div class="inline"><button class="b" onclick="act('/api/ble/newpin')">重新產生</button><button class="b" id="unpairBtn" onclick="twice(this,'清除已配對的手機',()=>act('/api/ble/unpair'))">清除已配對的手機</button></div></div>
@@ -540,13 +541,18 @@ function render(){
   $('linkInfo').textContent='Wi-Fi 開啟，'+(s.bleOn?(s.bleSecure?'藍牙已配對連線':s.bleConnected?'藍牙等待配對':'藍牙開啟'):'藍牙關閉');
   sw('sw_ble',s.bleOn);$('pinRow').hidden=!s.bleOn;
   $('bleInfo').textContent=!s.bleOn?'關閉。開啟後可以用藍牙終端機 App 連線送指令，不佔用手機的 Wi-Fi':s.bleSecure?'已配對連線':s.bleConnected?'手機連上了，等待輸入配對碼':'開啟中，等待手機連線';
-  $('wifiInfo').textContent='開啟中，這個面板就是經由它連線。'+(s.bleOn?'關閉後只留藍牙':'關閉後全部關閉')+'，面板會斷線，要再打開請長按 BOOT 2 秒';
+  // 經由 USB 線打開的面板，網址是 192.168.7.1。這時關掉熱點不會斷線
+  const viaUsb=location.hostname=='192.168.7.1';
+  if(s.wifi===false){$('wifiInfo').textContent='關閉中。這個面板經由 USB 線連線，熱點關著也能用';$('wifiBtn').textContent='開啟';}
+  else{$('wifiInfo').textContent=viaUsb?'開啟中。這個面板經由 USB 線連線，關閉熱點不會斷線':'開啟中，這個面板就是經由它連線。'+(s.bleOn?'關閉後只留藍牙':'關閉後全部關閉')+'，面板會斷線，要再打開請長按 BOOT 2 秒';if(!$('wifiBtn')._armed)$('wifiBtn').textContent='關閉';}
+  $('usbInfo').textContent=s.usb?(viaUsb?'已連上，這個面板就是經由 USB 線連線（http://192.168.7.1）':'有手機或電腦用 USB 線接著，在那台裝置打開 http://192.168.7.1'):'用 USB 線把手機接到偵測器標「USB」的孔，用瀏覽器打開 http://192.168.7.1，不必開 Wi-Fi 熱點。iPhone 要 USB-C 的機型、iOS 17 以上';
   const chips=[];
   if(s.mode=='stats')chips.push('統計模式');else if(s.mode=='crowd')chips.push('人流計數模式');
   if(s.needPlaces)chips.push((s.moving?'移動中':'停留中')+'，'+(!s.placeId?'還沒掃描到基地台':s.placeName||'地點 #'+s.placeId));
   if(s.preset==3)chips.push('<span class="chip warn">快速測試門檻，容易誤報</span>');
   if(s.patrol)chips.push('<span class="chip warn">巡查模式，不警示</span>');
   if(s.patrol&&s.patrolsound)chips.push('巡查中自動讓它響');
+  if(s.usb)chips.push('USB 線連線中');
   if(s.quiet)chips.push('安靜模式');if(!s.led)chips.push('燈號全關');
   if(s.meetPhase)chips.push(s.meetAlert?'<span class="chip warn">會議室檢查：有多出來的裝置</span>':s.meetCaution?'會議室檢查：留意 Wi-Fi 的動靜':'會議室檢查中');
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
@@ -758,7 +764,7 @@ function domainList(ds){const li=d=>{const u=domainUse(d[0]);return '<li><span c
   const sorted=ds.slice().sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)),head=sorted.slice(0,6),rest=sorted.slice(6);
   return (head.length?'<ul class="doms">'+head.map(li).join('')+'</ul>':'')+(rest.length?'<details class="dmore"><summary>其他 '+rest.length+' 個網域</summary><ul class="doms">'+rest.map(li).join('')+'</ul></details>':'');}
 function drawLeak(){const k=LK;if(!k)return;
-  if(!k.found){$('leakSum').textContent='偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。';$('leakList').innerHTML='';return;}
+  if(!k.found){$('leakSum').textContent=k.usb?'經由 USB 線連上時，這張卡片不適用：偵測器只看得到經由它的 Wi-Fi 熱點連上的手機送出的封包。':'偵測器還沒收到這支手機的封包。手機連上偵測器的熱點，再從這支手機打開面板才看得到。';$('leakList').innerHTML='';return;}
   $('leakSum').textContent='手機連上約 '+mins(k.since)+'，'+(k.left>0?'接下來 '+mins(k.left)+'繼續記錄。':'已經記錄滿 10 分鐘，之後的查詢不再記錄。');
   let h=leakRow(k.rand?'var(--safe)':'var(--alert)','位址',k.rand?'隨機':'固定',k.rand?'每個 Wi-Fi 看到的位址都不同，換了網路就認不出是同一支手機。':'這支手機在每個 Wi-Fi 都用同一個位址，去過的網路都認得出是同一支手機。iPhone 在 Wi-Fi 設定點進這個網路，打開「私人 Wi-Fi 位址」。Android 在網路的詳細資料把「隱私」設成「使用隨機 MAC」。');
   h+=!k.dhcp?leakRow('var(--line)','裝置名稱','還沒收到','偵測器沒有收到這支手機取得 IP 的請求，可能是這支手機的紀錄中途清除過、之後重新建立。關掉 Wi-Fi 再連一次熱點，就看得到。')

@@ -85,6 +85,8 @@ struct Snapshot {
   uint32_t scan = 0, uptime = 0, trackers = 0, marks = 0, epoch = 0, logKB = 0, wifiNow = 0;
   bool alert = false, timeKnown = false, logMounted = false, logOn = false, logFull = false, quiet = false;
   bool statsOn = false, statsAllowed = true, bleOn = false, bleConnected = false;
+  bool usb = false;  // USB 線接著（lib/usbnet）
+  bool wifi = false;  // 熱點開著。面板經由 USB 線打開時，熱點可能是關的
   uint32_t statNow = 0, statPersist = 0, statTotal = 0;
   char mode[16] = "";  // detect、stats、crowd，面板自己換成文字
   MarkInfo recent[RECENT_MARKS] = {};
@@ -293,7 +295,7 @@ static String statusJson() {
   j += ",\"quiet\":" + String(jb(s.quiet)) + ",\"captive\":" + String(jb(captive));
   j += ",\"stats\":" + String(jb(s.statsOn)) + ",\"statsOn\":" + String(jb(s.statsOn)) + ",\"statsAllowed\":" + String(jb(s.statsAllowed));
   j += ",\"statNow\":" + String(s.statNow) + ",\"statPersist\":" + String(s.statPersist) + ",\"statTotal\":" + String(s.statTotal);
-  j += ",\"bleOn\":" + String(jb(s.bleOn)) + ",\"bleConnected\":" + String(jb(s.bleConnected));
+  j += ",\"bleOn\":" + String(jb(s.bleOn)) + ",\"bleConnected\":" + String(jb(s.bleConnected)) + ",\"usb\":" + String(jb(s.usb)) + ",\"wifi\":" + String(jb(s.wifi));
   j += ",\"needSpan\":" + String(s.needSpanSec) + ",\"needNear\":" + String(s.needNear) +
        ",\"needPresence\":" + String(s.needPresence) + ",\"needRssi\":" + String(s.needRssi);
   j += ",\"needPlaces\":" + String(s.needPlaces) + ",\"placeId\":" + String(s.placeId) + ",\"scanAgo\":" + String(s.lastScanAt ? millis() - s.lastScanAt : 0) +
@@ -541,6 +543,12 @@ static void leakCounts(uint32_t& phones, uint32_t& dns, uint32_t& domains) {
 // 只回傳發出這個請求的手機自己的紀錄
 static void handleLeak() {
   const IPAddress ip = server.client().remoteIP();
+  // 經由 USB 線連上的手機不經過熱點，這張卡片不適用
+  if (ip[0] == 192 && ip[1] == 168 && ip[2] == 7) {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json; charset=utf-8", "{\"found\":false,\"usb\":true,\"captive\":false}");
+    return;
+  }
   const uint32_t v = (uint32_t)ip[0] << 24 | (uint32_t)ip[1] << 16 | (uint32_t)ip[2] << 8 | ip[3];
   std::string j;
   if (leakLock) {
@@ -583,6 +591,9 @@ static void onWifiEvent(arduino_event_id_t id, arduino_event_info_t info) {
 // 熱點的開關在這個工作執行，避免與 handleClient() 同時操作伺服器
 static volatile bool want = false;
 static volatile bool active = false;
+// 手機或電腦用 USB 線接上（lib/usbnet）。熱點關著時網頁伺服器也照常回應，網址是 192.168.7.1
+static volatile bool usbUp = false;
+static bool serving = false;  // 網頁伺服器正在聽 80 埠
 static bool inited = false;
 static bool keepStaCfg = false;
 static String pass;
@@ -606,9 +617,16 @@ static void apply(bool on) {
     Serial.printf("WIFIEV,apply_on,mode=%d,softap=%d,ip=%s,ch=%d\n", modeOk, apOk,
                   WiFi.softAPIP().toString().c_str(), WiFi.channel());
     if (captive) dns.start(53, "*", WiFi.softAPIP());
-    server.begin();
+    if (!serving) {
+      server.begin();
+      serving = true;
+    }
   } else {
-    server.stop();
+    // USB 線接著時伺服器繼續回應，熱點關掉也不影響
+    if (serving && !usbUp) {
+      server.stop();
+      serving = false;
+    }
     dns.stop();
     leakClear();
     WiFi.softAPdisconnect(true);
@@ -668,9 +686,16 @@ static void task(void*) {
       channelDone = true;
     }
     if (want != active) apply(want);
+    if (usbUp && !serving) {
+      server.begin();
+      serving = true;
+    } else if (!usbUp && !active && serving) {
+      server.stop();
+      serving = false;
+    }
+    if (serving) server.handleClient();
     if (active) {
       if (captive) dns.processNextRequest();
-      server.handleClient();
       if (leakLock && millis() - leakExpireAt > 5000) {
         leakExpireAt = millis();
         xSemaphoreTake(leakLock, portMAX_DELAY);
@@ -1022,13 +1047,22 @@ static void registerRoutes() {
   });
 }
 
+static void startTask() {
+  if (inited) return;
+  registerRoutes();
+  xTaskCreatePinnedToCore(task, "webpanel", 8192, nullptr, 1, nullptr, 0);
+  inited = true;
+}
+
 static void setEnabled(bool on) {
-  if (on && !inited) {
-    registerRoutes();
-    xTaskCreatePinnedToCore(task, "webpanel", 8192, nullptr, 1, nullptr, 0);
-    inited = true;
-  }
+  if (on) startTask();
   want = on;
+}
+
+// USB 線接上或拔掉時由 loop() 呼叫。接上時就算熱點從來沒開過，也要有網頁伺服器
+static void setUsb(bool up) {
+  if (up) startTask();
+  usbUp = up;
 }
 
 // 序列埠用：直接切換自動跳出頁面

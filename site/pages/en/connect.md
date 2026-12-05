@@ -1,7 +1,7 @@
 +++
 title = "Connect to the device"
 lead = "A board with the firmware installed opens its own Wi-Fi. Connect a phone or computer to it and use it in the browser, with no app to install and no internet needed."
-source = "0eca83a64c"
+source = "dbba71a7a0"
 +++
 
 ## Turn on the board’s Wi-Fi
@@ -32,6 +32,19 @@ If you don’t have a board yet, you can [try the panel on the web]({root}demo/p
 2. A Mac may open the panel automatically. If it doesn’t, open a browser and type `http://192.168.4.1`
 
 While the computer is on the board’s Wi-Fi it cannot reach the internet. Remember to switch back to your usual Wi-Fi when you are done.
+
+## Connect a phone with a USB cable
+
+Pocket Detector can also connect to a phone with a single USB cable, with no Wi-Fi. The phone powers the board at the same time, so you only need your phone and a cable when you go out, and people nearby cannot pick up the board’s Wi-Fi.
+
+1. Use a USB-C cable that carries data; a charge-only cable will not work
+2. Plug one end into the board’s port labeled `USB` (not `COM`) and the other into your phone
+3. When the board’s light shows orange for 2 seconds, the phone has recognized it
+4. Open the browser and type `http://192.168.7.1` in the address bar
+
+iPhone needs a USB-C model (iPhone 15 or later) with iOS 17 or later. While plugged in, the phone keeps using mobile data or Wi-Fi as usual; the board does not handle the phone’s traffic. Android phones have not been tested yet.
+
+Do not connect the board’s two ports to different power sources at the same time, for example `COM` to a computer and `USB` to a phone.
 
 ## After you first connect
 

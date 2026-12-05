@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 300;
+constexpr int N = 301;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -198,6 +198,7 @@ constexpr const char* KEYS[N] = {
   "不接受這個指令（可能主人就在附近，或不支援發聲）",
   "保留的狀態碼",
   "已刪除之前開機的紀錄，這次開機的保留",
+  "已刪除巡查紀錄",
   "開始會議室檢查，先用 2 分鐘建立基準",
   "已結束會議室檢查",
   "開始尋找，拿著偵測器慢慢走",
@@ -500,6 +501,7 @@ constexpr const char* VALS[N] = {
   "Command refused (the owner may be nearby, or ringing is not supported)",
   "Reserved code",
   "Cleared records of earlier sessions, kept this one",
+  "Patrol log deleted",
   "Meeting room check: building a 2 min baseline",
   "Meeting room check ended",
   "Finding. Walk slowly with the detector",

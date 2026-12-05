@@ -27,7 +27,7 @@ PAGE_SRC = Path(os.environ.get("PANEL_SRC", ROOT / "pocket_detector" / "panel.ht
 
 # 虛構的狀態與假的 fetch 放在 scenarios.py，網站的截圖與模擬面板用同一份
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, PATROL_DEMO, PATROL_NONE, ROOM_KARMA, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
+from scenarios import (BASE, FETCH_STUB, HIST_INFO, HIST_PATH, LEAK_DEMO, LEAK_NONE, PATROL_DEMO, PATROL_LOG_DEMO, PATROL_NONE, ROOM_KARMA, MEET_ALERT, MEET_BASE, PLACES, PROBES,  # noqa: E402
                        ROOM_IDLE, WIFI_ON)
 
 # 每個案例：(覆寫的欄位, 分頁, 檢查)。檢查是一段 JS，回傳失敗原因的陣列，空陣列代表通過
@@ -296,6 +296,34 @@ CASES = {
         if(document.activeElement!==btn) f.push('更新後按鈕失去焦點');
         if(!first.innerText.includes('-52 dBm')) f.push('數值沒有更新：'+first.innerText);
         return f;""", {"patrol": PATROL_DEMO}),
+    # 巡查紀錄：關掉巡查之後在「歷史」分頁看得到每一次巡查的清單與讓它響的結果
+    "patrol_log": ({"patrolLogVer": 2}, "hist", """
+        const f=[],ds=[...document.querySelectorAll('#plog details')];
+        if(ds.length!=2) f.push('要列出兩次巡查：'+ds.length);
+        const s0=ds[0].querySelector('summary').textContent;
+        if(!s0.includes('巡查 35 分')||!s0.includes('看過 3 個追蹤器')||!s0.includes('響了 1 個')) f.push('摘要不對：'+s0);
+        const t=ds[0].textContent;
+        if(!t.includes('02:00:00:00:02:01')||!t.includes('響了')||!t.includes('讓它響：成功送出發聲指令')) f.push('要列出響了的追蹤器：'+t);
+        if(!t.includes('讓它響：連不上')) f.push('要列出沒響成的原因');
+        if(!t.includes('第一次出現：巡查前')) f.push('巡查前就在的要標示');
+        if(!ds[1].querySelector('summary').textContent.startsWith('開機後 10 分')) f.push('沒對時要用開機後的時間');
+        if(!ds[1].textContent.includes('重新開機')||!ds[1].textContent.includes('這次巡查沒有看到追蹤器')) f.push('中斷的那次要說明');
+        if($('plogClear').hidden) f.push('要有刪除的按鈕');
+        // 新的一筆加進來，使用者打開的那一筆維持打開
+        ds[1].open=true;PL=[{on:true,epoch:0,up:9000,dur:60,seen:0,apple:0,rang:0,trk:[]}].concat(PL);drawPatrolLog();
+        const opened=[...document.querySelectorAll('#plog details')].filter(d=>d.open).map(d=>d.dataset.a);
+        if(opened.length!=1||opened[0]!='p600-0') f.push('打開的那一筆要維持打開：'+opened);
+        return f;""", {"patrolLog": PATROL_LOG_DEMO}),
+    "patrol_log_empty": ({}, "hist", """
+        return $('plog').innerText.includes('還沒有巡查紀錄')&&$('plogClear').hidden?[]:['沒有紀錄時要說明，也不顯示刪除'];"""),
+    # 巡查中新的追蹤器插在最前面：原本的每一列沿用同一個元素
+    "patrol_new_on_top": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[],row=document.querySelector('#trkList [data-a="02:00:00:00:01:00"]');
+        PT=JSON.parse(JSON.stringify(PT));PT.trk.unshift({addr:'02:00:00:00:09:99',type:'Tile',rssi:-60,first:5,ago:5,win:1});drawList();
+        const rows=[...document.querySelectorAll('#trkList > .trk')];
+        if(rows[0].dataset.a!='02:00:00:00:09:99') f.push('新的要在最前面');
+        if(document.querySelector('#trkList [data-a="02:00:00:00:01:00"]')!==row) f.push('原本那一列被整列換掉');
+        return f;""", {"patrol": PATROL_DEMO}),
     "patrol_empty": ({"patrol": True, "patrolVer": 1, "trk": [], "alert": False}, "scan", """
         const t=$('trkList').innerText;
         return t.includes('這次巡查還沒有看到追蹤器')&&$('say').textContent.includes('還沒有看到追蹤器')?[]:['空的巡查清單不對：'+t];""",
@@ -520,7 +548,8 @@ def run_case(browser, page, name, tmp):
                     "qx": json.dumps(extra.get("probes", {"ver": 0}), ensure_ascii=False),
                     "mx": json.dumps(extra.get("meeting", {"ver": 0}), ensure_ascii=False),
                     "lx": json.dumps(extra.get("leak", LEAK_NONE), ensure_ascii=False),
-                    "tx": json.dumps(extra.get("patrol", PATROL_NONE), ensure_ascii=False)}
+                    "tx": json.dumps(extra.get("patrol", PATROL_NONE), ensure_ascii=False),
+                    "plx": json.dumps(extra.get("patrolLog", []), ensure_ascii=False)}
     marker = "<script>\nconst $"
     if marker not in page:
         return [f"面板 HTML 裡找不到插入點 {marker!r}"]

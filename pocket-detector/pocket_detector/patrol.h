@@ -35,6 +35,7 @@ struct Row {
   int rssi;
   uint32_t firstMs, lastMs;
   uint16_t windows;
+  int8_t sound = -1;  // 最近一次讓它響的結果（trackersound::Result），-1 代表沒有響過
 };
 
 // 新看到的在前（第一次出現的時間），同一時間再依位址。只看不會變的欄位，順序固定，
@@ -63,6 +64,94 @@ static inline std::string json(bool on, uint32_t now, uint32_t startedMs, uint32
   }
   j += "]}";
   return j;
+}
+
+// ---- 巡查紀錄：每一次巡查存成一筆，寫進 flash，關掉巡查或重新開機後也看得到 ----
+
+static const size_t LOG_KEEP = 10;               // 最多保留幾次巡查
+static const size_t LOG_MAX_BYTES = 160 * 1024;  // 合計的上限，超過就丟最舊的
+
+// 一次巡查的紀錄。epoch 是開始的時間（沒對時是 0），up 是開始時開機後的秒數，dur 是巡查多久。
+// 每個追蹤器的 first、last 是巡查開始後的秒數，巡查前就在清單上的是負的。
+// on 為 true 是還在巡查中存的，rang 是讓它響成功的數量
+static inline std::string recordJson(bool on, uint32_t startEpoch, uint32_t startMs, uint32_t now, uint32_t seen,
+                                     uint32_t apple, const std::vector<Row>& rows) {
+  uint32_t rang = 0;
+  for (const auto& r : rows) rang += r.sound == 0;
+  char b[200];
+  snprintf(b, sizeof(b), "{\"on\":%s,\"epoch\":%lu,\"up\":%lu,\"dur\":%lu,\"seen\":%lu,\"apple\":%lu,\"rang\":%lu,\"trk\":[",
+           on ? "true" : "false", (unsigned long)startEpoch, (unsigned long)(startMs / 1000),
+           (unsigned long)((now - startMs) / 1000), (unsigned long)seen, (unsigned long)apple, (unsigned long)rang);
+  std::string j = b;
+  for (size_t i = 0; i < rows.size(); i++) {
+    const Row& r = rows[i];
+    snprintf(b, sizeof(b), "%s{\"addr\":\"%s\",\"type\":\"%s\",\"rssi\":%d,\"first\":%ld,\"last\":%ld,\"win\":%u,\"sound\":%d}",
+             i ? "," : "", r.addr.c_str(), r.type, r.rssi, (long)(int32_t)(r.firstMs - startMs) / 1000,
+             (long)(int32_t)(r.lastMs - startMs) / 1000, (unsigned)r.windows, (int)r.sound);
+    j += b;
+  }
+  j += "]}";
+  return j;
+}
+
+// 把 JSON 陣列拆成最外層的物件，字串裡的大括號不算
+static inline std::vector<std::string> splitObjects(const std::string& a) {
+  std::vector<std::string> list;
+  int depth = 0;
+  long start = -1;
+  bool inStr = false, esc = false;
+  for (size_t i = 0; i < a.size(); i++) {
+    const char c = a[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c == '\\') esc = true;
+      else if (c == '"') inStr = false;
+      continue;
+    }
+    if (c == '"') {
+      inStr = true;
+    } else if (c == '{') {
+      if (depth++ == 0) start = (long)i;
+    } else if (c == '}' && depth > 0 && --depth == 0 && start >= 0) {
+      list.push_back(a.substr(start, i + 1 - start));
+      start = -1;
+    }
+  }
+  return list;
+}
+
+// 把這次巡查的紀錄放到最前面。replaceFirst 為 true 時取代第一筆（同一次巡查之前存的），
+// 超過 LOG_KEEP 筆或 LOG_MAX_BYTES 時丟最舊的，至少留這一筆
+static inline std::string upsertLog(const std::string& file, const std::string& rec, bool replaceFirst) {
+  std::vector<std::string> list = splitObjects(file);
+  if (replaceFirst && !list.empty()) list.erase(list.begin());
+  list.insert(list.begin(), rec);
+  size_t total = 0;
+  for (const auto& j : list) total += j.size() + 1;
+  while (list.size() > LOG_KEEP || (total > LOG_MAX_BYTES && list.size() > 1)) {
+    total -= list.back().size() + 1;
+    list.pop_back();
+  }
+  std::string a = "[";
+  for (size_t i = 0; i < list.size(); i++) {
+    if (i) a += ",";
+    a += list[i];
+  }
+  return a + "]";
+}
+
+// 開機時：上一次開機巡查到一半就斷電的那筆，改成已結束並標示 cut
+static inline std::string closeInterrupted(const std::string& file) {
+  std::vector<std::string> list = splitObjects(file);
+  std::string a = "[";
+  for (size_t i = 0; i < list.size(); i++) {
+    std::string j = list[i];
+    const std::string open = "{\"on\":true,";
+    if (j.compare(0, open.size(), open) == 0) j = "{\"on\":false,\"cut\":true," + j.substr(open.size());
+    if (i) a += ",";
+    a += j;
+  }
+  return a + "]";
 }
 
 }  // namespace patrol

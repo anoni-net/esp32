@@ -145,6 +145,7 @@ struct Snapshot {
   bool patrol = false;       // 巡查模式
   bool patrolSound = false;  // 巡查時自動讓它響
   uint32_t patrolVer = 0;    // 巡查清單（/api/patrol）更新時加一
+  uint32_t patrolLogVer = 0;  // 巡查紀錄（/api/patrol/log）更新時加一
   bool probeOn = false;    // 正在監聽探測請求
   uint8_t meetPhase = 0;   // 會議室檢查：0 沒在檢查、1 建立基準、2 監看
   uint32_t meetVer = 0;
@@ -180,6 +181,7 @@ static uint32_t otaSize = 0;
 static String histJson = "{}";
 static uint32_t histVer = 0;
 static String roomJson = "{\"ver\":0,\"state\":\"idle\",\"items\":[]}";
+static String patrolLogJson = "[]";
 static String patrolJson = "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"trk\":[]}";
 static String meetingJson = "{\"ver\":0,\"phase\":0,\"devs\":[]}";
 static String probesJson = "{\"ver\":0,\"on\":false,\"frames\":0,\"ssids\":[]}";
@@ -340,7 +342,7 @@ static String statusJson() {
   j += ",\"blePin\":\"" + String(pin) + "\",\"bleBonds\":" + String(s.bleBonds) + ",\"bleSecure\":" + String(jb(s.bleSecure));
   j += ",\"soundBusy\":" + String(jb(s.soundBusy)) + ",\"soundAddr\":\"" + String(s.soundAddr) + "\",\"soundMsg\":\"" +
        jsonEscape(s.soundMsg) + "\",\"soundAgo\":" + String(s.soundAgoSec);
-  j += ",\"meetPhase\":" + String(s.meetPhase) + ",\"meetVer\":" + String(s.meetVer) + ",\"meetAlert\":" + String(jb(s.meetAlert)) + ",\"meetCaution\":" + String(jb(s.meetCaution)) + ",\"every\":" + String(s.everySec) + ",\"probeOn\":" + String(jb(s.probeOn)) + ",\"probeVer\":" + String(s.probeVer) + ",\"roomState\":" + String(s.roomState) + ",\"roomVer\":" + String(s.roomVer) + ",\"patrol\":" + String(jb(s.patrol)) + ",\"patrolsound\":" + String(jb(s.patrolSound)) + ",\"patrolVer\":" + String(s.patrolVer) + ",\"roomLeft\":" +
+  j += ",\"meetPhase\":" + String(s.meetPhase) + ",\"meetVer\":" + String(s.meetVer) + ",\"meetAlert\":" + String(jb(s.meetAlert)) + ",\"meetCaution\":" + String(jb(s.meetCaution)) + ",\"every\":" + String(s.everySec) + ",\"probeOn\":" + String(jb(s.probeOn)) + ",\"probeVer\":" + String(s.probeVer) + ",\"roomState\":" + String(s.roomState) + ",\"roomVer\":" + String(s.roomVer) + ",\"patrol\":" + String(jb(s.patrol)) + ",\"patrolsound\":" + String(jb(s.patrolSound)) + ",\"patrolVer\":" + String(s.patrolVer) + ",\"patrolLogVer\":" + String(s.patrolLogVer) + ",\"roomLeft\":" +
        String(s.roomLeftSec) + ",\"roomEst\":" + String(s.roomEst) + ",\"roomlog\":" + String(jb(s.roomLog));
   j += ",\"testchan\":" + String(jb(s.testChan));
   j += ",\"autoupd\":" + String(jb(s.autoUpd)) + ",\"netLastAuto\":" + String(jb(s.netLastAuto)) + ",\"netAgo\":" +
@@ -373,6 +375,21 @@ static void publishPatrol(const String& j) {
   xSemaphoreTake(snapLock, portMAX_DELAY);
   patrolJson = j;
   xSemaphoreGive(snapLock);
+}
+
+// 巡查紀錄：每一次巡查一筆，新的在前，loop() 存進 flash 之後交過來
+static void publishPatrolLog(const String& j) {
+  xSemaphoreTake(snapLock, portMAX_DELAY);
+  patrolLogJson = j;
+  xSemaphoreGive(snapLock);
+}
+
+static void handlePatrolLog() {
+  xSemaphoreTake(snapLock, portMAX_DELAY);
+  const String j = patrolLogJson;
+  xSemaphoreGive(snapLock);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json; charset=utf-8", j);
 }
 
 static void handlePatrol() {
@@ -701,6 +718,11 @@ static void registerRoutes() {
   });
   server.on("/api/room", HTTP_GET, handleRoom);
   server.on("/api/patrol", HTTP_GET, handlePatrol);
+  server.on("/api/patrol/log", HTTP_GET, handlePatrolLog);
+  server.on("/api/patrol/clear", HTTP_POST, []() {
+    pushEvent(EV_CFG, "patrolclear", 1);
+    sendText(TR("已刪除巡查紀錄"));
+  });
   server.on("/api/places", HTTP_GET, handlePlaces);
   server.on("/api/probes", HTTP_GET, handleProbes);
   server.on("/api/leak", HTTP_GET, handleLeak);

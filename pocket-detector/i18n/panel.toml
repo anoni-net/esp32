@@ -43,9 +43,9 @@ cn = '''巡查模式'''
 en = '''Patrol mode'''
 
 [[s]]
-tw = '''帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。'''
-cn = '''带着探测器在路上检查有没有被放了追踪器：每 15 秒扫描一次，看过的追踪器都列出来并一直保留，可以按“让它响”。不判断是否跟着你，也不发出警报。关掉或重新开机就回到一般的探测。'''
-en = '''Carry the detector to check for planted trackers on the go: it scans every 15 seconds, lists every tracker it has seen and keeps them, and you can tap “Make it ring”. It does not judge whether a tracker is following you and does not alert. Turn it off or restart to go back to normal detection.'''
+tw = '''帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測，每次巡查的清單保留在「歷史」分頁的巡查紀錄。'''
+cn = '''带着探测器在路上检查有没有被放了追踪器：每 15 秒扫描一次，看过的追踪器都列出来并一直保留，可以按“让它响”。不判断是否跟着你，也不发出警报。关掉或重新开机就回到一般的探测，每次巡查的清单保留在“历史”标签页的巡查记录里。'''
+en = '''Carry the detector to check for planted trackers on the go: it scans every 15 seconds, lists every tracker it has seen and keeps them, and you can tap “Make it ring”. It does not judge whether a tracker is following you and does not alert. Turn it off or restart to go back to normal detection; the list from each patrol is kept in the patrol log on the “History” tab.'''
 
 [[s]]
 tw = '''巡查時自動讓它響'''
@@ -96,6 +96,26 @@ en = '''No alerts since startup'''
 tw = '''追蹤器 30 分鐘沒出現會從「附近的追蹤器」移除，這裡保留整次開機的紀錄。紀錄也存在偵測器的 flash，重新開機（例如接上電腦讀資料）後，到上方切換之前的開機查看，最多保留 8 次。'''
 cn = '''追踪器 30 分钟没出现会从“附近的追踪器”移除，这里保留整次开机的记录。记录也存在探测器的 flash，重新开机（例如接上电脑读取数据）后，到上方切换到之前的开机查看，最多保留 8 次。'''
 en = '''Trackers not seen for 30 minutes are removed from “Nearby trackers”, but this list keeps the whole session. The record is also saved in the detector’s flash. After a restart (for example, after connecting it to a computer to read data), switch to an earlier session above to view it. Up to 8 sessions are kept.'''
+
+[[s]]
+tw = '''巡查紀錄'''
+cn = '''巡查记录'''
+en = '''Patrol log'''
+
+[[s]]
+tw = '''還沒有巡查紀錄'''
+cn = '''还没有巡查记录'''
+en = '''No patrols recorded yet'''
+
+[[s]]
+tw = '''每一次巡查存成一筆，包括看過的追蹤器與讓它響的結果，最多保留 10 次。紀錄存在偵測器的 flash，關掉巡查模式或重新開機後也看得到。裡面有路上看到的追蹤器位址，包括路人的，借出或送修之前先刪除。'''
+cn = '''每一次巡查保存为一条，包括看过的追踪器与让它响的结果，最多保留 10 次。记录存在探测器的 flash 里，关掉巡查模式或重新开机后也看得到。里面有路上看到的追踪器地址，包括路人的，借出或送修之前先删除。'''
+en = '''Each patrol is saved as one entry, including the trackers seen and the results of making them ring; up to 10 are kept. The log is stored in the detector’s flash, so it is still there after you turn patrol mode off or restart. It contains the addresses of trackers seen on the way, including passers-by’s, so delete it before lending the detector out or sending it for repair.'''
+
+[[s]]
+tw = '''刪除巡查紀錄'''
+cn = '''删除巡查记录'''
+en = '''Delete patrol log'''
 
 [[s]]
 tw = '''出現的時段'''
@@ -1523,6 +1543,106 @@ cn = '''正在连接…'''
 en = '''Connecting…'''
 
 [[s]]
+tw = '''開機後'''
+cn = '''开机后'''
+en = '''Boot +'''
+
+[[s]]
+tw = '''巡查前'''
+cn = '''巡查前'''
+en = '''before the patrol'''
+
+[[s]]
+tw = '''開始後'''
+cn = '''开始后'''
+en = '''patrol start +'''
+
+[[s]]
+tw = '''響了'''
+cn = '''响了'''
+en = '''Rang'''
+
+[[s]]
+tw = '''沒響成'''
+cn = '''没响成'''
+en = '''Did not ring'''
+
+[[s]]
+tw = '''，最後的訊號'''
+cn = '''，最后的信号'''
+en = ''', last signal'''
+
+[[s]]
+tw = '''dBm，出現在'''
+cn = '''dBm，出现在'''
+en = '''dBm, seen in'''
+
+[[s]]
+tw = '''次掃描'''
+cn = '''次扫描'''
+en = '''scans'''
+
+[[s]]
+tw = '''第一次出現：'''
+cn = '''第一次出现：'''
+en = '''First seen: '''
+
+[[s]]
+tw = '''，最後一次：'''
+cn = '''，最后一次：'''
+en = ''', last seen: '''
+
+[[s]]
+tw = '''讓它響：'''
+cn = '''让它响：'''
+en = '''Make it ring: '''
+
+[[s]]
+tw = '''未知'''
+cn = '''未知'''
+en = '''Unknown'''
+
+[[s]]
+tw = '''（巡查中）'''
+cn = '''（巡查中）'''
+en = ''' (patrolling)'''
+
+[[s]]
+tw = '''，巡查'''
+cn = '''，巡查'''
+en = ''', patrolled'''
+
+[[s]]
+tw = '''，看過'''
+cn = '''，看过'''
+en = ''', saw'''
+
+[[s]]
+tw = '''個追蹤器'''
+cn = '''个追踪器'''
+en = '''trackers'''
+
+[[s]]
+tw = '''，響了'''
+cn = '''，响了'''
+en = ''', rang:'''
+
+[[s]]
+tw = '''個'''
+cn = '''个'''
+en = '''∅'''
+
+[[s]]
+tw = '''偵測器在巡查中重新開機，紀錄到最後一次存檔為止。'''
+cn = '''探测器在巡查中重新开机，记录到最后一次保存为止。'''
+en = '''The detector restarted during this patrol; the log ends at the last save.'''
+
+[[s]]
+tw = '''這次巡查沒有看到追蹤器'''
+cn = '''这次巡查没有看到追踪器'''
+en = '''No trackers seen on this patrol'''
+
+[[s]]
 tw = '''現在在附近'''
 cn = '''现在在附近'''
 en = '''Nearby now'''
@@ -1543,11 +1663,6 @@ cn = '''前，出现在'''
 en = ''' ago, seen in'''
 
 [[s]]
-tw = '''次掃描'''
-cn = '''次扫描'''
-en = '''scans'''
-
-[[s]]
 tw = '''尋找'''
 cn = '''寻找'''
 en = '''Find'''
@@ -1556,11 +1671,6 @@ en = '''Find'''
 tw = '''這次巡查看過的追蹤器'''
 cn = '''这次巡查看过的追踪器'''
 en = '''Trackers seen on this patrol'''
-
-[[s]]
-tw = '''個追蹤器'''
-cn = '''个追踪器'''
-en = '''trackers'''
 
 [[s]]
 tw = '''這次巡查還沒有看到追蹤器'''
@@ -1616,11 +1726,6 @@ en = '''Presence'''
 tw = '''經過地點'''
 cn = '''经过地点'''
 en = '''Places'''
-
-[[s]]
-tw = '''個'''
-cn = '''个'''
-en = '''∅'''
 
 [[s]]
 tw = '''巡查中'''
@@ -1966,11 +2071,6 @@ en = '''The time of the press and the text go into the flash log, so you can lat
 tw = '''flash 記錄暫停中，記號只留在記憶體，重新開機就消失。要保存請到設定打開「寫入記錄」。'''
 cn = '''flash 记录暂停中，标记只留在内存，重新开机就消失。要保存请到设置打开“写入记录”。'''
 en = '''The flash log is paused, so markers stay only in memory and are lost on restart. To keep them, turn on “Write log” in Settings.'''
-
-[[s]]
-tw = '''開機後'''
-cn = '''开机后'''
-en = '''Boot +'''
 
 [[s]]
 tw = '''記號 #'''
@@ -2573,11 +2673,6 @@ cn = '''上传中'''
 en = '''Uploading'''
 
 [[s]]
-tw = '''未知'''
-cn = '''未知'''
-en = '''Unknown'''
-
-[[s]]
 tw = '''觸發警示時自動發聲沒有作用（關閉，或移動判斷沒開），沒有嘗試'''
 cn = '''触发警报时自动发声没有作用（已关闭，或移动判断没开），没有尝试'''
 en = '''Auto ring on alert had no effect (off, or Movement check is off), not tried'''
@@ -2651,11 +2746,6 @@ en = '''Not acknowledged'''
 tw = '''，最強'''
 cn = '''，最强'''
 en = ''', strongest'''
-
-[[s]]
-tw = '''dBm，出現在'''
-cn = '''dBm，出现在'''
-en = '''dBm, seen in'''
 
 [[s]]
 tw = '''出現，'''

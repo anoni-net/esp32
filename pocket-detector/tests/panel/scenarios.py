@@ -43,6 +43,13 @@ PATROL_NONE = {"on": False, "sec": 0, "seen": 0, "apple": 0, "trk": []}
 PATROL_DEMO = {"on": True, "sec": 1260, "seen": 10, "apple": 14, "trk": [
     {"addr": "02:00:00:00:01:%02x" % i, "type": ["Apple", "Tile", "DULT", "SmTag"][i % 4], "rssi": -50 - i * 3,
      "first": 600 + i * 60, "ago": 5 + i * 90, "win": 10 - i} for i in range(10)]}
+# 巡查紀錄（/api/patrol/log），新的在前。位址都是虛構的
+PATROL_LOG_DEMO = [
+    {"on": False, "epoch": 1795540000, "up": 7200, "dur": 2100, "seen": 3, "apple": 12, "rang": 1, "trk": [
+        {"addr": "02:00:00:00:02:01", "type": "DULT", "rssi": -48, "first": 300, "last": 1500, "win": 40, "sound": 0},
+        {"addr": "02:00:00:00:02:02", "type": "Tile", "rssi": -82, "first": 900, "last": 960, "win": 3, "sound": 2},
+        {"addr": "02:00:00:00:02:03", "type": "SmTag", "rssi": -75, "first": -60, "last": 120, "win": 5, "sound": -1}]},
+    {"on": False, "cut": True, "epoch": 0, "up": 600, "dur": 480, "seen": 0, "apple": 2, "rang": 0, "trk": []}]
 # 這支手機給熱點看到的資訊（/api/leak）。名稱與網域都是虛構的
 LEAK_NONE = {"found": False, "captive": True}
 LEAK_DEMO = {"found": True, "since": 95, "left": 505, "dns": 9, "dot": 0, "more": 0, "rand": False, "dhcp": True,
@@ -69,8 +76,8 @@ PROBES = {"ver": 3, "on": True, "sec": 130, "left": 170, "ch": 6, "frames": 523,
 WIFI_ON = {"wifiscan": True, "needPlaces": 3, "placeId": 3, "placeName": "家", "wifiNow": 12}
 
 # 把面板的 fetch 換成回傳假資料。%(fx)s 是 /api/status，其餘依網址開頭。POST 一律回 ok
-FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s,__LX=%(lx)s,__TX=%(tx)s;
-window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:u.startsWith('/api/leak')?__LX:u.startsWith('/api/patrol')?__TX:__FX,text:async()=>'ok'};};
+FETCH_STUB = """const __FX=%(fx)s,__RX=%(rx)s,__HX=%(hx)s,__PX=%(px)s,__QX=%(qx)s,__MX=%(mx)s,__LX=%(lx)s,__TX=%(tx)s,__PLX=%(plx)s;
+window.fetch=async(u,o)=>{u=String(u);return {ok:true,status:200,json:async()=>u.startsWith('/api/room')?__RX:u.startsWith('/api/history/prev')?[]:u.startsWith('/api/history')?__HX:u.startsWith('/api/places')?__PX:u.startsWith('/api/probes')?__QX:u.startsWith('/api/meeting')?__MX:u.startsWith('/api/leak')?__LX:u.startsWith('/api/patrol/log')?__PLX:u.startsWith('/api/patrol')?__TX:__FX,text:async()=>'ok'};};
 """
 
 
@@ -111,7 +118,7 @@ DEMO = [
     {"key": "alert", "title": "警示", "desc": "一個與主人分開的 Find My 配件持續跟著你，觸發警示",
      "tab": "scan", "status": {}},
     {"key": "history", "title": "警示歷史", "desc": "觸發過警示的追蹤器、出現的時段與依序經過的地點",
-     "tab": "hist", "status": {}, "hist": _HIST_DEMO},
+     "tab": "hist", "status": {"patrolLogVer": 1}, "hist": _HIST_DEMO, "patrolLog": PATROL_LOG_DEMO},
     {"key": "room", "title": "房間檢查", "desc": "旅館房間裡可能是攝影機的裝置，每一個都寫出判斷理由",
      "tab": "room", "status": dict(_NO_TRACKER, roomVer=4), "room": _ROOM_DONE, "scroll": "roomHead"},
     {"key": "meeting", "title": "會議室檢查", "desc": "建立基準之後，房間裡多出一支還開著藍牙的手機",
@@ -208,7 +215,8 @@ def demo_script(scn, shot=False, lang="zh-TW"):
                          "qx": json.dumps(scn.get("probes", {"ver": 0}), ensure_ascii=False),
                          "mx": json.dumps(scn.get("meeting", {"ver": 0}), ensure_ascii=False),
                          "lx": json.dumps(scn.get("leak", LEAK_DEMO), ensure_ascii=False),
-                         "tx": json.dumps(scn.get("patrol", PATROL_NONE), ensure_ascii=False)}
+                         "tx": json.dumps(scn.get("patrol", PATROL_NONE), ensure_ascii=False),
+                         "plx": json.dumps(scn.get("patrolLog", []), ensure_ascii=False)}
     note = ("" if shot else "document.body.insertAdjacentHTML('afterbegin','<p role=\"note\" style=\"margin:0;padding:6px 12px;"
             "font:14px/1.5 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;text-align:center\">"
             + tr("示範資料：名稱與位址都是虛構的，按鈕不會連到任何裝置", lang) + "</p>');")

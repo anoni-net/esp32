@@ -158,7 +158,7 @@ section[hidden]{display:none}
 
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
-<div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
+<div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測，每次巡查的清單保留在「歷史」分頁的巡查紀錄。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
 <div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
 <div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
 <div class="inline"><button class="b main" onclick="$('psBox').hidden=true;act('/api/set',{key:'patrolsound',on:1})">我了解，開啟</button><button class="b" onclick="$('psBox').hidden=true">取消</button></div></div></div>
@@ -173,6 +173,10 @@ section[hidden]{display:none}
 <h2>觸發過警示的追蹤器</h2>
 <div class="rows" id="histList"><div class="empty">自開機以來沒有觸發過警示</div></div>
 <p class="note">追蹤器 30 分鐘沒出現會從「附近的追蹤器」移除，這裡保留整次開機的紀錄。紀錄也存在偵測器的 flash，重新開機（例如接上電腦讀資料）後，到上方切換之前的開機查看，最多保留 8 次。</p>
+<h2>巡查紀錄</h2>
+<div class="rows" id="plog"><div class="empty">還沒有巡查紀錄</div></div>
+<p class="note">每一次巡查存成一筆，包括看過的追蹤器與讓它響的結果，最多保留 10 次。紀錄存在偵測器的 flash，關掉巡查模式或重新開機後也看得到。裡面有路上看到的追蹤器位址，包括路人的，借出或送修之前先刪除。</p>
+<div class="inline" style="margin-bottom:16px"><button class="b" id="plogClear" hidden onclick="twice(this,'刪除巡查紀錄',()=>act('/api/patrol/clear'))">刪除巡查紀錄</button></div>
 <h2>出現的時段</h2>
 <div class="seg" id="tlRange"></div>
 <div class="rows" style="margin-top:8px;padding:10px"><div id="timeline" class="mute">讀取中</div></div>
@@ -458,6 +462,20 @@ function infoBox(i){if(!i)return '';const n=infoName(i),p=infoParts(i);
     '<div class="meta">以上是追蹤器自己回報的資訊，無法驗證。停用之前先拍照保留，部分追蹤器停用後會回到出廠設定，警方就無法再向廠商查詢擁有者。懷疑是認識的人放的，停用後對方會發現位置不再更新，先跟信任的人或 113 保護專線討論。'+
     (i.bt==1?'這個追蹤器用不可充電的電池，通常取出電池就能停用。':i.bt==2?'這個追蹤器用充電電池，可能無法自行取出，停用方式照手機警示畫面的「停用說明」。':'')+'</div>';}
 function soundLine(t){return S.soundAddr==t.addr&&(S.soundBusy||S.soundAgo<60)?'<div class="meta">'+(S.soundBusy?'正在連線… ':'')+esc(S.soundMsg)+'</div>':'';}
+// 巡查紀錄：/api/patrol/log，每一次巡查一筆，新的在前。每筆一個收合區塊，data-a 用開始的時間，
+// 新的一筆加進來時，使用者打開的那一筆維持打開
+let plogVer=-1,PL=[];
+async function loadPatrolLog(){try{PL=await (await fetch('/api/patrol/log',{cache:'no-store'})).json();drawPatrolLog();}catch(e){}}
+function plogWhen(r){if(r.epoch){const d=new Date(r.epoch*1000);return (d.getMonth()+1)+'/'+d.getDate()+' '+fmt(r.epoch);}return '開機後 '+mins(r.up);}
+const plogRel=x=>x<0?'巡查前':'開始後 '+mins(x);
+function plogRow(t){return '<div class="row trk calm"><span class="bullet" style="background:'+(t.sound==0?'var(--alert)':'var(--line)')+'"></span><span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(t.sound==0?'響了':t.sound>0?'沒響成':'')+'</span>'+
+  '<div class="meta num">'+t.addr+'，最後的訊號 '+t.rssi+' dBm，出現在 '+t.win+' 次掃描</div><div class="meta">第一次出現：'+plogRel(t.first)+'，最後一次：'+plogRel(t.last)+'</div>'+
+  (t.sound>=0?'<div class="meta">讓它響：'+(SOUND[t.sound]||'未知')+'</div>':'')+'</div>';}
+function drawPatrolLog(){const l=PL||[];$('plogClear').hidden=!l.length;
+  setHTML($('plog'),l.length?l.map(r=>'<details class="row more" data-a="p'+r.up+'-'+r.epoch+'"><summary>'+plogWhen(r)+(r.on?'（巡查中）':'')+'，巡查 '+mins(r.dur)+'，看過 '+r.trk.length+' 個追蹤器'+(r.rang?'，響了 '+r.rang+' 個':'')+'</summary>'+
+    (r.cut?'<p class="mute">偵測器在巡查中重新開機，紀錄到最後一次存檔為止。</p>':'')+(r.trk.length?r.trk.map(plogRow).join(''):'<div class="empty">這次巡查沒有看到追蹤器</div>')+'</details>').join('')
+    :'<div class="empty">還沒有巡查紀錄</div>');}
+
 // 巡查清單：/api/patrol 列出這次巡查看過的每一個追蹤器，前 8 個展開，其餘收起來
 let patrolVer=-1,PT=null;
 async function loadPatrol(){try{PT=await (await fetch('/api/patrol',{cache:'no-store'})).json();if(S.patrol)render();else drawList();}catch(e){}}
@@ -474,13 +492,19 @@ function morph(a,b){
   for(const at of [...b.attributes])if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
   morphKids(a,b);}
 function morphKids(a,b){
-  const ac=[...a.childNodes],bc=[...b.childNodes];
-  bc.forEach((y,i)=>{const x=ac[i];
+  const bc=[...b.childNodes];
+  bc.forEach((y,i)=>{const x=a.childNodes[i];
+    // 有 data-a 的依位址配對：找回原本那個元素搬到這個位置，沒有就插入新的。
+    // 前面插進新的一列時，後面的都沿用原本的元素；已經不在清單上的會被擠到最後移除
+    const k=y.nodeType==1?y.getAttribute('data-a'):null;
+    if(k){if(x&&x.nodeType==1&&x.getAttribute('data-a')===k){morph(x,y);return;}
+      const m=[...a.children].find(c=>c.getAttribute('data-a')===k);
+      if(m){a.insertBefore(m,x||null);morph(m,y);}else a.insertBefore(y,x||null);return;}
     if(!x)a.appendChild(y);
-    else if(x.nodeType!=y.nodeType||x.nodeName!=y.nodeName||(x.nodeType==1&&x.getAttribute('data-a')!==y.getAttribute('data-a')))a.replaceChild(y,x);
+    else if(x.nodeType!=y.nodeType||x.nodeName!=y.nodeName||(x.nodeType==1&&x.hasAttribute('data-a')))a.replaceChild(y,x);
     else if(x.nodeType==1)morph(x,y);
     else if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;});
-  for(let i=a.childNodes.length;i>bc.length;i--)a.removeChild(a.lastChild);}
+  while(a.childNodes.length>bc.length)a.removeChild(a.lastChild);}
 function setHTML(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;morphKids(el,t);}
 function drawList(){
   $('trkHead').textContent=S.patrol?'這次巡查看過的追蹤器':'附近的追蹤器';
@@ -786,6 +810,7 @@ function schedule(ms){clearTimeout(timer);timer=setTimeout(poll,ms);}
 async function poll(){try{S=await (await fetch('/api/status',{cache:'no-store'})).json();
   if(S.histVer!==histVer){if(histVer>=0&&(curH?(curH.trk||[]).filter(t=>t.alert>=0).length:0)<(S.trk||[]).filter(t=>t.alerted).length)$('histBadge').hidden=false;histVer=S.histVer;loadHistory();}
   if(S.patrolVer!==patrolVer){patrolVer=S.patrolVer;loadPatrol();}
+  if(S.patrolLogVer!==plogVer){plogVer=S.patrolLogVer;loadPatrolLog();}
   if(S.roomVer!==roomVer){const first=roomVer<0;roomVer=S.roomVer;loadRoom(first);}checkRoomWait();
   if(S.meetVer!==meetVer){meetVer=S.meetVer;loadMeeting();}else{$('meetBtn').textContent=S.meetPhase?'結束會議室檢查':'開始會議室檢查';}
   if(S.probeVer!==probeVer){probeVer=S.probeVer;loadProbes();}else $('probeBtn').textContent=S.probeOn?'停止監聽':'開始監聽';

@@ -54,6 +54,39 @@ int main() {
   CHECK(n == 4);
   CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"trk\":[]}");
 
+  // 巡查紀錄：時間是巡查開始後的秒數，巡查前就在清單上的是負的，讓它響成功的計數
+  {
+    std::vector<Row> r = {{"02:00:00:00:00:01", "Tile", -70, 4000, 64000, 5, 0},
+                          {"02:00:00:00:00:02", "DULT", -80, 1000, 9000, 2, 7}};
+    const std::string rec = recordJson(false, 1795500000, 3000, 123000, 1, 9, r);
+    CHECK(rec.find("{\"on\":false,\"epoch\":1795500000,\"up\":3,\"dur\":120,\"seen\":1,\"apple\":9,\"rang\":1,\"trk\":[") == 0);
+    CHECK(rec.find("\"first\":1,\"last\":61,\"win\":5,\"sound\":0}") != std::string::npos);
+    CHECK(rec.find("\"first\":-2,\"last\":6,\"win\":2,\"sound\":7}") != std::string::npos);
+  }
+  // 合併：新的在前，同一次巡查取代第一筆，超過 10 筆丟最舊的
+  {
+    std::string log = "[]";
+    for (int i = 0; i < 12; i++) log = upsertLog(log, "{\"on\":false,\"n\":" + std::to_string(i) + "}", false);
+    std::vector<std::string> l = splitObjects(log);
+    CHECK(l.size() == LOG_KEEP && l[0] == "{\"on\":false,\"n\":11}" && l.back() == "{\"on\":false,\"n\":2}");
+    log = upsertLog(log, "{\"on\":true,\"n\":12}", false);
+    log = upsertLog(log, "{\"on\":true,\"n\":12,\"more\":1}", true);
+    l = splitObjects(log);
+    CHECK(l.size() == LOG_KEEP && l[0] == "{\"on\":true,\"n\":12,\"more\":1}" && l[1] == "{\"on\":false,\"n\":11}");
+    // 字串裡的大括號不影響拆分
+    CHECK(splitObjects("[{\"a\":\"}{\\\"\"},{\"b\":1}]").size() == 2);
+    // 壞掉的檔案當成空的
+    CHECK(splitObjects("").empty() && splitObjects("[{\"a\":").empty());
+    // 太大時丟最舊的，至少留最新的一筆
+    const std::string big(LOG_MAX_BYTES, 'x');
+    log = upsertLog("[{\"a\":1}]", "{\"b\":\"" + big + "\"}", false);
+    CHECK(splitObjects(log).size() == 1);
+  }
+  // 開機時，巡查到一半斷電的那筆標成已結束
+  CHECK(closeInterrupted("[{\"on\":true,\"n\":1},{\"on\":false,\"n\":0}]") ==
+        "[{\"on\":false,\"cut\":true,\"n\":1},{\"on\":false,\"n\":0}]");
+  CHECK(closeInterrupted("") == "[]");
+
   std::printf("巡查模式：%d 項，%d 項失敗\n", total, fails);
   return fails ? 1 : 0;
 }

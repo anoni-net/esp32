@@ -213,6 +213,14 @@ static uint32_t patrolVer = 0;
 // 巡查時自動讓它響：巡查中新出現、響得起來的追蹤器，每個在這次巡查自動響一次，響完繼續巡查。
 // 會讓路人的追蹤器響，面板要先看說明再開啟。不存進 NVS，預設關閉
 static bool patrolSound = false;
+// 巡查紀錄（patrol.h）：每一次巡查一筆，存在 flash，關掉巡查或重新開機後在「歷史」分頁看得到。
+// 巡查中每 2 分鐘，或有新的追蹤器、讓它響的結果變了就存一次，斷電也只少最後一段
+static const char* PATROL_LOG = "/patrol_log.json";
+static const char* PATROL_LOG_TMP = "/patrol_log.json.tmp";
+static const uint32_t PATROL_SAVE_MS = 2UL * 60 * 1000;
+static std::string patrolLog = "[]";
+static bool patrolLogged = false;  // 這次巡查已經存過一筆，之後取代它
+static uint32_t patrolSavedAt = 0, patrolSoundSig = 0, patrolLogVer = 0, patrolStartEpoch = 0;
 static uint32_t effIntervalMs() { return patrol::intervalMs(patrolOn, scanIntervalMs); }
 static uint32_t linkIdleMs = LINK_IDLE_OFF_MS;
 static bool wifiScanOn = WIFI_SCAN;
@@ -781,6 +789,8 @@ static void unpairAll();
 // wantInfo 為 false 時不讀 DULT 的產品資訊（協助周圍的人：追蹤器沒有觸發警示，也不是使用者選的）
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo = true);
 static void setPatrol(bool on);
+static void clearPatrolLog();
+static void loadPatrolLog();
 static void setPatrolSound(bool on);
 static void publishPatrolList(uint32_t now);
 static void soundTest();
@@ -936,6 +946,8 @@ static void handleCommand(const String& cmd) {
     setLogEnabled(cmd == "log on");
   } else if (cmd == "patrol on" || cmd == "patrol off") {
     setPatrol(cmd == "patrol on");
+  } else if (cmd == "patrol clear") {
+    clearPatrolLog();
   } else if (cmd == "patrol sound on" || cmd == "patrol sound off") {
     setPatrolSound(cmd == "patrol sound on");
   } else if (cmd == "quiet on" || cmd == "quiet off") {
@@ -3387,6 +3399,7 @@ static void publishSnapshot() {
   s.patrol = patrolOn;
   s.patrolSound = patrolSound;
   s.patrolVer = patrolVer;
+  s.patrolLogVer = patrolLogVer;
   s.meetPhase = meet.phase;
   s.meetVer = meetVer;
   s.meetAlert = meet.running() && meet.level(now) == 2;
@@ -3668,6 +3681,7 @@ static void pollWebEvents() {
         else if (key == "roomlog") setRoomLog(e.value == 1);
         else if (key == "patrol") setPatrol(e.value == 1);
         else if (key == "patrolsound") setPatrolSound(e.value == 1);
+        else if (key == "patrolclear") clearPatrolLog();
         else if (key == "autoupd") e.value == 1 ? requestBootConfirm(1) : setAutoUpdate(false);
         else if (key == "testchan") e.value == 1 ? requestBootConfirm(2) : setTestChannel(false);
         break;
@@ -4013,17 +4027,73 @@ static void finishFindScan();
 // 對它執行發聲流程。真的追蹤器不會在廣播裡列出這些服務，所以只會找到模擬的裝置
 // 巡查清單：巡查期間看過的每一個追蹤器（Apple 自家裝置只計數），交給面板的 /api/patrol。
 // 這次掃描有新的追蹤器時，藍牙文字通道合併成一則提醒，記錄寫一行不含位址的 PATROL
-static void publishPatrolList(uint32_t now) {
-  std::vector<patrol::Row> rows;
-  uint32_t apple = 0;
+static void patrolRows(std::vector<patrol::Row>& rows, uint32_t& apple) {
+  apple = 0;
   for (const auto& t : table) {
     if (t.type == TrackerType::AppleDevice && !t.alerted) {
       apple++;
       continue;
     }
-    rows.push_back({t.addr, trackerShort(t.type), t.rssi, t.firstSeen, t.lastSeen, t.windows});
+    patrol::Row r{t.addr, trackerShort(t.type), t.rssi, t.firstSeen, t.lastSeen, t.windows};
+    if (const TrackHist* h = findHistory(t.addr)) r.sound = h->sound;  // 讓它響的結果
+    rows.push_back(r);
   }
   patrol::sortRows(rows);
+}
+
+static void publishPatrolLog() {
+  webpanel::publishPatrolLog(String(patrolLog.c_str()));
+  patrolLogVer++;
+}
+
+// 把這次巡查存成一筆巡查紀錄。final 為 true 是巡查結束時存的最後一筆
+static void savePatrolRecord(uint32_t now, bool final) {
+  std::vector<patrol::Row> rows;
+  uint32_t apple;
+  patrolRows(rows, apple);
+  const std::string rec = patrol::recordJson(!final, patrolStartEpoch, patrolStartedAt, now, patrolSeen, apple, rows);
+  patrolLog = patrol::upsertLog(patrolLog, rec, patrolLogged);
+  patrolLogged = true;
+  patrolSavedAt = now;
+  if (logMounted && !writeFileAtomic(PATROL_LOG, PATROL_LOG_TMP, String(patrolLog.c_str()))) {
+    out.printf("PATROL,%lu,save_failed\n", (unsigned long)scanCount);
+  }
+  publishPatrolLog();
+}
+
+static void clearPatrolLog() {
+  if (logMounted) FFat.remove(PATROL_LOG);
+  patrolLog = "[]";
+  patrolLogged = false;
+  out.printf("PATROL,%lu,log_cleared\n", (unsigned long)scanCount);
+  flushLog();
+  publishPatrolLog();
+  publishSnapshot();
+}
+
+// 開機時讀出巡查紀錄。上一次開機巡查到一半就斷電的那筆，標成已結束
+static void loadPatrolLog() {
+  if (!logMounted) return;
+  const String raw = readFileText(PATROL_LOG);
+  patrolLog = patrol::closeInterrupted(std::string(raw.c_str()));
+  if (raw.length() && patrolLog != std::string(raw.c_str())) {
+    writeFileAtomic(PATROL_LOG, PATROL_LOG_TMP, String(patrolLog.c_str()));
+  }
+  publishPatrolLog();
+}
+
+static void publishPatrolList(uint32_t now) {
+  std::vector<patrol::Row> rows;
+  uint32_t apple;
+  patrolRows(rows, apple);
+  if (patrolOn) {
+    uint32_t sig = rows.size();
+    for (const auto& r : rows) sig = sig * 31 + (uint8_t)(r.sound + 1);
+    if (!patrolLogged || patrolNewThisScan || sig != patrolSoundSig || now - patrolSavedAt >= PATROL_SAVE_MS) {
+      patrolSoundSig = sig;
+      savePatrolRecord(now, false);
+    }
+  }
   webpanel::publishPatrol(patrol::json(patrolOn, now, patrolStartedAt, patrolSeen, apple, rows).c_str());
   patrolVer++;
   if (patrolOn && patrolNewThisScan) {
@@ -4040,9 +4110,12 @@ static void publishPatrolList(uint32_t now) {
 // 下一次掃描就可能觸發警示，30 分鐘沒出現的在下一次掃描移除
 static void setPatrol(bool on) {
   if (on == patrolOn) return;
+  if (!on) savePatrolRecord(millis(), true);  // 結束前存下這次巡查的最後一筆
   patrolOn = on;
+  patrolLogged = false;
   if (on) {
     patrolStartedAt = millis();
+    patrolStartEpoch = timeKnown ? epochNow() : 0;
     patrolSeen = patrolNewThisScan = 0;
   }
   // 每個追蹤器在一次巡查裡最多自動響一次：清掉上一次巡查排的
@@ -4394,6 +4467,7 @@ void setup() {
     webpanel::histPrevPath = HIST_PREV;
   }
   archiveHistory();
+  loadPatrolLog();
   loadPlaces();
   deviceName = prefs.getString("apname", "");
   String nameSuffix = prefs.getString("namesfx", "");

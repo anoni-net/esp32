@@ -973,6 +973,11 @@ cn = '''已删除之前开机的记录，保留这次开机的'''
 en = '''Cleared records of earlier sessions, kept this one'''
 
 [[s]]
+tw = '''已刪除巡查紀錄'''
+cn = '''已删除巡查记录'''
+en = '''Patrol log deleted'''
+
+[[s]]
 tw = '''開始會議室檢查，先用 2 分鐘建立基準'''
 cn = '''开始会议室检查，先用 2 分钟建立基准'''
 en = '''Meeting room check: building a 2 min baseline'''

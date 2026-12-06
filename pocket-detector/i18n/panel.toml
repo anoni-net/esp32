@@ -788,9 +788,19 @@ cn = '''已开放更新，剩下'''
 en = '''Update allowed. Time left:'''
 
 [[s]]
-tw = '''秒。可以從網路更新，或上傳手機裡的檔案。'''
-cn = '''秒。可以从网络更新，或上传手机里的文件。'''
-en = '''seconds. You can update from the internet or upload a file from your phone.'''
+tw = '''秒。可以從網路更新、用手機的網路下載，或上傳手機裡的檔案。'''
+cn = '''秒。可以从网络更新、用手机的网络下载，或上传手机里的文件。'''
+en = '''seconds. You can update from the internet, download through your phone's connection, or upload a file from your phone.'''
+
+[[s]]
+tw = '''用手機的網路下載'''
+cn = '''用手机的网络下载'''
+en = '''Download through your phone'''
+
+[[s]]
+tw = '''用手機下載並安裝'''
+cn = '''用手机下载并安装'''
+en = '''Download with phone and install'''
 
 [[s]]
 tw = '''選擇建置好的 firmware.bin'''
@@ -1048,6 +1058,11 @@ cn = '''寻找追踪器'''
 en = '''Find tracker'''
 
 [[s]]
+tw = '''聲音提示：關'''
+cn = '''声音提示：关'''
+en = '''Sound cue: off'''
+
+[[s]]
 tw = '''結束尋找'''
 cn = '''结束寻找'''
 en = '''Stop finding'''
@@ -1186,6 +1201,26 @@ en = '''Sending failed. The detector may be scanning Wi-Fi, please press again''
 tw = '''再按一次確認'''
 cn = '''再按一次确认'''
 en = '''Press again to confirm'''
+
+[[s]]
+tw = '''這個瀏覽器無法發出聲音'''
+cn = '''这个浏览器无法发出声音'''
+en = '''This browser cannot play sound'''
+
+[[s]]
+tw = '''聲音提示：開'''
+cn = '''声音提示：开'''
+en = '''Sound cue: on'''
+
+[[s]]
+tw = '''越靠近嗶聲越快、越高。iPhone 的靜音開關打開時可能聽不到，畫面要開著'''
+cn = '''越靠近哔声越快、越高。iPhone 的静音开关打开时可能听不到，画面要开着'''
+en = '''The closer you get, the faster and higher the beeps. On iPhone you may not hear it with the silent switch on, and the screen must stay on'''
+
+[[s]]
+tw = '''收到訊號才會發聲'''
+cn = '''收到信号才会发声'''
+en = '''Beeps start once a signal is received'''
 
 [[s]]
 tw = '''。'''
@@ -2413,6 +2448,16 @@ cn = '''先在下方设置更新用的 Wi-Fi（2.4 GHz）'''
 en = '''First set the Wi-Fi for updates below (2.4 GHz)'''
 
 [[s]]
+tw = '''手機從 assets.anoni.net 下載新版，交給偵測器，偵測器比對 SHA-256 相符才換上。偵測器不必連上其他 Wi-Fi，手機要能上網'''
+cn = '''手机从 assets.anoni.net 下载新版，交给侦测器，侦测器比对 SHA-256 相符才换上。侦测器不必连上其他 Wi-Fi，手机要能上网'''
+en = '''Your phone downloads the new version from assets.anoni.net and hands it to the detector, which installs it only if the SHA-256 matches. The detector does not need to join another Wi-Fi, but your phone needs internet access'''
+
+[[s]]
+tw = '''。手機連著偵測器的 Wi-Fi 時，可能把網址交給偵測器查詢而連不上，建議改用 USB 線連接'''
+cn = '''。手机连着侦测器的 Wi-Fi 时，可能把网址交给侦测器解析而连不上，建议改用 USB 线连接'''
+en = '''. When the phone is on the detector’s Wi-Fi, it may ask the detector to look up the address and fail to connect, so a USB cable is recommended'''
+
+[[s]]
 tw = '''開放上傳'''
 cn = '''开放上传'''
 en = '''Allow upload'''
@@ -2698,14 +2743,69 @@ cn = '''读取失败'''
 en = '''Couldn’t read'''
 
 [[s]]
-tw = '''先選擇 .bin 檔'''
-cn = '''请先选择 .bin 文件'''
-en = '''Choose a .bin file first'''
+tw = '''手機連不上 assets.anoni.net，確認手機開著行動網路或連著其他能上網的 Wi-Fi'''
+cn = '''手机连不上 assets.anoni.net，确认手机开着移动网络或连着其他能上网的 Wi-Fi'''
+en = '''Your phone cannot reach assets.anoni.net. Check that mobile data is on or that the phone is on another Wi-Fi with internet access'''
+
+[[s]]
+tw = '''手機連不上 assets.anoni.net。連著偵測器的 Wi-Fi 時，手機可能把網址交給偵測器查詢，改用 USB 線連接再試一次'''
+cn = '''手机连不上 assets.anoni.net。连着侦测器的 Wi-Fi 时，手机可能把网址交给侦测器查找，改用 USB 线连接再试一次'''
+en = '''Your phone cannot reach assets.anoni.net. On the detector’s Wi-Fi the phone may ask the detector to look up the address. Connect with a USB cable and try again'''
+
+[[s]]
+tw = '''版本資訊的格式不對，沒有下載'''
+cn = '''版本信息的格式不对，没有下载'''
+en = '''The version info is not in the expected format, nothing was downloaded'''
+
+[[s]]
+tw = '''讀不懂建置時間，沒有更新'''
+cn = '''无法解析构建时间，没有更新'''
+en = '''Cannot read build time, not updated'''
+
+[[s]]
+tw = '''assets.anoni.net 上的版本（'''
+cn = '''assets.anoni.net 上的版本（'''
+en = '''Version on assets.anoni.net ('''
+
+[[s]]
+tw = '''）比目前的舊，沒有更新'''
+cn = '''）比当前的旧，没有更新'''
+en = ''') is older, not updated'''
+
+[[s]]
+tw = '''下載中斷，請再試一次'''
+cn = '''下载中断，请再试一次'''
+en = '''Download interrupted, please try again'''
+
+[[s]]
+tw = '''下載不完整（'''
+cn = '''下载不完整（'''
+en = '''Download incomplete ('''
+
+[[s]]
+tw = '''bytes），沒有安裝'''
+cn = '''bytes），没有安装'''
+en = '''bytes), not installed'''
+
+[[s]]
+tw = '''交給偵測器：'''
+cn = '''交给侦测器：'''
+en = '''Sending to detector: '''
 
 [[s]]
 tw = '''連線中斷，偵測器可能已經重新開機'''
 cn = '''连接中断，探测器可能已经重新启动'''
 en = '''Connection lost, the detector may have restarted'''
+
+[[s]]
+tw = '''交給偵測器'''
+cn = '''交给侦测器'''
+en = '''Sending to detector'''
+
+[[s]]
+tw = '''先選擇 .bin 檔'''
+cn = '''请先选择 .bin 文件'''
+en = '''Choose a .bin file first'''
 
 [[s]]
 tw = '''上傳中'''

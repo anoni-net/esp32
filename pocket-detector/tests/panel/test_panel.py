@@ -522,12 +522,89 @@ CASES = {
         if($('netBtn').disabled||$('netBtn').textContent!='檢查並安裝新版') f.push('「檢查並安裝新版」不對');
         if($('netBox').parentNode.id!='netSlotReady') f.push('開放更新時，進度要在「檢查並安裝新版」下方');
         return f;"""),
+    # #10：用手機的網路下載新版，經由面板上傳。通道跟著語系與測試通道
+    "ota_phone": ({"otaState": 2, "otaLeft": 280, "usb": True}, "set", """
+        const f=[];
+        if($('phoneBtn').disabled) f.push('「用手機下載並安裝」不能按');
+        if(!$('phoneHint').textContent.includes('assets.anoni.net')) f.push('沒有說明手機會連到 assets.anoni.net：'+$('phoneHint').textContent);
+        const u=chanUrl({lang:'zh-CN',testchan:true});
+        if(u!='https://assets.anoni.net/esp32-tracker-zh-cn-test/') f.push('簡體測試通道的網址不對：'+u);
+        if(chanUrl({lang:'zh-TW'})!='https://assets.anoni.net/esp32-tracker/') f.push('正體正式通道的網址不對');
+        if(chanUrl({lang:'en',testchan:false})!='https://assets.anoni.net/esp32-tracker-en/') f.push('英文正式通道的網址不對');
+        const ok={build:'Dec  6 2026 10:50:22',file:'tracker-0123456789ab.bin',size:1748032,sha256:'a'.repeat(64)};
+        if(!manifestOk(ok)) f.push('正常的 latest.json 被拒絕');
+        if(manifestOk(Object.assign({},ok,{file:'../x.bin'}))) f.push('檔名有路徑時要拒絕');
+        if(manifestOk(Object.assign({},ok,{sha256:'xyz'}))) f.push('SHA-256 格式不對時要拒絕');
+        if(manifestOk(Object.assign({},ok,{size:100}))) f.push('檔案太小時要拒絕');
+        if(manifestOk(null)) f.push('空的 latest.json 要拒絕');
+        return f;"""),
+    # #10 的流程：fetch 換成假的 assets.anoni.net，上傳換成假的 XMLHttpRequest。
+    # 同版、較舊、下載不完整都不上傳，較新且大小相符才上傳，網址帶 latest.json 的 SHA-256
+    "ota_phone_flow": ({"otaState": 2, "otaLeft": 280, "usb": True}, "set", """
+        const f=[],sha='b'.repeat(64),orig=window.fetch;let sent=null,man,bin;
+        window.XMLHttpRequest=function(){const x=this;x.upload={};x.open=(m,u)=>{x.url=u;};
+          x.send=b=>{sent={url:x.url,body:b};x.responseText='OK';setTimeout(()=>x.onload&&x.onload(),0);};};
+        window.fetch=u=>{u=String(u);
+          if(u.includes('assets.anoni.net')&&u.includes('latest.json')){
+            if(!u.startsWith('https://assets.anoni.net/esp32-tracker/')) f.push('讀了別的通道：'+u);
+            return Promise.resolve({ok:true,json:()=>Promise.resolve(man)});}
+          if(u.includes('assets.anoni.net')) return Promise.resolve({ok:true,body:null,blob:()=>Promise.resolve(new Blob([new Uint8Array(bin)]))});
+          return orig(u);};
+        const run=async(m,n)=>{man=m;bin=n;sent=null;$('phoneMsg').textContent='';await phoneUpdate();
+          for(let i=0;i<20&&phoneBusy;i++) await new Promise(r=>setTimeout(r,10));return $('phoneMsg').textContent;};
+        const base={file:'tracker-0123456789ab.bin',size:200000,sha256:sha,commit:'def5678'};
+        let t=await run(Object.assign({build:S.build},base),200000);
+        if(!t.includes('已經是最新版')||sent) f.push('同一版不該上傳：'+t);
+        t=await run(Object.assign({build:'Nov 26 2026 10:00:00'},base),200000);
+        if(!t.includes('比目前的舊')||sent) f.push('較舊的版本不該上傳：'+t);
+        t=await run(Object.assign({build:'Garbage'},base),200000);
+        if(!t.includes('讀不懂建置時間')||sent) f.push('建置時間讀不懂時不該上傳：'+t);
+        t=await run(Object.assign({build:'Dec  6 2026 10:50:22'},base),1000);
+        if(!t.includes('下載不完整')||sent) f.push('下載不完整時不該上傳：'+t);
+        t=await run(Object.assign({build:'Dec  6 2026 10:50:22'},base),200000);
+        if(!sent) f.push('較新的版本沒有上傳：'+t);
+        else{if(sent.url!='/update?sha='+sha) f.push('上傳的網址不對：'+sent.url);
+          const fw=sent.body.get('fw');if(!fw||fw.size!=200000||fw.name!='tracker-0123456789ab.bin') f.push('上傳的檔案不對');}
+        if($('phoneBtn').disabled) f.push('結束後按鈕沒有恢復');
+        return f;"""),
+    # 2026-12-06：查過「已經是最新版」之後開放的時間結束，開放更新的區塊一直留著，
+    # 自動更新開著時「從網路更新」出現兩次。送出檔案之後才要留著看結果
+    "ota_phone_expire": ({"otaState": 0, "autoupd": True, "netSsid": "Home"}, "set", """
+        const f=[];
+        $('phoneMsg').textContent='已經是最新版（abc1234）';render();
+        if(!$('otaReady').hidden) f.push('開放的時間結束後，開放更新的區塊還在');
+        if($('phoneMsg').textContent) f.push('查版本的訊息沒有清掉');
+        const vis=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.textContent=='檢查並安裝新版');
+        if(vis.length!=1) f.push('「檢查並安裝新版」出現 '+vis.length+' 次');
+        phoneSent=true;$('phoneMsg').textContent='更新完成';render();
+        if($('otaReady').hidden||!$('phoneMsg').textContent) f.push('送出檔案之後，結果要留著');
+        phoneSent=false;
+        return f;"""),
+    # #9：尋找時依訊號強度發出嗶聲，越近越快、越高
+    "find_beep": ({"findOn": True, "findAddr": "02:00:00:00:00:01", "findType": "Apple", "findRssi": -60,
+                   "findSeen": True, "findAgo": 1}, "scan", """
+        const f=[];
+        const near=beepPlan({findOn:true,findSeen:true,findAgo:0,findRssi:-40});
+        const far=beepPlan({findOn:true,findSeen:true,findAgo:0,findRssi:-95});
+        if(JSON.stringify(near)!='[120,1400]') f.push('很近時的間隔與音高不對：'+JSON.stringify(near));
+        if(JSON.stringify(far)!='[1400,500]') f.push('很遠時的間隔與音高不對：'+JSON.stringify(far));
+        if(beepPlan({findOn:true,findSeen:false,findAgo:0,findRssi:-40})!==null) f.push('沒收到訊號時不該發聲');
+        if(beepPlan({findOn:true,findSeen:true,findAgo:9,findRssi:-40})!==null) f.push('訊號超過 5 秒沒更新時不該發聲');
+        const b=$('beepBtn');
+        if(!b) return ['沒有「聲音提示」按鈕'];
+        if(b.getAttribute('aria-pressed')!='false') f.push('聲音提示預設要關');
+        b.click();
+        if(b.getAttribute('aria-pressed')!='true'||!b.textContent.includes('開')) f.push('按下後沒有打開：'+b.textContent);
+        if(!$('beepNote').textContent) f.push('打開後沒有說明');
+        b.click();
+        if(b.getAttribute('aria-pressed')!='false') f.push('再按一次沒有關掉');
+        return f;"""),
 }
 
 INJECT = """<script>
 """ + FETCH_STUB + """window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.message)));
 try{localStorage.clear();localStorage.tab=%(tab)s}catch(e){}
-window.addEventListener('load',()=>setTimeout(()=>{let f;try{f=(function(){%(check)s})();}catch(e){f=['檢查本身出錯：'+e.message];}
+window.addEventListener('load',()=>setTimeout(async()=>{let f;try{f=await (async function(){%(check)s})();}catch(e){f=['檢查本身出錯：'+e.message];}
   f=f.concat(window.__errs.map(m=>'JS 錯誤：'+m));const p=document.createElement('pre');p.id='__r';p.textContent=JSON.stringify(f);document.body.appendChild(p);},1200));
 </script>
 """

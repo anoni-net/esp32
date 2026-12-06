@@ -13,6 +13,7 @@
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <mbedtls/sha256.h>
 #include "esp_mac.h"
 #include "esp_netif_net_stack.h"
 #include "esp_random.h"
@@ -179,6 +180,27 @@ static volatile bool otaActive = false;
 static bool otaReject = false, otaOk = false;
 static bool otaUploading = false;  // otaActive 是這次上傳設的，結束時才由上傳清掉
 static String otaErr;
+// 上傳時附上 ?sha=（面板用手機的網路下載韌體時帶 latest.json 的 SHA-256）就邊寫邊算，不符就不換上。
+// 檔案經過手機轉手，這只能擋下傳輸途中的損壞，換韌體仍要先按偵測器的 BOOT 鍵開放
+static bool otaShaOn = false;
+static uint8_t otaShaWant[32];
+static mbedtls_sha256_context otaSha;
+
+// 64 個十六進位字元轉成 32 bytes，格式不對傳回 false
+static inline bool parseSha(const String& h, uint8_t out[32]) {
+  if (h.length() != 64) return false;
+  for (int i = 0; i < 32; i++) {
+    uint8_t v = 0;
+    for (int k = 0; k < 2; k++) {
+      const char c = h[i * 2 + k];
+      const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+      if (d < 0) return false;
+      v = (uint8_t)(v * 16 + d);
+    }
+    out[i] = v;
+  }
+  return true;
+}
 static uint32_t otaSize = 0;
 static String histJson = "{}";
 static uint32_t histVer = 0;
@@ -983,6 +1005,17 @@ static void registerRoutes() {
         otaReject = true;
         return;
       }
+      otaShaOn = false;
+      if (server.hasArg("sha")) {
+        if (!parseSha(server.arg("sha"), otaShaWant)) {
+          otaErr = TR("SHA-256 的格式不對");
+          otaReject = true;
+          return;
+        }
+        otaShaOn = true;
+        mbedtls_sha256_init(&otaSha);
+        mbedtls_sha256_starts(&otaSha, 0);
+      }
       otaActive = true;
       otaUploading = true;
       Serial.printf("OTA：開始接收 %s\n", u.filename.c_str());
@@ -993,6 +1026,7 @@ static void registerRoutes() {
       }
     } else if (u.status == UPLOAD_FILE_WRITE) {
       if (otaReject) return;
+      if (otaShaOn) mbedtls_sha256_update(&otaSha, u.buf, u.currentSize);
       if (Update.write(u.buf, u.currentSize) != u.currentSize) {
         otaErr = Update.errorString();
         otaReject = true;
@@ -1000,7 +1034,19 @@ static void registerRoutes() {
         otaActive = false;
       }
     } else if (u.status == UPLOAD_FILE_END) {
-      if (!otaReject) {
+      bool shaOk = true;
+      if (otaShaOn) {
+        uint8_t got[32];
+        mbedtls_sha256_finish(&otaSha, got);
+        mbedtls_sha256_free(&otaSha);
+        otaShaOn = false;
+        shaOk = memcmp(got, otaShaWant, 32) == 0;
+      }
+      if (!otaReject && !shaOk) {
+        Update.abort();
+        otaErr = TR("SHA-256 不符，沒有換上新版");
+        Serial.println("OTA：SHA-256 不符，放棄");
+      } else if (!otaReject) {
         // end(true) 會驗證映像檔的格式、晶片型號與雜湊，通過才切換下次開機的程式槽
         if (Update.end(true)) {
           otaOk = true;
@@ -1012,6 +1058,10 @@ static void registerRoutes() {
       if (otaUploading) otaActive = false;
       otaUploading = false;
     } else if (u.status == UPLOAD_FILE_ABORTED) {
+      if (otaShaOn) {
+        mbedtls_sha256_free(&otaSha);
+        otaShaOn = false;
+      }
       if (!otaReject) Update.abort();
       otaErr = TR("上傳中斷");
       otaReject = true;

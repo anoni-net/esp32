@@ -567,6 +567,19 @@ CASES = {
           const fw=sent.body.get('fw');if(!fw||fw.size!=200000||fw.name!='tracker-0123456789ab.bin') f.push('上傳的檔案不對');}
         if($('phoneBtn').disabled) f.push('結束後按鈕沒有恢復');
         return f;"""),
+    # 2026-12-06：查過「已經是最新版」之後開放的時間結束，開放更新的區塊一直留著，
+    # 自動更新開著時「從網路更新」出現兩次。送出檔案之後才要留著看結果
+    "ota_phone_expire": ({"otaState": 0, "autoupd": True, "netSsid": "Home"}, "set", """
+        const f=[];
+        $('phoneMsg').textContent='已經是最新版（abc1234）';render();
+        if(!$('otaReady').hidden) f.push('開放的時間結束後，開放更新的區塊還在');
+        if($('phoneMsg').textContent) f.push('查版本的訊息沒有清掉');
+        const vis=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.textContent=='檢查並安裝新版');
+        if(vis.length!=1) f.push('「檢查並安裝新版」出現 '+vis.length+' 次');
+        phoneSent=true;$('phoneMsg').textContent='更新完成';render();
+        if($('otaReady').hidden||!$('phoneMsg').textContent) f.push('送出檔案之後，結果要留著');
+        phoneSent=false;
+        return f;"""),
     # #9：尋找時依訊號強度發出嗶聲，越近越快、越高
     "find_beep": ({"findOn": True, "findAddr": "02:00:00:00:00:01", "findType": "Apple", "findRssi": -60,
                    "findSeen": True, "findAgo": 1}, "scan", """

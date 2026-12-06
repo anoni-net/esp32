@@ -618,7 +618,11 @@ function render(){
   // 等 BOOT 確認打開自動更新或接收測試版時，提示顯示在那個開關下方，韌體更新那一列照常
   const otaSt=s.bootWhat?0:s.otaState,cf='請在 '+s.otaLeft+' 秒內短按一下偵測器的 BOOT 鍵確認，燈號正在快閃紫色。沒有按就維持關閉';
   $('cf_autoupd').hidden=s.bootWhat!=1;$('cf_testchan').hidden=s.bootWhat!=2;if(s.bootWhat)$('cf_'+(s.bootWhat==1?'autoupd':'testchan')).textContent=cf;
-  $('otaIdle').hidden=otaSt!=0;$('otaWait').hidden=otaSt!=1;$('otaReady').hidden=!(otaSt==2||$('otaMsg').textContent||$('phoneMsg').textContent);
+  $('otaIdle').hidden=otaSt!=0;$('otaWait').hidden=otaSt!=1;
+  // 用手機下載：檔案送出之後要留著看結果，只是查過版本（已經是最新版、連不上）的訊息在開放的時間結束時清掉，
+  // 否則開放更新的區塊一直顯示，自動更新開著時「從網路更新」會出現兩次
+  if(otaSt!=2&&!phoneBusy&&!phoneSent){$('phoneMsg').textContent='';$('phoneBarBox').hidden=true;}
+  $('otaReady').hidden=!(otaSt==2||$('otaMsg').textContent||phoneBusy||phoneSent);
   $('otaWaitLeft').textContent=s.otaLeft;$('otaReadyLeft').textContent=s.otaLeft;
   const ns=s.netState||0,busy=ns>=1&&ns<=3;
   $('netWifiInfo').textContent=(s.netSsid?'目前是「'+s.netSsid+'」。':'還沒設定。')+'從網路更新時，偵測器用這個 Wi-Fi 上網下載，密碼只存在偵測器上。連線期間熱點會換到這個 Wi-Fi 的頻道，手機可能斷線幾秒';
@@ -678,7 +682,7 @@ const manifestOk=m=>!!m&&/^[0-9a-f]{64}$/.test(m.sha256||'')&&/^[A-Za-z0-9._-]+\
 function buildKey(b){const r=/^([A-Z][a-z]{2}) +(\d{1,2}) (\d{4}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(b||''),i=r?'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(r[1]):-1;
   if(!r||i<0||i%3)return 0;return ((((+r[3]*100+i/3+1)*100+ +r[2])*100+ +r[4])*100+ +r[5])*100+ +r[6];}
 const onUsb=()=>location.hostname=='192.168.7.1';
-let phoneBusy=false;
+let phoneBusy=false,phoneSent=false;
 async function phoneUpdate(){if(phoneBusy)return;phoneBusy=true;$('phoneBtn').disabled=true;
   const msg=t=>{$('phoneMsg').textContent=t;},bar=v=>{$('phoneBarBox').hidden=v<0;$('phoneBar').style.width=Math.max(0,v)+'%';},done=t=>{msg(t);announce(t);phoneBusy=false;$('phoneBtn').disabled=false;};
   const base=chanUrl(S);let m;bar(-1);msg('讀取版本資訊');
@@ -701,7 +705,7 @@ async function phoneUpdate(){if(phoneBusy)return;phoneBusy=true;$('phoneBtn').di
   const fd=new FormData();fd.append('fw',blob,m.file);const x=new XMLHttpRequest();x.open('POST','/update?sha='+m.sha256);
   x.upload.onprogress=e=>{if(e.lengthComputable){bar(50+e.loaded*50/e.total);msg('交給偵測器：'+Math.round(e.loaded/1024)+' / '+Math.round(e.total/1024)+' KB');}};
   x.onload=()=>done(x.responseText);x.onerror=()=>done('連線中斷，偵測器可能已經重新開機');
-  msg('交給偵測器');x.send(fd);}
+  msg('交給偵測器');phoneSent=true;x.send(fd);}
 function otaUpload(){const f=$('fw').files[0];if(!f){toast('先選擇 .bin 檔');return;}
   const fd=new FormData();fd.append('fw',f,f.name);const x=new XMLHttpRequest();x.open('POST','/update');
   x.upload.onprogress=e=>{if(e.lengthComputable){$('otaBar').style.width=(e.loaded/e.total*100)+'%';$('otaMsg').textContent=Math.round(e.loaded/1024)+' / '+Math.round(e.total/1024)+' KB';}};

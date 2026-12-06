@@ -54,7 +54,10 @@ int main() {
   CHECK(n == 4);
   rows[0].sound = 0;  // 讓它響的結果也給面板
   CHECK(json(true, 11000, 1000, 4, 7, rows).find("\"addr\":\"02:00:00:00:00:03\",\"type\":\"DULT\",\"rssi\":-90,\"first\":8,\"ago\":8,\"win\":1,\"sound\":0}") != std::string::npos);
-  CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"trk\":[]}");
+  CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"near\":-80,\"trk\":[]}");
+
+  // 巡查時自動讓它響與面板提示的訊號門檻
+  CHECK(nearEnough(-80) && nearEnough(-60) && !nearEnough(-81) && !nearEnough(-95));
 
   // 巡查紀錄：時間是巡查開始後的秒數，巡查前就在清單上的是負的，讓它響成功的計數
   {

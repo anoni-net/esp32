@@ -303,12 +303,17 @@ CASES = {
         const shown=()=>getComputedStyle($('ptNew')).display!='none';
         if(shown()) f.push('剛打開面板時不該顯示提示列');
         if($('sw_chime').getAttribute('aria-checked')!='false') f.push('提示音預設要關');
-        const add=(a)=>{const p=JSON.parse(JSON.stringify(PT));p.trk.unshift({addr:a,type:'DULT',rssi:-70,first:0,ago:0,win:1,sound:-1});return p;};
+        const add=(a,rssi,ago)=>{const p=JSON.parse(JSON.stringify(PT));p.trk.unshift({addr:a,type:'DULT',rssi:rssi||-70,first:0,ago:ago||0,win:1,sound:-1});return p;};
         const feed=async p=>{window.fetch=async()=>({ok:true,json:async()=>p});await loadPatrol();};
         await feed(PT);
         if(shown()) f.push('清單沒變不該提示');
+        // 訊號弱於門檻（-80 dBm）的新追蹤器不提示，之後靠近了才提示。已經離開的（ago 很大）也不算
+        await feed(add('02:00:00:00:03:01',-90));
+        if(shown()) f.push('太遠的新追蹤器不該提示');
+        await feed(add('02:00:00:00:03:01',-75,300));
+        if(shown()) f.push('不是這次掃描的訊號不算');
         await feed(add('02:00:00:00:03:01'));
-        if(!shown()||$('ptNewTxt').textContent!='巡查發現 1 個新的追蹤器') f.push('多了新的要顯示提示列：'+$('ptNewTxt').textContent);
+        if(!shown()||$('ptNewTxt').textContent!='附近有 1 個新的追蹤器') f.push('多了新的要顯示提示列：'+$('ptNewTxt').textContent);
         if(!document.querySelector('.top').classList.contains('flash')) f.push('頂端要閃');
         if(rang) f.push('提示音沒打開不該響');
         $('sw_chime').click();

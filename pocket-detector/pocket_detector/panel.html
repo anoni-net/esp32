@@ -166,10 +166,10 @@ section[hidden]{display:none}
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
 <div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測，每次巡查的清單保留在「歷史」分頁的巡查紀錄。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
-<div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
-<div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
+<div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，靠近到訊號強於 -80 dBm 時自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
+<div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），靠近到訊號強於 -80 dBm（大約幾公尺內）時讓它響一次，太遠的響了也分不出是哪一個，所以不響。每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
 <div class="inline"><button class="b main" onclick="$('psBox').hidden=true;act('/api/set',{key:'patrolsound',on:1})">我了解，開啟</button><button class="b" onclick="$('psBox').hidden=true">取消</button></div></div>
-<div class="row set"><div><div class="lbl" id="chimeLbl">巡查發現時面板出聲</div><div class="mute">巡查中發現新的追蹤器時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。</div></div><button class="sw" role="switch" id="sw_chime" aria-labelledby="chimeLbl" onclick="chimeToggle()"></button></div></div>
+<div class="row set"><div><div class="lbl" id="chimeLbl">巡查發現時面板出聲</div><div class="mute">巡查中附近出現新的追蹤器（訊號強於 -80 dBm）時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。</div></div><button class="sw" role="switch" id="sw_chime" aria-labelledby="chimeLbl" onclick="chimeToggle()"></button></div></div>
 <h2 id="trkHead">附近的追蹤器</h2>
 <div class="rows" id="trkList"><div class="empty">讀取中</div></div>
 <p class="note" id="rule"></p>
@@ -509,15 +509,17 @@ function drawPatrolLog(){const l=PL||[];$('plogClear').hidden=!l.length;
 // 巡查清單：/api/patrol 列出這次巡查看過的每一個追蹤器，前 8 個展開，其餘收起來
 let patrolVer=-1,PT=null;
 async function loadPatrol(){try{PT=await (await fetch('/api/patrol',{cache:'no-store'})).json();const n=patrolNew();if(S.patrol)render();else drawList();if(n)patrolAlert(n);}catch(e){}}
-// 巡查發現新的追蹤器：清單上多了沒看過的位址。剛打開面板或剛開始巡查時讀到的清單只記下來，不提示
+// 巡查發現新的追蹤器：清單上多了沒看過的位址，而且這次掃描的訊號強於門檻（PT.near，大約幾公尺內）。
+// 走在路上新的追蹤器大約每分鐘一個，多半很遠，太遠的先不算，之後靠近了再提示。
+// 剛打開面板或剛開始巡查時讀到的清單只記下來，不提示
 let ptKnown=null,chimeOn=false,ptNewTimer=0;
 function patrolNew(){if(!PT||!PT.on){ptKnown=null;return 0;}
-  const l=(PT.trk||[]).map(t=>t.addr);
-  if(!ptKnown){ptKnown=new Set(l);return 0;}
-  let n=0;for(const a of l)if(!ptKnown.has(a)){ptKnown.add(a);n++;}
+  const l=PT.trk||[],near=PT.near||-80,fresh=(S.every||15)+10;
+  if(!ptKnown){ptKnown=new Set(l.map(t=>t.addr));return 0;}
+  let n=0;for(const t of l)if(!ptKnown.has(t.addr)&&t.rssi>=near&&t.ago<=fresh){ptKnown.add(t.addr);n++;}
   return n;}
 // 頂端閃三下、顯示提示列 60 秒，提示音打開時響兩次上升的雙音，和尋找的單音嗶聲分得出來
-function patrolAlert(n){$('ptNewTxt').textContent='巡查發現 '+n+' 個新的追蹤器';$('ptNew').hidden=false;
+function patrolAlert(n){$('ptNewTxt').textContent='附近有 '+n+' 個新的追蹤器';$('ptNew').hidden=false;
   const top=document.querySelector('.top');top.classList.remove('flash');void top.offsetWidth;top.classList.add('flash');
   clearTimeout(ptNewTimer);ptNewTimer=setTimeout(ptNewHide,60000);
   if(navigator.vibrate)navigator.vibrate([150,100,150]);

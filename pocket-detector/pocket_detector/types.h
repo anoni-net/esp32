@@ -49,6 +49,9 @@ struct Sighting {
   uint8_t rhN;
   uint32_t lastScan;     // 最近一次出現在第幾次掃描（Apple 自家裝置換位址的串接用）
   std::string alertAddr;  // 觸發警示時的位址。換位址串接之後 addr 會變，確認警示時用它找回那筆歷史
+  // 最近一次讓它響的結果（trackersound::Result），-1 代表沒有響過。歷史（TrackHist）也存一份，
+  // 但歷史最多 HIST_MAX 筆，巡查時一路上看到的追蹤器比這多，被擠掉的結果要從這裡讀
+  int8_t sound = -1;
 };
 
 // 自開機以來每個追蹤器的出現紀錄，給手機面板的警示歷史、時間軸與摘要使用。

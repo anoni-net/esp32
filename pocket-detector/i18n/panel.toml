@@ -58,14 +58,14 @@ cn = '''巡查时自动让它响'''
 en = '''Auto-ring while patrolling'''
 
 [[s]]
-tw = '''巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。'''
-cn = '''巡查中新出现、能响的追踪器，每个自动响一次，响完继续巡查。重新开机后关闭。'''
-en = '''Each new tracker that can ring is rung once automatically during the patrol, then patrolling continues. Turns off after a restart.'''
+tw = '''巡查中新出現、響得起來的追蹤器，靠近到訊號強於 -80 dBm 時自動響一次，響完繼續巡查。重新開機後關閉。'''
+cn = '''巡查中新出现、能响的追踪器，靠近到信号强于 -80 dBm 时自动响一次，响完继续巡查。重新开机后关闭。'''
+en = '''Each new tracker that can ring is rung once automatically during the patrol when it comes close enough (signal stronger than -80 dBm), then patrolling continues. Turns off after a restart.'''
 
 [[s]]
-tw = '''：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
-cn = '''：巡查中出现、能响的追踪器（收到过 DULT 广播的、AirTag、Pebblebee），不论距离都会让它响一次，每响一次巡查暂停约 5 到 20 秒。会响的都是主人手机不在旁边的追踪器，走在路上也包括路人包里的。听到的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
-en = ''': any tracker that appears during the patrol and can ring (those that sent DULT advertisements, AirTag, Pebblebee) is rung once regardless of distance, and the patrol pauses for about 5 to 20 seconds each time. Only trackers whose owner’s phone is not nearby will ring, and on the street that includes trackers in passers-by’s bags. People who hear it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for others to make their bags ring, so make sure you understand before turning it on.'''
+tw = '''：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），靠近到訊號強於 -80 dBm（大約幾公尺內）時讓它響一次，太遠的響了也分不出是哪一個，所以不響。每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
+cn = '''：巡查中出现、能响的追踪器（收到过 DULT 广播的、AirTag、Pebblebee），靠近到信号强于 -80 dBm（大约几米内）时让它响一次，太远的响了也分不出是哪一个，所以不响。每响一次巡查暂停约 5 到 20 秒。会响的都是主人手机不在旁边的追踪器，走在路上也包括路人包里的。听到的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
+en = ''': any tracker that appears during the patrol and can ring (those that sent DULT advertisements, AirTag, Pebblebee) is rung once when it comes close enough (signal stronger than -80 dBm, within a few meters). Trackers farther away are not rung, because you could not tell which one is ringing. The patrol pauses for about 5 to 20 seconds each time. Only trackers whose owner’s phone is not nearby will ring, and on the street that includes trackers in passers-by’s bags. People who hear it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for others to make their bags ring, so make sure you understand before turning it on.'''
 
 [[s]]
 tw = '''我了解，開啟'''
@@ -83,9 +83,9 @@ cn = '''巡查发现时面板出声'''
 en = '''Panel sound on new finds'''
 
 [[s]]
-tw = '''巡查中發現新的追蹤器時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。'''
-cn = '''巡查中发现新的追踪器时，这个面板发出提示音，和寻找的哔声不同。画面顶端的闪烁不必打开这个开关。只在面板开着时有效，屏幕关闭或切到其他 App 时不会响，iPhone 的静音开关打开时可能听不到。只记在这个画面，刷新后要再打开。'''
-en = '''When a new tracker shows up during a patrol, this panel plays a chime that differs from the find beeps. The flash at the top of the screen works without this switch. It only works while the panel is open: it stays silent with the screen off or in another app, and on iPhone you may not hear it with the silent switch on. Only this page remembers it, so turn it on again after reloading.'''
+tw = '''巡查中附近出現新的追蹤器（訊號強於 -80 dBm）時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。'''
+cn = '''巡查中附近出现新的追踪器（信号强于 -80 dBm）时，这个面板发出提示音，和寻找的哔声不同。画面顶端的闪烁不必打开这个开关。只在面板开着时有效，屏幕关闭或切到其他 App 时不会响，iPhone 的静音开关打开时可能听不到。只记在这个画面，刷新后要再打开。'''
+en = '''When a new tracker shows up nearby during a patrol (signal stronger than -80 dBm), this panel plays a chime that differs from the find beeps. The flash at the top of the screen works without this switch. It only works while the panel is open: it stays silent with the screen off or in another app, and on iPhone you may not hear it with the silent switch on. Only this page remembers it, so turn it on again after reloading.'''
 
 [[s]]
 tw = '''附近的追蹤器'''
@@ -1698,9 +1698,9 @@ cn = '''这次巡查没有看到追踪器'''
 en = '''No trackers seen on this patrol'''
 
 [[s]]
-tw = '''巡查發現'''
-cn = '''巡查发现'''
-en = '''Patrol found'''
+tw = '''附近有'''
+cn = '''附近有'''
+en = '''There are'''
 
 [[s]]
 tw = '''個新的追蹤器'''
@@ -1846,11 +1846,6 @@ en = '''A tracker keeps following you and meets all alert conditions. Tap the bu
 tw = '''你確認過的追蹤器還在附近，可以尋找它或讓它響。'''
 cn = '''你确认过的追踪器还在附近，可以寻找它或让它响。'''
 en = '''A tracker you acknowledged is still nearby. You can find it or make it ring.'''
-
-[[s]]
-tw = '''附近有'''
-cn = '''附近有'''
-en = '''There are'''
 
 [[s]]
 tw = '''個追蹤器，還沒達到警示條件。'''

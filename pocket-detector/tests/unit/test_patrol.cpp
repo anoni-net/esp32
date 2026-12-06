@@ -47,11 +47,13 @@ int main() {
   // JSON：全部列出，時間是幾秒前
   const std::string j = json(true, 11000, 1000, 4, 7, rows);
   CHECK(j.find("\"on\":true,\"sec\":10,\"seen\":4,\"apple\":7") != std::string::npos);
-  CHECK(j.find("{\"addr\":\"02:00:00:00:00:01\",\"type\":\"Tile\",\"rssi\":-80,\"first\":10,\"ago\":2,\"win\":2}") !=
+  CHECK(j.find("{\"addr\":\"02:00:00:00:00:01\",\"type\":\"Tile\",\"rssi\":-80,\"first\":10,\"ago\":2,\"win\":2,\"sound\":-1}") !=
         std::string::npos);
   size_t n = 0;
   for (size_t p = 0; (p = j.find("\"addr\"", p)) != std::string::npos; p++) n++;
   CHECK(n == 4);
+  rows[0].sound = 0;  // 讓它響的結果也給面板
+  CHECK(json(true, 11000, 1000, 4, 7, rows).find("\"addr\":\"02:00:00:00:00:03\",\"type\":\"DULT\",\"rssi\":-90,\"first\":8,\"ago\":8,\"win\":1,\"sound\":0}") != std::string::npos);
   CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"trk\":[]}");
 
   // 巡查紀錄：時間是巡查開始後的秒數，巡查前就在清單上的是負的，讓它響成功的計數

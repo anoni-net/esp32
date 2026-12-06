@@ -42,7 +42,7 @@ HIST_PATH = {"name": "Test-Panel-0000", "epoch": 1795538292, "uptime": 7200, "tr
 PATROL_NONE = {"on": False, "sec": 0, "seen": 0, "apple": 0, "trk": []}
 PATROL_DEMO = {"on": True, "sec": 1260, "seen": 10, "apple": 14, "trk": [
     {"addr": "02:00:00:00:01:%02x" % i, "type": ["Apple", "Tile", "DULT", "SmTag"][i % 4], "rssi": -50 - i * 3,
-     "first": 600 + i * 60, "ago": 5 + i * 90, "win": 10 - i} for i in range(10)]}
+     "first": 600 + i * 60, "ago": 5 + i * 90, "win": 10 - i, "sound": {1: 0, 2: 2}.get(i, -1)} for i in range(10)]}
 # 巡查紀錄（/api/patrol/log），新的在前。位址都是虛構的
 PATROL_LOG_DEMO = [
     {"on": False, "epoch": 1795540000, "up": 7200, "dur": 2100, "seen": 3, "apple": 12, "rang": 1, "trk": [

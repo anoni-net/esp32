@@ -48,7 +48,8 @@ static inline void sortRows(std::vector<Row>& v) {
 }
 
 // 給面板的 JSON（/api/patrol）。first、ago 是幾秒前，seen 是巡查開始後新看到的追蹤器數，
-// apple 是沒有列出的 Apple 自家裝置數。位址與類型都是偵測器自己產生的文字，不需要跳脫
+// apple 是沒有列出的 Apple 自家裝置數，sound 是最近一次讓它響的結果（-1 是沒有響過）。
+// 位址與類型都是偵測器自己產生的文字，不需要跳脫
 static inline std::string json(bool on, uint32_t now, uint32_t startedMs, uint32_t seen, uint32_t apple,
                                const std::vector<Row>& rows) {
   char b[160];
@@ -57,9 +58,9 @@ static inline std::string json(bool on, uint32_t now, uint32_t startedMs, uint32
   std::string j = b;
   for (size_t i = 0; i < rows.size(); i++) {
     const Row& r = rows[i];
-    snprintf(b, sizeof(b), "%s{\"addr\":\"%s\",\"type\":\"%s\",\"rssi\":%d,\"first\":%lu,\"ago\":%lu,\"win\":%u}",
+    snprintf(b, sizeof(b), "%s{\"addr\":\"%s\",\"type\":\"%s\",\"rssi\":%d,\"first\":%lu,\"ago\":%lu,\"win\":%u,\"sound\":%d}",
              i ? "," : "", r.addr.c_str(), r.type, r.rssi, (unsigned long)((now - r.firstMs) / 1000),
-             (unsigned long)((now - r.lastMs) / 1000), (unsigned)r.windows);
+             (unsigned long)((now - r.lastMs) / 1000), (unsigned)r.windows, (int)r.sound);
     j += b;
   }
   j += "]}";

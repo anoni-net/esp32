@@ -23,6 +23,11 @@ cn = '''附近追踪器的信号距离'''
 en = '''Signal distance of nearby trackers'''
 
 [[s]]
+tw = '''看清單'''
+cn = '''看清单'''
+en = '''View list'''
+
+[[s]]
 tw = '''確認警示'''
 cn = '''确认警报'''
 en = '''Confirm'''
@@ -71,6 +76,16 @@ en = '''I understand, turn on'''
 tw = '''取消'''
 cn = '''取消'''
 en = '''Cancel'''
+
+[[s]]
+tw = '''巡查發現時面板出聲'''
+cn = '''巡查发现时面板出声'''
+en = '''Panel sound on new finds'''
+
+[[s]]
+tw = '''巡查中發現新的追蹤器時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。'''
+cn = '''巡查中发现新的追踪器时，这个面板发出提示音，和寻找的哔声不同。画面顶端的闪烁不必打开这个开关。只在面板开着时有效，屏幕关闭或切到其他 App 时不会响，iPhone 的静音开关打开时可能听不到。只记在这个画面，刷新后要再打开。'''
+en = '''When a new tracker shows up during a patrol, this panel plays a chime that differs from the find beeps. The flash at the top of the screen works without this switch. It only works while the panel is open: it stays silent with the screen off or in another app, and on iPhone you may not hear it with the silent switch on. Only this page remembers it, so turn it on again after reloading.'''
 
 [[s]]
 tw = '''附近的追蹤器'''
@@ -1683,6 +1698,16 @@ cn = '''这次巡查没有看到追踪器'''
 en = '''No trackers seen on this patrol'''
 
 [[s]]
+tw = '''巡查發現'''
+cn = '''巡查发现'''
+en = '''Patrol found'''
+
+[[s]]
+tw = '''個新的追蹤器'''
+cn = '''个新的追踪器'''
+en = '''new trackers'''
+
+[[s]]
 tw = '''現在在附近'''
 cn = '''现在在附近'''
 en = '''Nearby now'''
@@ -1796,6 +1821,16 @@ en = '''Seen on this patrol:'''
 tw = '''個追蹤器，列在下方，可以讓它響。'''
 cn = '''个追踪器，列在下方，可以让它响。'''
 en = '''trackers, listed below. You can make them ring.'''
+
+[[s]]
+tw = '''其中'''
+cn = '''其中'''
+en = '''Of these,'''
+
+[[s]]
+tw = '''個讓它響成功。'''
+cn = '''个让它响成功。'''
+en = '''rang.'''
 
 [[s]]
 tw = '''還沒有看到追蹤器。'''

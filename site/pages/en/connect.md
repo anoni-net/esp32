@@ -1,7 +1,7 @@
 +++
 title = "Connect to the device"
 lead = "A board with the firmware installed opens its own Wi-Fi. Connect a phone or computer to it and use it in the browser, with no app to install and no internet needed."
-source = "dbba71a7a0"
+source = "559994e8b8"
 +++
 
 ## Turn on the board’s Wi-Fi
@@ -33,7 +33,7 @@ If you don’t have a board yet, you can [try the panel on the web]({root}demo/p
 
 While the computer is on the board’s Wi-Fi it cannot reach the internet. Remember to switch back to your usual Wi-Fi when you are done.
 
-## Connect a phone with a USB cable
+## Connect a phone with a USB cable {#usb}
 
 Pocket Detector can also connect to a phone with a single USB cable, with no Wi-Fi. The phone powers the board at the same time, so you only need your phone and a cable when you go out, and people nearby cannot pick up the board’s Wi-Fi.
 
@@ -59,6 +59,8 @@ The board can download new versions published by the community over the internet
 1. Go to “Settings → Firmware” on the panel and enter the name and password of your home or office Wi-Fi under “Wi-Fi for updates”. The ESP32-S3 supports 2.4 GHz Wi-Fi only
 2. Tap “Allow update”, then within 60 seconds briefly press the `BOOT` button on the board. The light flashes purple quickly. This step confirms that you are holding the board yourself, so someone nearby who knows the password cannot replace the firmware for you
 3. Tap “Check and install update”. The board connects to the Wi-Fi, downloads the new version, installs it and restarts automatically. If it is already up to date, it tells you so
+
+If there is no Wi-Fi with internet access near the board, [connect your phone with a USB cable](#usb) first, then tap “Download with phone and install” in step 3 instead, and skip the Wi-Fi for updates. Your phone downloads the new version over its own mobile data and hands it to the board, which installs it only after checking the file is intact. The phone needs internet access, and you still need to press `BOOT` in step 2.
 
 If you don’t want to update by hand every time, you can turn on “Auto update” in the same place (turning it on also requires a press of BOOT to confirm). The board then updates itself whenever that Wi-Fi is nearby. If you use an iPhone’s Personal Hotspot as the Wi-Fi for updates, the phone has to leave the board’s Wi-Fi first before the Personal Hotspot accepts connections.
 

@@ -317,9 +317,12 @@ section[hidden]{display:none}
 <div id="netSlotIdle"></div>
 <div id="armBox"><div class="lbl sub" id="armLbl" hidden>上傳檔案</div><div class="inline"><button class="b" id="armBtn" onclick="act('/api/ota/arm')">開放更新</button></div><div class="note" id="armNote"></div></div></div>
 <div id="otaWait" hidden><p><b>請短按一下偵測器的 BOOT 鍵</b>，燈號正在快閃紫色，剩下 <span id="otaWaitLeft" class="num"></span> 秒</p></div>
-<div id="otaReady" hidden><p class="mute">已開放更新，剩下 <span id="otaReadyLeft" class="num"></span> 秒。可以從網路更新，或上傳手機裡的檔案。</p>
+<div id="otaReady" hidden><p class="mute">已開放更新，剩下 <span id="otaReadyLeft" class="num"></span> 秒。可以從網路更新、用手機的網路下載，或上傳手機裡的檔案。</p>
 <div class="lbl sub">從網路更新</div><div class="mute" id="netHint"></div>
 <div class="inline"><button class="b main" id="netBtn" onclick="netAsked=true;act('/api/net/update')">檢查並安裝新版</button></div><div id="netSlotReady"></div>
+<div class="lbl sub">用手機的網路下載</div><div class="mute" id="phoneHint"></div>
+<div class="inline"><button class="b" id="phoneBtn" onclick="phoneUpdate()">用手機下載並安裝</button></div>
+<div class="bar" id="phoneBarBox" hidden style="margin-top:8px"><i id="phoneBar" style="width:0;background:var(--act)"></i></div><p class="mute" id="phoneMsg"></p>
 <div class="lbl sub">上傳檔案</div><div class="mute">選擇建置好的 firmware.bin</div>
 <input type="file" id="fw" accept=".bin" aria-label="韌體檔" style="margin-top:8px"><div class="inline"><button class="b" onclick="otaUpload()">上傳並安裝</button></div>
 <div class="bar" id="otaBarBox" hidden style="margin-top:8px"><i id="otaBar" style="width:0;background:var(--act)"></i></div><p class="mute" id="otaMsg"></p></div>
@@ -348,6 +351,7 @@ section[hidden]{display:none}
 <div class="meter"><i id="findBar" style="width:0"></i></div>
 <p class="hint mute" id="findNote"></p>
 <p class="mute" id="findSound"></p>
+<div class="btns"><button class="b" id="beepBtn" aria-pressed="false" onclick="beepToggle()">聲音提示：關</button></div><p class="hint mute" id="beepNote"></p>
 <div class="btns"><button class="b main" id="findSoundBtn" onclick="sound(S.findAddr)">讓它響</button><button class="b" id="findEnd" onclick="find('')">結束尋找</button></div>
 <p class="note">拿著偵測器慢慢走，數字越接近 0（例如從 -90 變成 -50）代表越近。每秒更新一次。偵測器的嗶聲與燈號也會越近越快，雙擊 BOOT 可以結束尋找。</p>
 </div>
@@ -392,6 +396,21 @@ function labelControls(){let n=0;document.querySelectorAll('.sw[role=switch],.se
 labelControls();
 // 尋找畫面蓋住整個頁面：打開時焦點移到「結束尋找」，後面的頁面暫時不能操作，關閉後焦點回到原處
 let findReturn=null;
+// 尋找時的聲音提示：訊號越強嗶聲越快、越高。Safari 要在點過按鈕之後才能出聲，切到背景時不發聲
+let beepOn=false,beepCtx=null,beepTimer=0;
+// 傳回 [間隔 ms, 音高 Hz]，沒有訊號或超過 5 秒沒收到時傳回 null。-95 dBm 以下最慢，-40 dBm 以上最快
+function beepPlan(s){if(!s||!s.findOn||!s.findSeen||s.findAgo>5)return null;
+  const k=Math.max(0,Math.min(1,(s.findRssi+95)/55));return [Math.round(1400-1280*k),Math.round(500+900*k)];}
+function beepOnce(hz){if(!beepCtx)return;const t=beepCtx.currentTime,o=beepCtx.createOscillator(),g=beepCtx.createGain();
+  o.frequency.value=hz;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);
+  o.connect(g);g.connect(beepCtx.destination);o.start(t);o.stop(t+0.1);}
+// 節奏用最近一次取得的狀態維持，面板每秒更新一次時跟著調整
+function beepTick(){beepTimer=0;if(!beepOn)return;const p=beepPlan(S);if(p)beepOnce(p[1]);beepTimer=setTimeout(beepTick,p?p[0]:500);}
+function beepToggle(){beepOn=!beepOn;
+  if(beepOn){try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();beepCtx.resume();}catch(e){beepOn=false;toast('這個瀏覽器無法發出聲音');}}
+  if(beepOn&&!beepTimer)beepTick();beepUi();}
+function beepUi(){const b=$('beepBtn');b.textContent=beepOn?'聲音提示：開':'聲音提示：關';b.setAttribute('aria-pressed',beepOn?'true':'false');
+  $('beepNote').textContent=beepOn?(beepPlan(S)?'越靠近嗶聲越快、越高。iPhone 的靜音開關打開時可能聽不到，畫面要開著':'收到訊號才會發聲'):'';}
 function showFind(on){const f=$('find');if(f.classList.contains('on')==on)return;f.classList.toggle('on',on);
   document.querySelectorAll('body>header,body>main,body>nav').forEach(e=>{if(on)e.setAttribute('inert','');else e.removeAttribute('inert');});
   if(on){findReturn=document.activeElement;$('findEnd').focus();}
@@ -561,7 +580,7 @@ function render(){
   $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。':(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
   $('appleNote').textContent=s.patrol?(PT&&PT.apple?'另有 '+PT.apple+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。':''):s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
   // 尋找
-  showFind(s.findOn);
+  showFind(s.findOn);if(!s.findOn&&beepOn){beepOn=false;}beepUi();
   if(s.findOn){$('findWhat').textContent='尋找 '+(s.findLabel||(TYPE[s.findType]||'追蹤器')+' '+s.findAddr);$('findSoundBtn').hidden=!!s.findLabel;
     $('findRssi').innerHTML=s.findSeen?s.findRssi+'<small>dBm</small>':'<small>等待訊號</small>';
     $('findBar').style.width=s.findSeen?Math.max(0,Math.min(100,(s.findRssi+100)*100/60))+'%':'0';
@@ -599,11 +618,14 @@ function render(){
   // 等 BOOT 確認打開自動更新或接收測試版時，提示顯示在那個開關下方，韌體更新那一列照常
   const otaSt=s.bootWhat?0:s.otaState,cf='請在 '+s.otaLeft+' 秒內短按一下偵測器的 BOOT 鍵確認，燈號正在快閃紫色。沒有按就維持關閉';
   $('cf_autoupd').hidden=s.bootWhat!=1;$('cf_testchan').hidden=s.bootWhat!=2;if(s.bootWhat)$('cf_'+(s.bootWhat==1?'autoupd':'testchan')).textContent=cf;
-  $('otaIdle').hidden=otaSt!=0;$('otaWait').hidden=otaSt!=1;$('otaReady').hidden=!(otaSt==2||$('otaMsg').textContent);
+  $('otaIdle').hidden=otaSt!=0;$('otaWait').hidden=otaSt!=1;$('otaReady').hidden=!(otaSt==2||$('otaMsg').textContent||$('phoneMsg').textContent);
   $('otaWaitLeft').textContent=s.otaLeft;$('otaReadyLeft').textContent=s.otaLeft;
   const ns=s.netState||0,busy=ns>=1&&ns<=3;
   $('netWifiInfo').textContent=(s.netSsid?'目前是「'+s.netSsid+'」。':'還沒設定。')+'從網路更新時，偵測器用這個 Wi-Fi 上網下載，密碼只存在偵測器上。連線期間熱點會換到這個 Wi-Fi 的頻道，手機可能斷線幾秒';
   $('netHint').textContent=(s.testchan?'測試通道。':'')+(s.netSsid?'用 Wi-Fi「'+s.netSsid+'」連上網，比對建置時間，有新版才下載，SHA-256 相符才換上':'先在下方設定更新用的 Wi-Fi（2.4 GHz）');
+  // USB 網路的 DHCP 不發閘道與 DNS，手機照常用行動網路連外。熱點會發 DNS（自動跳出面板時把所有網址指向偵測器），手機多半連不上
+  $('phoneHint').textContent=(s.testchan?'測試通道。':'')+'手機從 assets.anoni.net 下載新版，交給偵測器，偵測器比對 SHA-256 相符才換上。偵測器不必連上其他 Wi-Fi，手機要能上網'+(onUsb()?'':'。手機連著偵測器的 Wi-Fi 時，可能把網址交給偵測器查詢而連不上，建議改用 USB 線連接');
+  $('phoneBtn').disabled=phoneBusy||busy;
   $('netBtn').disabled=!s.netSsid||busy;$('netNowBtn').disabled=!s.netSsid||busy;
   $('autoNow').hidden=!s.autoupd;
   // 下載的進度與結果緊接在按下的按鈕下方。檢查或下載中先收起「開放上傳」，避免看不出提示屬於哪個按鈕
@@ -646,6 +668,40 @@ async function forgetPlace(id){try{toast(await post('/api/places/forget',{id:id}
 async function saveNetWifi(){const n=$('netSsid').value.trim();if(new TextEncoder().encode(n).length>32){toast('Wi-Fi 名稱最多 32 bytes');return;}
   try{toast(await post('/api/net/wifi',{ssid:n,pass:$('netPass').value}));$('netSsid').value='';$('netPass').value='';setTimeout(poll,600);}catch(e){toast('送出失敗，請再試一次');}}
 async function tail(){try{const t=await (await fetch('/api/tail',{cache:'no-store'})).text();$('tail').textContent=t||'（沒有內容）';$('tail').hidden=false;$('tail').scrollTop=1e9;}catch(e){toast('讀取失敗');}}
+// 用手機的網路下載韌體：讀這個語系與通道的 latest.json，下載韌體後帶著 SHA-256 上傳給偵測器。
+// http:// 的網頁不能用 crypto.subtle，SHA-256 由偵測器邊寫邊算
+const CHAN={'zh-TW':'esp32-tracker','zh-CN':'esp32-tracker-zh-cn','en':'esp32-tracker-en'};
+const chanUrl=s=>'https://assets.anoni.net/'+(CHAN[s.lang]||CHAN['zh-TW'])+(s.testchan?'-test':'')+'/';
+// latest.json 的檢查：檔名只能是英數字與 .-_，SHA-256 是 64 個十六進位字元，大小合理
+const manifestOk=m=>!!m&&/^[0-9a-f]{64}$/.test(m.sha256||'')&&/^[A-Za-z0-9._-]+\.bin$/.test(m.file||'')&&m.size>=100000&&m.size<=3145728&&typeof m.build=='string';
+// 建置時間（"Dec  6 2026 10:50:22"）換成可以比大小的數字，同 lib/netupdate/updcheck.h 的 buildKey。讀不懂傳回 0
+function buildKey(b){const r=/^([A-Z][a-z]{2}) +(\d{1,2}) (\d{4}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(b||''),i=r?'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(r[1]):-1;
+  if(!r||i<0||i%3)return 0;return ((((+r[3]*100+i/3+1)*100+ +r[2])*100+ +r[4])*100+ +r[5])*100+ +r[6];}
+const onUsb=()=>location.hostname=='192.168.7.1';
+let phoneBusy=false;
+async function phoneUpdate(){if(phoneBusy)return;phoneBusy=true;$('phoneBtn').disabled=true;
+  const msg=t=>{$('phoneMsg').textContent=t;},bar=v=>{$('phoneBarBox').hidden=v<0;$('phoneBar').style.width=Math.max(0,v)+'%';},done=t=>{msg(t);announce(t);phoneBusy=false;$('phoneBtn').disabled=false;};
+  const base=chanUrl(S);let m;bar(-1);msg('讀取版本資訊');
+  try{m=await (await fetch(base+'latest.json?r='+Math.random().toString(36).slice(2),{cache:'no-store'})).json();}
+  catch(e){done(onUsb()?'手機連不上 assets.anoni.net，確認手機開著行動網路或連著其他能上網的 Wi-Fi':'手機連不上 assets.anoni.net。連著偵測器的 Wi-Fi 時，手機可能把網址交給偵測器查詢，改用 USB 線連接再試一次');return;}
+  if(!manifestOk(m)){done('版本資訊的格式不對，沒有下載');return;}
+  if(m.build==S.build){done('已經是最新版（'+(m.commit||m.build)+'）');return;}
+  // 只往新的版本更新，同從網路更新：用 USB 燒進比較新的版本之後，assets 上的反而是舊版，不換回去
+  const rk=buildKey(m.build),lk=buildKey(S.build);
+  if(!rk||!lk){done('讀不懂建置時間，沒有更新');return;}
+  if(rk<lk){done('assets.anoni.net 上的版本（'+(m.commit||m.build)+'）比目前的舊，沒有更新');return;}
+  let blob;
+  try{const r=await fetch(base+m.file);if(!r.ok)throw 0;
+    if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
+      for(;;){const {done:d,value:v}=await rd.read();if(d)break;parts.push(v);got+=v.length;bar(got*50/m.size);msg('下載 '+(m.commit||m.build)+'：'+Math.round(got/1024)+' / '+Math.round(m.size/1024)+' KB');}
+      blob=new Blob(parts);}
+    else blob=await r.blob();}
+  catch(e){done('下載中斷，請再試一次');return;}
+  if(blob.size!=m.size){done('下載不完整（'+blob.size+' / '+m.size+' bytes），沒有安裝');return;}
+  const fd=new FormData();fd.append('fw',blob,m.file);const x=new XMLHttpRequest();x.open('POST','/update?sha='+m.sha256);
+  x.upload.onprogress=e=>{if(e.lengthComputable){bar(50+e.loaded*50/e.total);msg('交給偵測器：'+Math.round(e.loaded/1024)+' / '+Math.round(e.total/1024)+' KB');}};
+  x.onload=()=>done(x.responseText);x.onerror=()=>done('連線中斷，偵測器可能已經重新開機');
+  msg('交給偵測器');x.send(fd);}
 function otaUpload(){const f=$('fw').files[0];if(!f){toast('先選擇 .bin 檔');return;}
   const fd=new FormData();fd.append('fw',f,f.name);const x=new XMLHttpRequest();x.open('POST','/update');
   x.upload.onprogress=e=>{if(e.lengthComputable){$('otaBar').style.width=(e.loaded/e.total*100)+'%';$('otaMsg').textContent=Math.round(e.loaded/1024)+' / '+Math.round(e.total/1024)+' KB';}};

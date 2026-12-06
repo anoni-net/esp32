@@ -1333,6 +1333,16 @@ cn = '''还没开放上传，先按“开放上传”，再短按探测器的 BO
 en = '''Not allowed yet. Tap “Allow upload”, then briefly press the BOOT button'''
 
 [[s]]
+tw = '''SHA-256 的格式不對'''
+cn = '''SHA-256 的格式不对'''
+en = '''SHA-256 is not in the right format'''
+
+[[s]]
+tw = '''SHA-256 不符，沒有換上新版'''
+cn = '''SHA-256 不符，没有换上新版'''
+en = '''SHA-256 does not match, the new version was not installed'''
+
+[[s]]
 tw = '''上傳中斷'''
 cn = '''上传中断'''
 en = '''Upload aborted'''

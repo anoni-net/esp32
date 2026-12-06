@@ -525,10 +525,11 @@ class Site:
                     shutil.copytree(src, out / kind / t["slug"])
             if t["scenarios"]:
                 for L in self.langs:
-                    self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame")
+                    self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame", cfg["rewrite"])
 
-    def build_frames(self, tool, lang, out):
-        """模擬面板：這個語系的面板網頁，fetch 換成回傳情境的假資料。"""
+    def build_frames(self, tool, lang, out, rewrite=()):
+        """模擬面板：這個語系的面板網頁，fetch 換成回傳情境的假資料。面板裡的網址（例如手機下載韌體的
+        assets.anoni.net）跟一般頁面一樣換成 onion 那側的網址，模擬面板本身不對外連線。"""
         out.mkdir(parents=True, exist_ok=True)
         panel = self.panel_page(tool, lang)
         marker = "<script>\nconst $"
@@ -538,6 +539,8 @@ class Site:
             script = tool["scenarios"].demo_script(s) if lang["code"] == "zh-TW" else tool["scenarios"].demo_script(s, lang=lang["code"])
             page = panel.replace(marker, script + marker, 1)
             page = page.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+            for old, new in rewrite:
+                page = page.replace(old, new)
             (out / f"{s['key']}.html").write_text(page, encoding="utf-8")
 
 

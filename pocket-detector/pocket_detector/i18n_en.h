@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 301;
+constexpr int N = 303;
 constexpr const char* KEYS[N] = {
   "閒置",
   "螢幕關著，正在播放聲音",
@@ -270,6 +270,8 @@ constexpr const char* KEYS[N] = {
   "更新完成，偵測器即將重新開機。重新開機後熱點會自動打開，約 20 秒後重新連上，確認頁尾的版本",
   "正在從網路更新，請等它結束",
   "還沒開放上傳，先按「開放上傳」，再短按偵測器的 BOOT 鍵",
+  "SHA-256 的格式不對",
+  "SHA-256 不符，沒有換上新版",
   "上傳中斷",
   "Wi-Fi 即將關閉，只留藍牙。面板會斷線，要再打開請長按 BOOT 2 秒",
   "Wi-Fi 與藍牙即將關閉",
@@ -573,6 +575,8 @@ constexpr const char* VALS[N] = {
   "Update done, restarting. The hotspot turns back on. Reconnect in about 20 s and check the version at the bottom",
   "Updating online, please wait",
   "Not allowed yet. Tap “Allow upload”, then briefly press the BOOT button",
+  "SHA-256 is not in the right format",
+  "SHA-256 does not match, the new version was not installed",
   "Upload aborted",
   "Wi-Fi going off, Bluetooth stays. Panel disconnects. Hold BOOT 2 s to turn it back on",
   "Wi-Fi, Bluetooth going off",

@@ -205,26 +205,7 @@ static int alertMinRssi = PRESETS[DEFAULT_PRESET].rssi;
 static uint8_t alertMinPresence = PRESETS[DEFAULT_PRESET].presence;
 static uint32_t scanDurationMs = SCAN_DURATION_MS;
 static uint32_t scanIntervalMs = SCAN_INTERVAL_MS;  // 存檔的設定。排程用 effIntervalMs()
-// 巡查模式（patrol.h）：只要出現就列出，不判斷是否跟著你。不存進 NVS，重新開機回到一般模式
-static bool patrolOn = false;
-static uint32_t patrolStartedAt = 0;
-static uint32_t patrolSeen = 0;        // 巡查開始後新看到的追蹤器數
-static uint32_t patrolNewThisScan = 0;  // 這次掃描新看到的，掃描結束後合併成一則提醒
-// 這次巡查讓它響成功的位址。清單最多 MAX_TRACKED 筆，巡查開太久時較早的追蹤器會被擠出清單，
-// 結果跟著消失，響了幾個另外累計（2026-12-07 巡查 26 小時，成功 11 次，清單上只剩 1 個）
-static std::vector<std::string> patrolRang;
-static uint32_t patrolVer = 0;
-// 巡查時自動讓它響：巡查中新出現、響得起來的追蹤器，每個在這次巡查自動響一次，響完繼續巡查。
-// 會讓路人的追蹤器響，面板要先看說明再開啟。不存進 NVS，預設關閉
-static bool patrolSound = false;
-// 巡查紀錄（patrol.h）：每一次巡查一筆，存在 flash，關掉巡查或重新開機後在「歷史」分頁看得到。
-// 巡查中每 2 分鐘，或有新的追蹤器、讓它響的結果變了就存一次，斷電也只少最後一段
-static const char* PATROL_LOG = "/patrol_log.json";
-static const char* PATROL_LOG_TMP = "/patrol_log.json.tmp";
-static const uint32_t PATROL_SAVE_MS = 2UL * 60 * 1000;
-static std::string patrolLog = "[]";
-static bool patrolLogged = false;  // 這次巡查已經存過一筆，之後取代它
-static uint32_t patrolSavedAt = 0, patrolSoundSig = 0, patrolLogVer = 0, patrolStartEpoch = 0;
+#include "patrol_mode.h"  // 巡查模式的狀態，函式在「巡查模式」段
 static uint32_t effIntervalMs() { return patrol::intervalMs(patrolOn, scanIntervalMs); }
 static uint32_t linkIdleMs = LINK_IDLE_OFF_MS;
 static bool wifiScanOn = WIFI_SCAN;
@@ -232,15 +213,7 @@ static bool apLogOn = AP_LOG;
 // 從網址更新韌體時連線的 Wi-Fi，存在 NVS。netPending：等這一輪掃描結束再開始下載
 static String netSsid, netPass;
 static bool netPending = false;
-// 自動更新，預設關閉。開啟後從網址更新不必按 BOOT，上傳檔案仍要按
-static bool autoUpdate = false;
-static bool netAuto = false;      // 這一次檢查是自動更新發起的
-static bool netLastAuto = false;  // 面板顯示的上一次結果是不是自動檢查
-static uint32_t netDoneAt = 0;    // 上一次檢查結束的時間
-static uint32_t autoNextAt = 0;   // 下一次自動檢查的時間
-static bool autoNonetLogged = false;  // 附近沒有 Wi-Fi 連續發生時只記一次
-static String autoSkip;           // 自動安裝後沒有正常開機的建置時間
-static String autoFrom;           // 這次開機是自動更新上來的，更新前的版本
+#include "auto_update.h"  // 自動更新的開關與排程，函式在「韌體更新」段
 static bool testChannel = false;  // 從測試通道（esp32-tracker-test/）更新，預設正式通道
 
 // 測試用：序列埠送 fake on 後，每次掃描加入一個假的追蹤器，不必帶真的追蹤器
@@ -671,16 +644,7 @@ static bool soundBusy = false;
 static std::string soundAddr;
 static String soundMsg;
 static uint32_t soundAt = 0;
-// 發現時自動發聲：觸發警示時自動走 DULT 發聲流程。預設關閉，存在 NVS
-// 自動發聲：0 關閉（只能手動）、1 跟著我移動時（要開移動判斷）、2 也協助周圍的人
-// 2026-11-26 實測，敏感門檻又沒開移動判斷時，辦公室裡不動的 DULT 追蹤器觸發警示，自動響了兩次，
-// 旁人聽到也不知道是誰的。所以只有確認一直跟著你（經過好幾個地點）才自動發聲。
-// 協助周圍的人要自己打開：DULT 追蹤器與主人分開、在很近的距離出現一段時間，也讓它響一次
-static uint8_t autoMode = 0;
-static const int HELP_RSSI = -70;                      // 協助周圍的人：訊號要強於這個值
-static const uint32_t HELP_SPAN_MS = 10UL * 60 * 1000;  // 協助周圍的人：至少出現這麼久
-static const uint8_t AUTO_SOUND_TRIES = 3;
-static std::vector<AutoSoundRec> autoSoundList;
+#include "auto_sound.h"  // 自動發聲的設定與佇列，函式在「自動發聲」段
 static uint32_t linkLastActive = 0;  // 最後一次有手機連著，或剛開啟的時間
 
 // 尋找模式：持續做 1 秒的短掃描，回報指定追蹤器的訊號強度
@@ -2713,36 +2677,7 @@ static void setTestChannel(bool test) {
   publishSnapshot();
 }
 
-static void setAutoUpdate(bool on) {
-  autoUpdate = on;
-  prefs.putBool("autoupd", on);
-  if (on) autoNextAt = millis() + AUTO_FIRST_MS;
-  autoNonetLogged = false;
-  out.printf("OTA,%lu,auto_%s\n", (unsigned long)scanCount, on ? "on" : "off");
-  publishSnapshot();
-}
-
-// 自動更新：時間到了就在背景檢查一次。有人正在用板子、或重新開機會讓偵測中斷時延後
-static void pollAutoUpdate(uint32_t now) {
-  if (!autoUpdate || netSsid.length() == 0 || before(autoNextAt, now)) return;
-  bool wait = probeOn || netPending || netupdate::busy() || webpanel::otaActive || otaWaitUntil ||
-              (webpanel::otaArmedUntil && (int32_t)(webpanel::otaArmedUntil - now) > 0) || roomPending || roomStage ||
-              findOn || findWifi || soundBusy || unackedAlert() ||
-              // 巡查不存進 NVS，重新開機就停了，在外面巡查到一半停掉也不會發現（2026-12-06 一次巡查就這樣中斷）
-              patrolOn;
-  // 手機連著熱點時，連上基地台會換頻道讓手機斷線，重新開機也會打斷正在看的面板
-  if (!wait && linkWifi && WiFi.softAPgetStationNum() > 0) wait = true;
-  for (const auto& t : table) {
-    if (wait) break;
-    if (!t.alerted && trackerPct(t) >= AUTO_DEFER_PCT) wait = true;
-  }
-  if (wait) {
-    autoNextAt = now + AUTO_DEFER_MS;
-    return;
-  }
-  autoNextAt = now + AUTO_FAIL_MS;  // 萬一沒有開始，也不要每一圈都重試
-  requestNetUpdate(false, true);
-}
+#include "auto_update.h"
 
 static void pollNetUpdate() {
   if (netPending && !scanRunning) {
@@ -4134,125 +4069,7 @@ static void finishScanWindow() {
 
 // ---- 巡查模式 ------------------------------------------------------------
 
-// 巡查清單：巡查期間看過的每一個追蹤器（Apple 自家裝置只計數），交給面板的 /api/patrol。
-// 這次掃描有新的追蹤器時，藍牙文字通道合併成一則提醒，記錄寫一行不含位址的 PATROL
-static void patrolRows(std::vector<patrol::Row>& rows, uint32_t& apple) {
-  apple = 0;
-  for (const auto& t : table) {
-    if (t.type == TrackerType::AppleDevice && !t.alerted) {
-      apple++;
-      continue;
-    }
-    patrol::Row r{t.addr, trackerShort(t.type), t.rssi, t.firstSeen, t.lastSeen, t.windows};
-    r.sound = t.sound;  // 讓它響的結果，追蹤器的紀錄沒有時（這次開機前響的）用歷史的
-    if (r.sound < 0)
-      if (const TrackHist* h = findHistory(t.addr)) r.sound = h->sound;
-    rows.push_back(r);
-  }
-  patrol::sortRows(rows);
-}
-
-static void publishPatrolLog() {
-  webpanel::publishPatrolLog(String(patrolLog.c_str()));
-  patrolLogVer++;
-}
-
-// 把這次巡查存成一筆巡查紀錄。final 為 true 是巡查結束時存的最後一筆
-static void savePatrolRecord(uint32_t now, bool final) {
-  std::vector<patrol::Row> rows;
-  uint32_t apple;
-  patrolRows(rows, apple);
-  const std::string rec = patrol::recordJson(!final, patrolStartEpoch, patrolStartedAt, now, patrolSeen, apple, rows,
-                                                patrolRang.size());
-  patrolLog = patrol::upsertLog(patrolLog, rec, patrolLogged);
-  patrolLogged = true;
-  patrolSavedAt = now;
-  if (logMounted && !writeFileAtomic(PATROL_LOG, PATROL_LOG_TMP, String(patrolLog.c_str()))) {
-    out.printf("PATROL,%lu,save_failed\n", (unsigned long)scanCount);
-  }
-  publishPatrolLog();
-}
-
-static void clearPatrolLog() {
-  if (logMounted) FFat.remove(PATROL_LOG);
-  patrolLog = "[]";
-  patrolLogged = false;
-  out.printf("PATROL,%lu,log_cleared\n", (unsigned long)scanCount);
-  flushLog();
-  publishPatrolLog();
-  publishSnapshot();
-}
-
-// 開機時讀出巡查紀錄。上一次開機巡查到一半就斷電的那筆，標成已結束
-static void loadPatrolLog() {
-  if (!logMounted) return;
-  const String raw = readFileText(PATROL_LOG);
-  patrolLog = patrol::closeInterrupted(std::string(raw.c_str()));
-  if (raw.length() && patrolLog != std::string(raw.c_str())) {
-    writeFileAtomic(PATROL_LOG, PATROL_LOG_TMP, String(patrolLog.c_str()));
-  }
-  publishPatrolLog();
-}
-
-static void publishPatrolList(uint32_t now) {
-  std::vector<patrol::Row> rows;
-  uint32_t apple;
-  patrolRows(rows, apple);
-  if (patrolOn) {
-    uint32_t sig = rows.size();
-    for (const auto& r : rows) sig = sig * 31 + (uint8_t)(r.sound + 1);
-    if (!patrolLogged || patrolNewThisScan || sig != patrolSoundSig || now - patrolSavedAt >= PATROL_SAVE_MS) {
-      patrolSoundSig = sig;
-      savePatrolRecord(now, false);
-    }
-  }
-  webpanel::publishPatrol(patrol::json(patrolOn, now, patrolStartedAt, patrolSeen, apple, rows, patrolRang.size(),
-                                           MAX_TRACKED)
-                              .c_str());
-  patrolVer++;
-  if (patrolOn && patrolNewThisScan) {
-    // PATROL,掃描次數,new,這次新出現的數量,巡查開始後看過的數量
-    out.printf("PATROL,%lu,new,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)patrolNewThisScan,
-               (unsigned long)patrolSeen);
-    phonelink::send(String(TR("巡查：新出現 ")) + patrolNewThisScan + TR(" 個追蹤器，這次巡查共看過 ") + patrolSeen +
-                    TR(" 個\n"));
-  }
-  patrolNewThisScan = 0;
-}
-
-// 巡查模式的開關。不存進 NVS。關掉之後回到一般的偵測：巡查期間一直跟著你的追蹤器，
-// 下一次掃描就可能觸發警示，30 分鐘沒出現的在下一次掃描移除
-static void setPatrol(bool on) {
-  if (on == patrolOn) return;
-  if (!on) savePatrolRecord(millis(), true);  // 結束前存下這次巡查的最後一筆
-  patrolOn = on;
-  patrolLogged = false;
-  if (on) {
-    patrolStartedAt = millis();
-    patrolStartEpoch = timeKnown ? epochNow() : 0;
-    patrolSeen = patrolNewThisScan = 0;
-    patrolRang.clear();
-  }
-  // 每個追蹤器在一次巡查裡最多自動響一次：清掉上一次巡查排的
-  autoSoundList.erase(std::remove_if(autoSoundList.begin(), autoSoundList.end(),
-                                     [](const AutoSoundRec& a) { return a.patrol; }),
-                      autoSoundList.end());
-  // PATROL,掃描次數,on 或 off,巡查開始後看過的數量
-  out.printf("PATROL,%lu,%s,%lu\n", (unsigned long)scanCount, on ? "on" : "off", (unsigned long)patrolSeen);
-  flushLog();
-  publishPatrolList(millis());
-  publishSnapshot();
-}
-
-// 巡查時自動讓它響的開關。面板在開啟前先顯示說明，確認後才送出
-static void setPatrolSound(bool on) {
-  if (on == patrolSound) return;
-  patrolSound = on;
-  // PATROL,掃描次數,sound_on 或 sound_off
-  out.printf("PATROL,%lu,%s\n", (unsigned long)scanCount, on ? "sound_on" : "sound_off");
-  flushLog();
-  publishSnapshot();
-}
+#include "patrol_mode.h"
 
 // ---- 讓追蹤器發出聲音 ----------------------------------------------------
 
@@ -4383,83 +4200,7 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
 
 // ---- 自動發聲 ------------------------------------------------------------
 
-// 加進自動發聲的佇列。每個位址只排一次，重新開機前不會再自動響第二次
-static void queueAutoSound(const std::string& addr, bool help, bool patrol) {
-  for (const auto& a : autoSoundList) {
-    if (a.addr == addr) return;
-  }
-  autoSoundList.push_back({addr, 0, false, help, patrol});
-}
-
-// 讓它響的結果也記在追蹤器的紀錄（巡查清單讀它），歷史滿了被擠掉時結果不會跟著消失
-static void noteSoundResult(const std::string& addr, int r) {
-  for (auto& t : table) {
-    if (t.addr == addr) t.sound = (int8_t)r;
-  }
-  if (patrolOn && r == trackersound::OK &&
-      std::find(patrolRang.begin(), patrolRang.end(), addr) == patrolRang.end())
-    patrolRang.push_back(addr);
-}
-
-// 每次掃描完，對一個觸發過警示、這次也有出現的追蹤器自動發聲。找不到、連不上、沒回覆時
-// 之後的掃描再試，最多 AUTO_SOUND_TRIES 次。成功、不支援或明確拒絕就不再嘗試。
-// 一次掃描只處理一個（發聲會讓主程式停住數秒），優先挑嘗試次數最少的，
-// 一直連不上的追蹤器不會卡住其他追蹤器
-static void processAutoSound(uint32_t scanEndMs) {
-  // 巡查中只處理巡查時自動讓它響的，巡查前排進佇列的不在巡查中自己響。一般模式不處理巡查排的
-  const bool patrolRing = patrolOn && patrolSound;
-  if (!patrolRing && (autoMode == 0 || patrolOn)) return;
-  AutoSoundRec* pick = nullptr;
-  for (auto& a : autoSoundList) {
-    if (a.done || a.attempts >= AUTO_SOUND_TRIES) continue;
-    if (a.patrol != patrolRing) continue;
-    bool present = false;
-    for (const auto& t : table) {
-      // 協助周圍的人，發聲時也要在很近的距離
-      // 巡查時自動讓它響也一樣，太遠的響了也分不出是哪一個（patrol::NEAR_RSSI），之後靠近時再試
-      if (t.addr == a.addr && scanEndMs - t.lastSeen < 2000 && (!a.help || t.rssi >= HELP_RSSI) &&
-          (!a.patrol || patrol::nearEnough(t.rssi)))
-        present = true;
-    }
-    if (!present) continue;
-    // 只對可能響得起來的追蹤器發聲：收過 DULT 廣播的、AirTag、Pebblebee，而且廣播接受連線。
-    // 2026-11-25 實測，其他 Apple 裝置 336 次嘗試沒有一次成功，去連它們只會讓偵測停下來，
-    // 又打擾到陌生人的裝置。AirPods 可能正戴在別人耳朵上，不自動發聲
-    TrackHist* h = findHistory(a.addr);
-    const bool capable = h && h->connectable &&
-                         (h->dult || h->hint == trackersound::HINT_AIRTAG || h->type == TrackerType::Pebblebee);
-    if (!capable) {
-      a.done = true;
-      if (h) {
-        h->sound = trackersound::SKIPPED;
-        histDirty = true;
-      }
-      noteSoundResult(a.addr, trackersound::SKIPPED);
-      out.printf("AUTOSOUND,%lu,%s,skip\n", (unsigned long)scanCount, CROWD_MODE ? "-" : a.addr.c_str());
-      continue;
-    }
-    if (!pick || a.attempts < pick->attempts) pick = &a;  // 次數相同時維持觸發警示的先後
-  }
-  if (!pick) return;
-  pick->attempts++;
-  // AUTOSOUND,掃描次數,位址,try 次數,follow（跟著你）、help（協助周圍的人）或 patrol（巡查）
-  out.printf("AUTOSOUND,%lu,%s,try %u,%s\n", (unsigned long)scanCount, CROWD_MODE ? "-" : pick->addr.c_str(),
-             pick->attempts, pick->patrol ? "patrol" : pick->help ? "help" : "follow");
-  // 先提醒帶著板子的人：附近有追蹤器要響了，可以留意四周
-  if (pick->attempts == 1) {
-    for (int i = 0; i < 2; i++) {
-      beep(60);
-      delay(120);
-    }
-    phonelink::send(String(TR("自動發聲：讓附近的")) +
-                    (pick->patrol ? TR("追蹤器（巡查）") : pick->help ? TR("追蹤器（協助周圍的人）") : TR("追蹤器")) +
-                    TR("響，留意四周\n"));
-  }
-  // 產品資訊只對觸發警示或使用者手動選的追蹤器讀取，協助周圍的人與巡查自動響的不讀
-  const trackersound::Result r = soundTracker(pick->addr, !pick->help && !pick->patrol);
-  pick->done = r == trackersound::OK || r == trackersound::NO_SERVICE || r == trackersound::REFUSED ||
-               r == trackersound::NOT_CONNECTABLE;
-}
+#include "auto_sound.h"
 
 // ---- 啟動與主迴圈 --------------------------------------------------------
 

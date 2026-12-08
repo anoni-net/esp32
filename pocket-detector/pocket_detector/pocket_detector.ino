@@ -210,6 +210,9 @@ static bool patrolOn = false;
 static uint32_t patrolStartedAt = 0;
 static uint32_t patrolSeen = 0;        // 巡查開始後新看到的追蹤器數
 static uint32_t patrolNewThisScan = 0;  // 這次掃描新看到的，掃描結束後合併成一則提醒
+// 這次巡查讓它響成功的位址。清單最多 MAX_TRACKED 筆，巡查開太久時較早的追蹤器會被擠出清單，
+// 結果跟著消失，響了幾個另外累計（2026-12-07 巡查 26 小時，成功 11 次，清單上只剩 1 個）
+static std::vector<std::string> patrolRang;
 static uint32_t patrolVer = 0;
 // 巡查時自動讓它響：巡查中新出現、響得起來的追蹤器，每個在這次巡查自動響一次，響完繼續巡查。
 // 會讓路人的追蹤器響，面板要先看說明再開啟。不存進 NVS，預設關閉
@@ -2746,7 +2749,9 @@ static void pollAutoUpdate(uint32_t now) {
   if (!autoUpdate || netSsid.length() == 0 || before(autoNextAt, now)) return;
   bool wait = probeOn || netPending || netupdate::busy() || webpanel::otaActive || otaWaitUntil ||
               (webpanel::otaArmedUntil && (int32_t)(webpanel::otaArmedUntil - now) > 0) || roomPending || roomStage ||
-              findOn || findWifi || soundBusy || unackedAlert();
+              findOn || findWifi || soundBusy || unackedAlert() ||
+              // 巡查不存進 NVS，重新開機就停了，在外面巡查到一半停掉也不會發現（2026-12-06 一次巡查就這樣中斷）
+              patrolOn;
   // 手機連著熱點時，連上基地台會換頻道讓手機斷線，重新開機也會打斷正在看的面板
   if (!wait && linkWifi && WiFi.softAPgetStationNum() > 0) wait = true;
   for (const auto& t : table) {
@@ -4062,7 +4067,8 @@ static void savePatrolRecord(uint32_t now, bool final) {
   std::vector<patrol::Row> rows;
   uint32_t apple;
   patrolRows(rows, apple);
-  const std::string rec = patrol::recordJson(!final, patrolStartEpoch, patrolStartedAt, now, patrolSeen, apple, rows);
+  const std::string rec = patrol::recordJson(!final, patrolStartEpoch, patrolStartedAt, now, patrolSeen, apple, rows,
+                                                patrolRang.size());
   patrolLog = patrol::upsertLog(patrolLog, rec, patrolLogged);
   patrolLogged = true;
   patrolSavedAt = now;
@@ -4105,7 +4111,9 @@ static void publishPatrolList(uint32_t now) {
       savePatrolRecord(now, false);
     }
   }
-  webpanel::publishPatrol(patrol::json(patrolOn, now, patrolStartedAt, patrolSeen, apple, rows).c_str());
+  webpanel::publishPatrol(patrol::json(patrolOn, now, patrolStartedAt, patrolSeen, apple, rows, patrolRang.size(),
+                                           MAX_TRACKED)
+                              .c_str());
   patrolVer++;
   if (patrolOn && patrolNewThisScan) {
     // PATROL,掃描次數,new,這次新出現的數量,巡查開始後看過的數量
@@ -4128,6 +4136,7 @@ static void setPatrol(bool on) {
     patrolStartedAt = millis();
     patrolStartEpoch = timeKnown ? epochNow() : 0;
     patrolSeen = patrolNewThisScan = 0;
+    patrolRang.clear();
   }
   // 每個追蹤器在一次巡查裡最多自動響一次：清掉上一次巡查排的
   autoSoundList.erase(std::remove_if(autoSoundList.begin(), autoSoundList.end(),
@@ -4199,6 +4208,9 @@ static void noteSoundResult(const std::string& addr, int r) {
   for (auto& t : table) {
     if (t.addr == addr) t.sound = (int8_t)r;
   }
+  if (patrolOn && r == trackersound::OK &&
+      std::find(patrolRang.begin(), patrolRang.end(), addr) == patrolRang.end())
+    patrolRang.push_back(addr);
 }
 
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo) {

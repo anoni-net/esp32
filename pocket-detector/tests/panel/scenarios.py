@@ -45,7 +45,7 @@ PATROL_DEMO = {"on": True, "sec": 1260, "seen": 10, "apple": 14, "trk": [
      "first": 600 + i * 60, "ago": 5 + i * 90, "win": 10 - i, "sound": {1: 0, 2: 2}.get(i, -1)} for i in range(10)]}
 # 巡查紀錄（/api/patrol/log），新的在前。位址都是虛構的
 PATROL_LOG_DEMO = [
-    {"on": False, "epoch": 1795540000, "up": 7200, "dur": 2100, "seen": 3, "apple": 12, "rang": 1, "trk": [
+    {"on": False, "epoch": 1795540000, "up": 7200, "dur": 2100, "seen": 2, "apple": 12, "rang": 1, "trk": [
         {"addr": "02:00:00:00:02:01", "type": "DULT", "rssi": -48, "first": 300, "last": 1500, "win": 40, "sound": 0},
         {"addr": "02:00:00:00:02:02", "type": "Tile", "rssi": -82, "first": 900, "last": 960, "win": 3, "sound": 2},
         {"addr": "02:00:00:00:02:03", "type": "SmTag", "rssi": -75, "first": -60, "last": 120, "win": 5, "sound": -1}]},

@@ -55,13 +55,16 @@ static inline void sortRows(std::vector<Row>& v) {
 
 // 給面板的 JSON（/api/patrol）。first、ago 是幾秒前，seen 是巡查開始後新看到的追蹤器數，
 // apple 是沒有列出的 Apple 自家裝置數，near 是面板提示新追蹤器的訊號門檻（NEAR_RSSI），
-// sound 是最近一次讓它響的結果（-1 是沒有響過）。
+// rang 是這次巡查讓它響成功的數量（另外累計，擠出清單的也算），max 是清單最多幾筆（滿了之後
+// 最久沒出現的移出清單），sound 是最近一次讓它響的結果（-1 是沒有響過）。
 // 位址與類型都是偵測器自己產生的文字，不需要跳脫
 static inline std::string json(bool on, uint32_t now, uint32_t startedMs, uint32_t seen, uint32_t apple,
-                               const std::vector<Row>& rows) {
-  char b[160];
-  snprintf(b, sizeof(b), "{\"on\":%s,\"sec\":%lu,\"seen\":%lu,\"apple\":%lu,\"near\":%d,\"trk\":[", on ? "true" : "false",
-           (unsigned long)(on ? (now - startedMs) / 1000 : 0), (unsigned long)seen, (unsigned long)apple, NEAR_RSSI);
+                               const std::vector<Row>& rows, uint32_t rang = 0, uint32_t maxRows = 0) {
+  char b[200];
+  snprintf(b, sizeof(b),
+           "{\"on\":%s,\"sec\":%lu,\"seen\":%lu,\"apple\":%lu,\"near\":%d,\"rang\":%lu,\"max\":%lu,\"trk\":[",
+           on ? "true" : "false", (unsigned long)(on ? (now - startedMs) / 1000 : 0), (unsigned long)seen,
+           (unsigned long)apple, NEAR_RSSI, (unsigned long)rang, (unsigned long)maxRows);
   std::string j = b;
   for (size_t i = 0; i < rows.size(); i++) {
     const Row& r = rows[i];
@@ -81,11 +84,13 @@ static const size_t LOG_MAX_BYTES = 160 * 1024;  // 合計的上限，超過就�
 
 // 一次巡查的紀錄。epoch 是開始的時間（沒對時是 0），up 是開始時開機後的秒數，dur 是巡查多久。
 // 每個追蹤器的 first、last 是巡查開始後的秒數，巡查前就在清單上的是負的。
-// on 為 true 是還在巡查中存的，rang 是讓它響成功的數量
+// on 為 true 是還在巡查中存的，rang 是讓它響成功的數量：清單上響成功的，和另外累計的
+// rangSoFar（擠出清單的也算）取大的
 static inline std::string recordJson(bool on, uint32_t startEpoch, uint32_t startMs, uint32_t now, uint32_t seen,
-                                     uint32_t apple, const std::vector<Row>& rows) {
+                                     uint32_t apple, const std::vector<Row>& rows, uint32_t rangSoFar = 0) {
   uint32_t rang = 0;
   for (const auto& r : rows) rang += r.sound == 0;
+  rang = std::max(rang, rangSoFar);
   char b[200];
   snprintf(b, sizeof(b), "{\"on\":%s,\"epoch\":%lu,\"up\":%lu,\"dur\":%lu,\"seen\":%lu,\"apple\":%lu,\"rang\":%lu,\"trk\":[",
            on ? "true" : "false", (unsigned long)startEpoch, (unsigned long)(startMs / 1000),

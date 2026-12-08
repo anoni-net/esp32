@@ -348,6 +348,14 @@ CASES = {
         if(!resumed) f.push('暫停時要先 resume');
         if(made!=4) f.push('發現新的追蹤器時要排四個音：'+made+'（AudioContext '+beepCtx.state+'）');
         return f;""", {"patrol": PATROL_DEMO}),
+    # 巡查開太久，清單滿了（PT.max）：寫明只列出最近幾個，看過與響了的數量用累計的
+    "patrol_full": ({"patrol": True, "patrolsound": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];
+        if(!$('rule').textContent.includes('清單已經滿了，最多列出 10 個')) f.push('清單滿了要寫明：'+$('rule').textContent);
+        if(!$('say').textContent.includes('看過 25 個')||!$('say').textContent.includes('其中 3 個讓它響成功')) f.push('要用累計的數量：'+$('say').textContent);
+        PT=Object.assign({},PT,{max:160});render();
+        if($('rule').textContent.includes('清單已經滿了')) f.push('沒滿時不該寫清單滿了');
+        return f;""", {"patrol": dict(PATROL_DEMO, max=10, seen=25, rang=3)}),
     # 巡查清單列出讓它響的結果，打開巡查時自動讓它響時頂端寫出響了幾個
     "patrol_sound_result": ({"patrol": True, "patrolsound": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
         const f=[],rows=[...document.querySelectorAll('#trkList > .trk')];
@@ -369,6 +377,11 @@ CASES = {
         if(!ds[1].querySelector('summary').textContent.startsWith('開機後 10 分')) f.push('沒對時要用開機後的時間');
         if(!ds[1].textContent.includes('重新開機')||!ds[1].textContent.includes('這次巡查沒有看到追蹤器')) f.push('中斷的那次要說明');
         if($('plogClear').hidden) f.push('要有刪除的按鈕');
+        if(s0.includes('列出最近')) f.push('清單沒有滿時不寫列出最近幾個：'+s0);
+        // 巡查開太久，清單滿了之後較早的被擠出：看過幾個用累計的，寫明只列出最近幾個
+        const big=JSON.parse(JSON.stringify(PL[0]));big.seen=40;big.rang=6;PL=[big].concat(PL.slice(1));drawPatrolLog();
+        const sb=document.querySelector('#plog details summary').textContent;
+        if(!sb.includes('看過 41 個追蹤器（列出最近 3 個，其餘已經移出清單）')||!sb.includes('響了 6 個')) f.push('清單滿了的摘要不對：'+sb);
         // 新的一筆加進來，使用者打開的那一筆維持打開
         ds[1].open=true;PL=[{on:true,epoch:0,up:9000,dur:60,seen:0,apple:0,rang:0,trk:[]}].concat(PL);drawPatrolLog();
         const opened=[...document.querySelectorAll('#plog details')].filter(d=>d.open).map(d=>d.dataset.a);

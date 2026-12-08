@@ -54,7 +54,9 @@ int main() {
   CHECK(n == 4);
   rows[0].sound = 0;  // 讓它響的結果也給面板
   CHECK(json(true, 11000, 1000, 4, 7, rows).find("\"addr\":\"02:00:00:00:00:03\",\"type\":\"DULT\",\"rssi\":-90,\"first\":8,\"ago\":8,\"win\":1,\"sound\":0}") != std::string::npos);
-  CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"near\":-80,\"trk\":[]}");
+  CHECK(json(false, 5000, 1000, 0, 0, {}) == "{\"on\":false,\"sec\":0,\"seen\":0,\"apple\":0,\"near\":-80,\"rang\":0,\"max\":0,\"trk\":[]}");
+  // 讓它響成功的數量另外累計（擠出清單的也算），清單的上限給面板寫明清單滿了
+  CHECK(json(true, 11000, 1000, 4, 7, rows, 3, 160).find("\"near\":-80,\"rang\":3,\"max\":160,\"trk\":[{") != std::string::npos);
 
   // 巡查時自動讓它響與面板提示的訊號門檻
   CHECK(nearEnough(-80) && nearEnough(-60) && !nearEnough(-81) && !nearEnough(-95));
@@ -67,6 +69,9 @@ int main() {
     CHECK(rec.find("{\"on\":false,\"epoch\":1795500000,\"up\":3,\"dur\":120,\"seen\":1,\"apple\":9,\"rang\":1,\"trk\":[") == 0);
     CHECK(rec.find("\"first\":1,\"last\":61,\"win\":5,\"sound\":0}") != std::string::npos);
     CHECK(rec.find("\"first\":-2,\"last\":6,\"win\":2,\"sound\":7}") != std::string::npos);
+    // 響成功的追蹤器被擠出清單時，用另外累計的數量；累計的比清單上的少時用清單上的
+    CHECK(recordJson(false, 1795500000, 3000, 123000, 1, 9, r, 4).find("\"rang\":4,") != std::string::npos);
+    CHECK(recordJson(false, 1795500000, 3000, 123000, 1, 9, r, 0).find("\"rang\":1,") != std::string::npos);
   }
   // 合併：新的在前，同一次巡查取代第一筆，超過 10 筆丟最舊的
   {

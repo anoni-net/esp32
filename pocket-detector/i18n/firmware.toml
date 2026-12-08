@@ -3,6 +3,31 @@
 # 格式與規則見 tools/i18n_lib.py
 
 [[s]]
+tw = '''自動發聲：讓附近的'''
+cn = '''自动发声：让附近的'''
+en = '''Auto ring: making a nearby '''
+
+[[s]]
+tw = '''追蹤器（巡查）'''
+cn = '''追踪器（巡查）'''
+en = '''tracker (patrol)'''
+
+[[s]]
+tw = '''追蹤器（協助周圍的人）'''
+cn = '''追踪器（协助周围的人）'''
+en = '''tracker (helping people nearby)'''
+
+[[s]]
+tw = '''追蹤器'''
+cn = '''追踪器'''
+en = '''tracker'''
+
+[[s]]
+tw = '''響，留意四周\n'''
+cn = '''响，留意四周\n'''
+en = ''' ring, look around\n'''
+
+[[s]]
 tw = '''閒置'''
 cn = '''闲置'''
 en = '''Idle'''
@@ -163,6 +188,21 @@ cn = '''…'''
 en = '''…'''
 
 [[s]]
+tw = '''巡查：新出現 '''
+cn = '''巡查：新出现 '''
+en = '''Patrol: '''
+
+[[s]]
+tw = ''' 個追蹤器，這次巡查共看過 '''
+cn = ''' 个追踪器，这次巡查共看过 '''
+en = ''' new tracker(s), seen on this patrol so far: '''
+
+[[s]]
+tw = ''' 個\n'''
+cn = ''' 个\n'''
+en = '''\n'''
+
+[[s]]
 tw = '''Apple Find My（與主人分開）'''
 cn = '''Apple Find My（与主人分开）'''
 en = '''Apple Find My (separated from owner)'''
@@ -203,31 +243,6 @@ cn = '''（会议室检查）'''
 en = ''' (meeting room check)'''
 
 [[s]]
-tw = '''（'''
-cn = '''（'''
-en = ''' ('''
-
-[[s]]
-tw = '''）'''
-cn = '''）'''
-en = ''')'''
-
-[[s]]
-tw = '''，藍牙'''
-cn = '''，蓝牙'''
-en = ''', Bluetooth'''
-
-[[s]]
-tw = '''，'''
-cn = '''，'''
-en = ''', '''
-
-[[s]]
-tw = '''，Wi-Fi 頻道 '''
-cn = '''，Wi-Fi 信道 '''
-en = ''', Wi-Fi channel '''
-
-[[s]]
 tw = '''掃描 #'''
 cn = '''扫描 #'''
 en = '''Scan #'''
@@ -236,11 +251,6 @@ en = '''Scan #'''
 tw = '''，記錄中的追蹤器 '''
 cn = '''，记录中的追踪器 '''
 en = ''', trackers on record: '''
-
-[[s]]
-tw = ''' 個\n'''
-cn = ''' 个\n'''
-en = '''\n'''
 
 [[s]]
 tw = '''!!! 有未確認的警示，輸入 ack 確認\n'''
@@ -618,6 +628,11 @@ cn = '''[可以留意] '''
 en = '''[Worth noting] '''
 
 [[s]]
+tw = '''，'''
+cn = '''，'''
+en = ''', '''
+
+[[s]]
 tw = ''' dBm：'''
 cn = ''' dBm：'''
 en = ''' dBm: '''
@@ -638,14 +653,24 @@ cn = '''无法识别的指令，输入 help 查看指令\n'''
 en = '''Unknown command, type help for commands\n'''
 
 [[s]]
-tw = '''巡查：新出現 '''
-cn = '''巡查：新出现 '''
-en = '''Patrol: '''
+tw = '''（'''
+cn = '''（'''
+en = ''' ('''
 
 [[s]]
-tw = ''' 個追蹤器，這次巡查共看過 '''
-cn = ''' 个追踪器，这次巡查共看过 '''
-en = ''' new tracker(s), seen on this patrol so far: '''
+tw = '''）'''
+cn = '''）'''
+en = ''')'''
+
+[[s]]
+tw = '''，藍牙'''
+cn = '''，蓝牙'''
+en = ''', Bluetooth'''
+
+[[s]]
+tw = '''，Wi-Fi 頻道 '''
+cn = '''，Wi-Fi 信道 '''
+en = ''', Wi-Fi channel '''
 
 [[s]]
 tw = '''追蹤器的廠商與型號：'''
@@ -716,31 +741,6 @@ en = '''No reply from tracker after command'''
 tw = '''追蹤器拒絕：'''
 cn = '''追踪器拒绝：'''
 en = '''Tracker refused: '''
-
-[[s]]
-tw = '''自動發聲：讓附近的'''
-cn = '''自动发声：让附近的'''
-en = '''Auto ring: making a nearby '''
-
-[[s]]
-tw = '''追蹤器（巡查）'''
-cn = '''追踪器（巡查）'''
-en = '''tracker (patrol)'''
-
-[[s]]
-tw = '''追蹤器（協助周圍的人）'''
-cn = '''追踪器（协助周围的人）'''
-en = '''tracker (helping people nearby)'''
-
-[[s]]
-tw = '''追蹤器'''
-cn = '''追踪器'''
-en = '''tracker'''
-
-[[s]]
-tw = '''響，留意四周\n'''
-cn = '''响，留意四周\n'''
-en = ''' ring, look around\n'''
 
 [[s]]
 tw = '''MV＋數字'''

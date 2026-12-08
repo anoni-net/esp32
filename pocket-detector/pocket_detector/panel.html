@@ -588,6 +588,18 @@ function render(){
   const pl=s.patrol&&PT?PT.trk||[]:[],pfull=!!(PT&&PT.max&&pl.length>=PT.max),
     pn=Math.max(pl.length,PT?(PT.seen||0)+pl.filter(t=>t.first>(PT.sec||0)).length:0),
     prang=s.patrol&&PT?Math.max(PT.rang||0,pl.filter(t=>t.sound==0).length):0;
+  renderStatus(s,alert,list,acked,pn,prang);
+  renderLinks(s);
+  renderChips(s);
+  renderTrackers(s,list,pfull);
+  renderFind(s);
+  renderMarks(s);
+  renderSettings(s);
+  renderUpdate(s);
+  renderRoom(s);
+}
+// 頂端的狀態、說明與上一次掃描
+function renderStatus(s,alert,list,acked,pn,prang){
   $('state').textContent=s.patrol&&!alert?'巡查中':alert?'警示':acked?'已確認':list.length?'觀察中':'沒有發現';
   $('say').textContent=s.patrol&&!alert?'巡查模式不判斷是否跟著你，也不警示。'+(pn?'這次巡查看過 '+pn+' 個追蹤器，列在下方，可以讓它響。'+(s.patrolsound&&prang?'其中 '+prang+' 個讓它響成功。':''):'還沒有看到追蹤器。'):alert?'有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。':acked?'你確認過的追蹤器還在附近，可以尋找它或讓它響。':list.length?'附近有 '+list.length+' 個追蹤器，還沒達到警示條件。':'附近沒有發現追蹤器。';
   noteState(alert?'alert':acked?'acked':list.length?'watch':'safe');
@@ -596,6 +608,9 @@ function render(){
   beat=s.scan?{ago:s.scanAgo||0,at:Date.now(),iv:s.every||s.interval||30,dur:s.duration||5}:null;tickBeat();
   // 周圍環境：上一次掃描收到幾個藍牙裝置（只計數，不記位址），開著移動判斷時加上基地台
   $('env').textContent=s.scan?'上一次掃描收到藍牙裝置 '+s.bleNow+' 個'+(s.wifiscan?'、Wi-Fi 基地台 '+s.wifiNow+' 個':''):'';
+}
+// 連線：藍牙、熱點與 USB 線
+function renderLinks(s){
   $('linkInfo').textContent='Wi-Fi 開啟，'+(s.bleOn?(s.bleSecure?'藍牙已配對連線':s.bleConnected?'藍牙等待配對':'藍牙開啟'):'藍牙關閉');
   sw('sw_ble',s.bleOn);$('pinRow').hidden=!s.bleOn;
   $('bleInfo').textContent=!s.bleOn?'關閉。開啟後可以用藍牙終端機 App 連線送指令，不佔用手機的 Wi-Fi':s.bleSecure?'已配對連線':s.bleConnected?'手機連上了，等待輸入配對碼':'開啟中，等待手機連線';
@@ -604,6 +619,9 @@ function render(){
   if(s.wifi===false){$('wifiInfo').textContent='關閉中。這個面板經由 USB 線連線，熱點關著也能用';$('wifiBtn').textContent='開啟';}
   else{$('wifiInfo').textContent=viaUsb?'開啟中。這個面板經由 USB 線連線，關閉熱點不會斷線':'開啟中，這個面板就是經由它連線。'+(s.bleOn?'關閉後只留藍牙':'關閉後全部關閉')+'，面板會斷線，要再打開請長按 BOOT 2 秒';if(!$('wifiBtn')._armed)$('wifiBtn').textContent='關閉';}
   $('usbInfo').textContent=s.usb?(viaUsb?'已連上，這個面板就是經由 USB 線連線（http://192.168.7.1）':'有手機或電腦用 USB 線接著，在那台裝置打開 http://192.168.7.1'):'用 USB 線把手機接到偵測器標「USB」的孔，用瀏覽器打開 http://192.168.7.1，不必開 Wi-Fi 熱點。iPhone 要 USB-C 的機型、iOS 17 以上';
+}
+// 狀態下方的標籤
+function renderChips(s){
   const chips=[];
   if(s.mode=='stats')chips.push('統計模式');else if(s.mode=='crowd')chips.push('人流計數模式');
   if(s.needPlaces)chips.push((s.moving?'移動中':'停留中')+'，'+(!s.placeId?'還沒掃描到基地台':s.placeName||'地點 #'+s.placeId));
@@ -615,9 +633,15 @@ function render(){
   if(s.meetPhase)chips.push(s.meetAlert?'<span class="chip warn">會議室檢查：有多出來的裝置</span>':s.meetCaution?'會議室檢查：留意 Wi-Fi 的動靜':'會議室檢查中');
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
   $('chips').innerHTML=chips.map(c=>c.startsWith('<')?c:'<span class="chip">'+c+'</span>').join('');
+}
+// 追蹤器清單與清單下方的規則說明
+function renderTrackers(s,list,pfull){
   drawRadar(list);drawList();
   $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'+(pfull?'清單已經滿了，最多列出 '+PT.max+' 個，之後最久沒再出現的會移出清單，巡查紀錄也只留下清單上的，讓它響成功的數量照常累計。':''):(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
   $('appleNote').textContent=s.patrol?(PT&&PT.apple?'另有 '+PT.apple+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。':''):s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
+}
+// 尋找
+function renderFind(s){
   // 尋找
   showFind(s.findOn);if(!s.findOn&&beepOn){beepOn=false;}beepUi();
   if(s.findOn){$('findWhat').textContent='尋找 '+(s.findLabel||(TYPE[s.findType]||'追蹤器')+' '+s.findAddr);$('findSoundBtn').hidden=!!s.findLabel;
@@ -625,11 +649,17 @@ function render(){
     $('findBar').style.width=s.findSeen?Math.max(0,Math.min(100,(s.findRssi+100)*100/60))+'%':'0';
     $('findNote').textContent=(s.findSeen?(s.findAgo<=2?'訊號持續更新中':'已經 '+s.findAgo+' 秒沒收到，可能離開範圍或換了位址'):(s.findWifi?'還沒收到它送出的訊號。Wi-Fi 裝置正在傳資料時才能收到，攝影機通常幾秒就會送一次':'還沒收到這個位址的廣播'))+'，'+mins(s.findLeft)+'後自動結束';
     $('findSound').innerHTML=soundLine({addr:s.findAddr});$('findSoundBtn').disabled=s.soundBusy;}
+}
+// 記號與時間
+function renderMarks(s){
   // 記號
   $('markNote').textContent=s.logOn?'按下的時間與文字寫進 flash 記錄，之後用來對照追蹤器何時出現。':'flash 記錄暫停中，記號只留在記憶體，重新開機就消失。要保存請到設定打開「寫入記錄」。';
   $('recent').innerHTML=(s.recent||[]).length?s.recent.slice().reverse().map(m=>'<li><span class="t num">'+(m.epoch?fmt(m.epoch):'開機後 '+Math.floor(m.uptime/60)+' 分')+'</span><span>'+esc(m.label||'記號 #'+m.n)+'</span></li>').join(''):'<li class="mute">還沒有記號</li>';
   $('clock').textContent=s.timeKnown?'偵測器的時間 '+fmt(s.epoch):'還沒對時';
   if(!s.timeKnown&&!synced)syncTime(false);
+}
+// 設定、記錄、版本與記憶體
+function renderSettings(s){
   // 設定
   seg('seg_preset','preset',PRESET.map((p,i)=>[i,p[0]]),s.preset);$('presetInfo').textContent=(PRESET[s.preset]||['',''])[1]+'，切換後追蹤器重新累計';
   seg('seg_interval','interval',[[15,'15 秒'],[30,'30 秒'],[60,'60 秒']],s.interval);
@@ -654,6 +684,9 @@ function render(){
   const mm=s.mem||[];$('memInfo').textContent=mm.length?'記憶體：內部剩 '+Math.round(mm[0]/1024)+' KB（最大連續 '+Math.round(mm[1]/1024)+' KB，開機以來最低 '+Math.round(mm[2]/1024)+' KB），PSRAM 剩 '+(mm[3]/1048576).toFixed(1)+' MB'+(mm[4]||mm[5]?'。上次網址更新的加密連線用了 PSRAM '+Math.round(mm[4]/1024)+' KB、內部 '+Math.round(mm[5]/1024)+' KB':''):'';
   // 名稱一行，版本與建置時間各自不拆開，寬度不夠時只在兩段之間換行
   $('foot').innerHTML='<span>'+esc(s.apName)+'</span><br><span>韌體版本 '+esc(s.rev)+'</span>，<span>建置於 '+esc(s.build)+'</span>';
+}
+// 韌體更新
+function renderUpdate(s){
   // 等 BOOT 確認打開自動更新或接收測試版時，提示顯示在那個開關下方，韌體更新那一列照常
   const otaSt=s.bootWhat?0:s.otaState,cf='請在 '+s.otaLeft+' 秒內短按一下偵測器的 BOOT 鍵確認，燈號正在快閃紫色。沒有按就維持關閉';
   $('cf_autoupd').hidden=s.bootWhat!=1;$('cf_testchan').hidden=s.bootWhat!=2;if(s.bootWhat)$('cf_'+(s.bootWhat==1?'autoupd':'testchan')).textContent=cf;
@@ -685,6 +718,9 @@ function render(){
   $('netMsg').textContent=(s.netLastAuto&&ns>=4?'自動檢查（'+mins(s.netAgo)+'前）：':'')+(ns==7?'附近沒有 Wi-Fi「'+s.netSsid+'」，稍後再試':ns==1?'連線到 Wi-Fi「'+s.netSsid+'」，手機可能斷線幾秒':ns==2?'讀取版本資訊':ns==3?'下載 '+(s.netRev||s.netBuild||'新版')+'：'+Math.round(s.netGot/1024)+' / '+Math.round(s.netTotal/1024)+' KB':ns==4?'下載完成，正在重新開機換成 '+(s.netRev||s.netBuild):ns==5?(s.netNote&&s.netMsg?s.netMsg:'已經是最新版（'+(s.netRev||s.netBuild)+'）'):ns==6?'沒有更新：'+s.netMsg:'');
   // 自己按了更新才讀出進度與結果，背景的自動檢查不打斷
   if(ns!=lastNs){lastNs=ns;if(netAsked&&ns)announce(ns==3?'開始下載新版':$('netMsg').textContent);if(ns>=4)netAsked=false;}
+}
+// 房間檢查
+function renderRoom(s){
   // 房間
   sw('sw_roomlog',s.roomlog);$('roomBtn').disabled=s.roomState>0;
   $('roomMsg').textContent=s.roomState==1?'藍牙掃描中，約 '+Math.max(0,s.roomLeft-(s.roomEst-15))+' 秒後熱點關閉，剩下約 '+mins(s.roomLeft):s.roomState>1?'熱點關閉中，Wi-Fi 監聽約 '+mins(s.roomLeft)+'後完成':'';

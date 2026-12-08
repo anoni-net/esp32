@@ -213,15 +213,7 @@ static bool apLogOn = AP_LOG;
 // 從網址更新韌體時連線的 Wi-Fi，存在 NVS。netPending：等這一輪掃描結束再開始下載
 static String netSsid, netPass;
 static bool netPending = false;
-// 自動更新，預設關閉。開啟後從網址更新不必按 BOOT，上傳檔案仍要按
-static bool autoUpdate = false;
-static bool netAuto = false;      // 這一次檢查是自動更新發起的
-static bool netLastAuto = false;  // 面板顯示的上一次結果是不是自動檢查
-static uint32_t netDoneAt = 0;    // 上一次檢查結束的時間
-static uint32_t autoNextAt = 0;   // 下一次自動檢查的時間
-static bool autoNonetLogged = false;  // 附近沒有 Wi-Fi 連續發生時只記一次
-static String autoSkip;           // 自動安裝後沒有正常開機的建置時間
-static String autoFrom;           // 這次開機是自動更新上來的，更新前的版本
+#include "auto_update.h"  // 自動更新的開關與排程，函式在「韌體更新」段
 static bool testChannel = false;  // 從測試通道（esp32-tracker-test/）更新，預設正式通道
 
 // 測試用：序列埠送 fake on 後，每次掃描加入一個假的追蹤器，不必帶真的追蹤器
@@ -2685,36 +2677,7 @@ static void setTestChannel(bool test) {
   publishSnapshot();
 }
 
-static void setAutoUpdate(bool on) {
-  autoUpdate = on;
-  prefs.putBool("autoupd", on);
-  if (on) autoNextAt = millis() + AUTO_FIRST_MS;
-  autoNonetLogged = false;
-  out.printf("OTA,%lu,auto_%s\n", (unsigned long)scanCount, on ? "on" : "off");
-  publishSnapshot();
-}
-
-// 自動更新：時間到了就在背景檢查一次。有人正在用板子、或重新開機會讓偵測中斷時延後
-static void pollAutoUpdate(uint32_t now) {
-  if (!autoUpdate || netSsid.length() == 0 || before(autoNextAt, now)) return;
-  bool wait = probeOn || netPending || netupdate::busy() || webpanel::otaActive || otaWaitUntil ||
-              (webpanel::otaArmedUntil && (int32_t)(webpanel::otaArmedUntil - now) > 0) || roomPending || roomStage ||
-              findOn || findWifi || soundBusy || unackedAlert() ||
-              // 巡查不存進 NVS，重新開機就停了，在外面巡查到一半停掉也不會發現（2026-12-06 一次巡查就這樣中斷）
-              patrolOn;
-  // 手機連著熱點時，連上基地台會換頻道讓手機斷線，重新開機也會打斷正在看的面板
-  if (!wait && linkWifi && WiFi.softAPgetStationNum() > 0) wait = true;
-  for (const auto& t : table) {
-    if (wait) break;
-    if (!t.alerted && trackerPct(t) >= AUTO_DEFER_PCT) wait = true;
-  }
-  if (wait) {
-    autoNextAt = now + AUTO_DEFER_MS;
-    return;
-  }
-  autoNextAt = now + AUTO_FAIL_MS;  // 萬一沒有開始，也不要每一圈都重試
-  requestNetUpdate(false, true);
-}
+#include "auto_update.h"
 
 static void pollNetUpdate() {
   if (netPending && !scanRunning) {

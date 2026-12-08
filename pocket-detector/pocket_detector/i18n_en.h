@@ -4,6 +4,11 @@
 namespace i18n {
 constexpr int N = 303;
 constexpr const char* KEYS[N] = {
+  "自動發聲：讓附近的",
+  "追蹤器（巡查）",
+  "追蹤器（協助周圍的人）",
+  "追蹤器",
+  "響，留意四周\n",
   "閒置",
   "螢幕關著，正在播放聲音",
   "螢幕亮著",
@@ -147,11 +152,6 @@ constexpr const char* KEYS[N] = {
   "送出發聲指令失敗",
   "送出指令後追蹤器沒有回覆",
   "追蹤器拒絕：",
-  "自動發聲：讓附近的",
-  "追蹤器（巡查）",
-  "追蹤器（協助周圍的人）",
-  "追蹤器",
-  "響，留意四周\n",
   "MV＋數字",
   "監聽期間沒有收到它送出的資料，訊號強度不明，多半在隔壁或更遠\n",
   "訊號很弱（",
@@ -309,6 +309,11 @@ constexpr const char* KEYS[N] = {
   "無法建立下載的工作",
 };
 constexpr const char* VALS[N] = {
+  "Auto ring: making a nearby ",
+  "tracker (patrol)",
+  "tracker (helping people nearby)",
+  "tracker",
+  " ring, look around\n",
   "Idle",
   "Screen off, playing audio",
   "Screen on",
@@ -452,11 +457,6 @@ constexpr const char* VALS[N] = {
   "Ring command failed",
   "No reply from tracker after command",
   "Tracker refused: ",
-  "Auto ring: making a nearby ",
-  "tracker (patrol)",
-  "tracker (helping people nearby)",
-  "tracker",
-  " ring, look around\n",
   "MV+digits",
   "No data heard from it, signal strength unknown, probably next door or farther\n",
   "Weak signal (",

@@ -20,6 +20,12 @@ namespace patrol {
 
 static const uint32_t PATROL_INTERVAL_MS = 15000;
 
+// 巡查時自動讓它響與面板的新追蹤器提示，只看訊號強於這個值的追蹤器（大約幾公尺內）。
+// 2026-12-06 兩次帶出門巡查，自動讓它響成功的都在 -92 到 -96 dBm，響的是很遠的路人包包，
+// 分不出是哪一個。一路上新出現的追蹤器，訊號強過 -80 dBm 的約十分之一
+static const int NEAR_RSSI = -80;
+static inline bool nearEnough(int rssi) { return rssi >= NEAR_RSSI; }
+
 // 追蹤器的紀錄要不要保留：巡查中，Apple 自家裝置以外的一律保留，其他照原本 forgetMs 移除
 static inline bool keep(bool patrolOn, bool appleDevice, uint32_t now, uint32_t lastSeen, uint32_t forgetMs) {
   if (patrolOn && !appleDevice) return true;
@@ -48,18 +54,23 @@ static inline void sortRows(std::vector<Row>& v) {
 }
 
 // 給面板的 JSON（/api/patrol）。first、ago 是幾秒前，seen 是巡查開始後新看到的追蹤器數，
-// apple 是沒有列出的 Apple 自家裝置數。位址與類型都是偵測器自己產生的文字，不需要跳脫
+// apple 是沒有列出的 Apple 自家裝置數，near 是面板提示新追蹤器的訊號門檻（NEAR_RSSI），
+// rang 是這次巡查讓它響成功的數量（另外累計，擠出清單的也算），max 是清單最多幾筆（滿了之後
+// 最久沒出現的移出清單），sound 是最近一次讓它響的結果（-1 是沒有響過）。
+// 位址與類型都是偵測器自己產生的文字，不需要跳脫
 static inline std::string json(bool on, uint32_t now, uint32_t startedMs, uint32_t seen, uint32_t apple,
-                               const std::vector<Row>& rows) {
-  char b[160];
-  snprintf(b, sizeof(b), "{\"on\":%s,\"sec\":%lu,\"seen\":%lu,\"apple\":%lu,\"trk\":[", on ? "true" : "false",
-           (unsigned long)(on ? (now - startedMs) / 1000 : 0), (unsigned long)seen, (unsigned long)apple);
+                               const std::vector<Row>& rows, uint32_t rang = 0, uint32_t maxRows = 0) {
+  char b[200];
+  snprintf(b, sizeof(b),
+           "{\"on\":%s,\"sec\":%lu,\"seen\":%lu,\"apple\":%lu,\"near\":%d,\"rang\":%lu,\"max\":%lu,\"trk\":[",
+           on ? "true" : "false", (unsigned long)(on ? (now - startedMs) / 1000 : 0), (unsigned long)seen,
+           (unsigned long)apple, NEAR_RSSI, (unsigned long)rang, (unsigned long)maxRows);
   std::string j = b;
   for (size_t i = 0; i < rows.size(); i++) {
     const Row& r = rows[i];
-    snprintf(b, sizeof(b), "%s{\"addr\":\"%s\",\"type\":\"%s\",\"rssi\":%d,\"first\":%lu,\"ago\":%lu,\"win\":%u}",
+    snprintf(b, sizeof(b), "%s{\"addr\":\"%s\",\"type\":\"%s\",\"rssi\":%d,\"first\":%lu,\"ago\":%lu,\"win\":%u,\"sound\":%d}",
              i ? "," : "", r.addr.c_str(), r.type, r.rssi, (unsigned long)((now - r.firstMs) / 1000),
-             (unsigned long)((now - r.lastMs) / 1000), (unsigned)r.windows);
+             (unsigned long)((now - r.lastMs) / 1000), (unsigned)r.windows, (int)r.sound);
     j += b;
   }
   j += "]}";
@@ -73,11 +84,13 @@ static const size_t LOG_MAX_BYTES = 160 * 1024;  // 合計的上限，超過就�
 
 // 一次巡查的紀錄。epoch 是開始的時間（沒對時是 0），up 是開始時開機後的秒數，dur 是巡查多久。
 // 每個追蹤器的 first、last 是巡查開始後的秒數，巡查前就在清單上的是負的。
-// on 為 true 是還在巡查中存的，rang 是讓它響成功的數量
+// on 為 true 是還在巡查中存的，rang 是讓它響成功的數量：清單上響成功的，和另外累計的
+// rangSoFar（擠出清單的也算）取大的
 static inline std::string recordJson(bool on, uint32_t startEpoch, uint32_t startMs, uint32_t now, uint32_t seen,
-                                     uint32_t apple, const std::vector<Row>& rows) {
+                                     uint32_t apple, const std::vector<Row>& rows, uint32_t rangSoFar = 0) {
   uint32_t rang = 0;
   for (const auto& r : rows) rang += r.sound == 0;
+  rang = std::max(rang, rangSoFar);
   char b[200];
   snprintf(b, sizeof(b), "{\"on\":%s,\"epoch\":%lu,\"up\":%lu,\"dur\":%lu,\"seen\":%lu,\"apple\":%lu,\"rang\":%lu,\"trk\":[",
            on ? "true" : "false", (unsigned long)startEpoch, (unsigned long)(startMs / 1000),

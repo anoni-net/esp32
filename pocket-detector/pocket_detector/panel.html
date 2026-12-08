@@ -41,6 +41,12 @@ svg.radar{width:132px;height:132px;grid-row:2/4;grid-column:2}
 .beatbar i{display:block;height:100%;width:0;background:rgba(255,255,255,.75);transition:width .5s linear}
 body.off .beatbar{visibility:hidden}
 body.sub .top{padding:10px 0 12px}body.sub .state{font-size:26px}body.sub .radar,body.sub .say,body.sub .chips,body.sub .env{display:none}
+/* 巡查發現新的追蹤器：頂端閃三下，提示列留 60 秒。減少動態效果時不閃，只顯示提示列 */
+.newtrk{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 8px 8px 14px;border-radius:12px;background:#fff;color:var(--hwatch);font-weight:700;font-size:15px}
+.newtrk[hidden]{display:none}
+.newtrk button{min-height:32px;padding:4px 12px;border-radius:999px;background:var(--hwatch);color:#fff;font-weight:600}
+.top.flash{animation:ptflash .5s ease-in-out 3}
+@keyframes ptflash{50%{filter:brightness(1.5)}}
 .actbar{display:none;gap:8px;margin-top:12px;grid-column:1/-1}
 body.alert .actbar,body.acked .actbar{display:flex}body.acked .actbar .ack{display:none}body.off .actbar{display:none}
 .actbar button{flex:1;background:#fff;color:var(--halert);font-weight:700;border-radius:12px;padding:12px 6px}
@@ -152,6 +158,7 @@ section[hidden]{display:none}
 <div class="say" id="say"></div>
 <div class="env num" id="env"></div>
 <div class="chips" id="chips"></div>
+<div class="newtrk" id="ptNew" role="alert" hidden><span id="ptNewTxt"></span><button onclick="ptNewHide();showTab('scan')">看清單</button></div>
 <div class="beatbar" aria-hidden="true"><i id="beatBar"></i></div>
 <div class="actbar"><button class="ack" onclick="act('/api/ack')">確認警示</button><button onclick="alertFind()">尋找它</button><button onclick="alertSound()">讓它響</button></div>
 </div></header>
@@ -159,9 +166,10 @@ section[hidden]{display:none}
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
 <div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測，每次巡查的清單保留在「歷史」分頁的巡查紀錄。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
-<div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
-<div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
-<div class="inline"><button class="b main" onclick="$('psBox').hidden=true;act('/api/set',{key:'patrolsound',on:1})">我了解，開啟</button><button class="b" onclick="$('psBox').hidden=true">取消</button></div></div></div>
+<div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，靠近到訊號強於 -80 dBm 時自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
+<div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），靠近到訊號強於 -80 dBm（大約幾公尺內）時讓它響一次，太遠的響了也分不出是哪一個，所以不響。每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
+<div class="inline"><button class="b main" onclick="$('psBox').hidden=true;act('/api/set',{key:'patrolsound',on:1})">我了解，開啟</button><button class="b" onclick="$('psBox').hidden=true">取消</button></div></div>
+<div class="row set"><div><div class="lbl" id="chimeLbl">巡查發現時面板出聲</div><div class="mute">巡查中附近出現新的追蹤器（訊號強於 -80 dBm）時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。</div></div><button class="sw" role="switch" id="sw_chime" aria-labelledby="chimeLbl" onclick="chimeToggle()"></button></div></div>
 <h2 id="trkHead">附近的追蹤器</h2>
 <div class="rows" id="trkList"><div class="empty">讀取中</div></div>
 <p class="note" id="rule"></p>
@@ -401,13 +409,15 @@ let beepOn=false,beepCtx=null,beepTimer=0;
 // 傳回 [間隔 ms, 音高 Hz]，沒有訊號或超過 5 秒沒收到時傳回 null。-95 dBm 以下最慢，-40 dBm 以上最快
 function beepPlan(s){if(!s||!s.findOn||!s.findSeen||s.findAgo>5)return null;
   const k=Math.max(0,Math.min(1,(s.findRssi+95)/55));return [Math.round(1400-1280*k),Math.round(500+900*k)];}
-function beepOnce(hz){if(!beepCtx)return;const t=beepCtx.currentTime,o=beepCtx.createOscillator(),g=beepCtx.createGain();
-  o.frequency.value=hz;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);
-  o.connect(g);g.connect(beepCtx.destination);o.start(t);o.stop(t+0.1);}
+// 尋找的嗶聲與巡查的提示音共用同一個 AudioContext，在使用者按下開關時建立
+function audioOk(){try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();beepCtx.resume();return true;}catch(e){toast('這個瀏覽器無法發出聲音');return false;}}
+function tone(hz,at,len){if(!beepCtx)return;const t=beepCtx.currentTime+(at||0),o=beepCtx.createOscillator(),g=beepCtx.createGain();
+  o.frequency.value=hz;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+len-0.02);
+  o.connect(g);g.connect(beepCtx.destination);o.start(t);o.stop(t+len);}
+function beepOnce(hz){tone(hz,0,0.1);}
 // 節奏用最近一次取得的狀態維持，面板每秒更新一次時跟著調整
 function beepTick(){beepTimer=0;if(!beepOn)return;const p=beepPlan(S);if(p)beepOnce(p[1]);beepTimer=setTimeout(beepTick,p?p[0]:500);}
-function beepToggle(){beepOn=!beepOn;
-  if(beepOn){try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();beepCtx.resume();}catch(e){beepOn=false;toast('這個瀏覽器無法發出聲音');}}
+function beepToggle(){beepOn=!beepOn&&audioOk();
   if(beepOn&&!beepTimer)beepTick();beepUi();}
 function beepUi(){const b=$('beepBtn');b.textContent=beepOn?'聲音提示：開':'聲音提示：關';b.setAttribute('aria-pressed',beepOn?'true':'false');
   $('beepNote').textContent=beepOn?(beepPlan(S)?'越靠近嗶聲越快、越高。iPhone 的靜音開關打開時可能聽不到，畫面要開著':'收到訊號才會發聲'):'';}
@@ -488,22 +498,46 @@ let plogVer=-1,PL=[];
 async function loadPatrolLog(){try{PL=await (await fetch('/api/patrol/log',{cache:'no-store'})).json();drawPatrolLog();}catch(e){}}
 function plogWhen(r){if(r.epoch){const d=new Date(r.epoch*1000);return (d.getMonth()+1)+'/'+d.getDate()+' '+fmt(r.epoch);}return '開機後 '+mins(r.up);}
 const plogRel=x=>x<0?'巡查前':'開始後 '+mins(x);
+// 清單滿了之後較早的追蹤器被擠出清單：看過幾個用巡查開始後的累計（seen）加上巡查前就在清單上的
+const plogSeen=r=>Math.max(r.trk.length,(r.seen||0)+r.trk.filter(t=>t.first<0).length);
 function plogRow(t){return '<div class="row trk calm"><span class="bullet" style="background:'+(t.sound==0?'var(--alert)':'var(--line)')+'"></span><span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(t.sound==0?'響了':t.sound>0?'沒響成':'')+'</span>'+
   '<div class="meta num">'+t.addr+'，最後的訊號 '+t.rssi+' dBm，出現在 '+t.win+' 次掃描</div><div class="meta">第一次出現：'+plogRel(t.first)+'，最後一次：'+plogRel(t.last)+'</div>'+
   (t.sound>=0?'<div class="meta">讓它響：'+(SOUND[t.sound]||'未知')+'</div>':'')+'</div>';}
 function drawPatrolLog(){const l=PL||[];$('plogClear').hidden=!l.length;
-  setHTML($('plog'),l.length?l.map(r=>'<details class="row more" data-a="p'+r.up+'-'+r.epoch+'"><summary>'+plogWhen(r)+(r.on?'（巡查中）':'')+'，巡查 '+mins(r.dur)+'，看過 '+r.trk.length+' 個追蹤器'+(r.rang?'，響了 '+r.rang+' 個':'')+'</summary>'+
+  setHTML($('plog'),l.length?l.map(r=>'<details class="row more" data-a="p'+r.up+'-'+r.epoch+'"><summary>'+plogWhen(r)+(r.on?'（巡查中）':'')+'，巡查 '+mins(r.dur)+'，看過 '+plogSeen(r)+' 個追蹤器'+(plogSeen(r)>r.trk.length?'（列出最近 '+r.trk.length+' 個，其餘已經移出清單）':'')+(r.rang?'，響了 '+r.rang+' 個':'')+'</summary>'+
     (r.cut?'<p class="mute">偵測器在巡查中重新開機，紀錄到最後一次存檔為止。</p>':'')+(r.trk.length?r.trk.map(plogRow).join(''):'<div class="empty">這次巡查沒有看到追蹤器</div>')+'</details>').join('')
     :'<div class="empty">還沒有巡查紀錄</div>');}
 
 // 巡查清單：/api/patrol 列出這次巡查看過的每一個追蹤器，前 8 個展開，其餘收起來
 let patrolVer=-1,PT=null;
-async function loadPatrol(){try{PT=await (await fetch('/api/patrol',{cache:'no-store'})).json();if(S.patrol)render();else drawList();}catch(e){}}
+async function loadPatrol(){try{PT=await (await fetch('/api/patrol',{cache:'no-store'})).json();const n=patrolNew();if(S.patrol)render();else drawList();if(n)patrolAlert(n);}catch(e){}}
+// 巡查發現新的追蹤器：清單上多了沒看過的位址，而且這次掃描的訊號強於門檻（PT.near，大約幾公尺內）。
+// 走在路上新的追蹤器大約每分鐘一個，多半很遠，太遠的先不算，之後靠近了再提示。
+// 剛打開面板或剛開始巡查時讀到的清單只記下來，不提示
+let ptKnown=null,chimeOn=false,ptNewTimer=0;
+function patrolNew(){if(!PT||!PT.on){ptKnown=null;return 0;}
+  const l=PT.trk||[],near=PT.near||-80,fresh=(S.every||15)+10;
+  if(!ptKnown){ptKnown=new Set(l.map(t=>t.addr));return 0;}
+  let n=0;for(const t of l)if(!ptKnown.has(t.addr)&&t.rssi>=near&&t.ago<=fresh){ptKnown.add(t.addr);n++;}
+  return n;}
+// 頂端閃三下、顯示提示列 60 秒，提示音打開時響兩次上升的雙音，和尋找的單音嗶聲分得出來
+function patrolAlert(n){$('ptNewTxt').textContent='附近有 '+n+' 個新的追蹤器';$('ptNew').hidden=false;
+  const top=document.querySelector('.top');top.classList.remove('flash');void top.offsetWidth;top.classList.add('flash');
+  clearTimeout(ptNewTimer);ptNewTimer=setTimeout(ptNewHide,60000);
+  if(navigator.vibrate)navigator.vibrate([150,100,150]);
+  if(chimeOn)chime();}
+function ptNewHide(){$('ptNew').hidden=true;document.querySelector('.top').classList.remove('flash');}
+// 切到背景再回來時 AudioContext 可能暫停，等 resume 完成再排音，否則整段都沒聲音
+function chime(){if(!beepCtx)return;const play=()=>[[0,988],[0.16,1319],[0.5,988],[0.66,1319]].forEach(([at,hz])=>tone(hz,at,0.14));
+  if(beepCtx.state=='running')play();else beepCtx.resume().then(play,()=>{});}
+// 打開時先響一次，讓使用者知道提示音的樣子，iPhone 也要這一下點擊才能出聲
+function chimeToggle(){chimeOn=!chimeOn&&audioOk();sw('sw_chime',chimeOn);if(chimeOn)chime();}
 function patrolRow(t){const near=t.ago<=(S.every||15)+10;
   return '<div class="row trk calm" data-a="'+t.addr+'"><span class="bullet" style="background:'+(near?'var(--watch)':'var(--line)')+'"></span>'+
     '<span class="name">'+esc(TYPE[t.type]||t.type)+'</span><span class="tag">'+(near?'現在在附近':mins(t.ago)+'前')+'</span>'+
     '<div class="meta num">'+t.addr+'，'+t.rssi+' dBm，第一次出現在 '+mins(t.first)+'前，出現在 '+t.win+' 次掃描</div>'+
-    '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+soundLine(t)+infoBox((histOf(t.addr)||{}).info)+'</div>';}
+    '<div class="btns"><button class="b" data-find="'+t.addr+'">尋找</button><button class="b" data-sound="'+t.addr+'"'+(S.soundBusy?' disabled':'')+'>讓它響</button></div>'+
+    (soundLine(t)||(t.sound>=0?'<div class="meta">讓它響：'+(SOUND[t.sound]||'未知')+'</div>':''))+infoBox((histOf(t.addr)||{}).info)+'</div>';}
 // 清單每次輪詢都會重畫。整塊換掉 innerHTML 會讓打開的收合區塊收回去、按鈕失去焦點，
 // 所以逐個節點比對，只改有變動的文字與屬性。data-a（位址）不同的那一列整列換掉。
 // details 的 open 是使用者打開的，新的 HTML 裡沒有，不移除
@@ -548,9 +582,14 @@ $('radar').onclick=()=>showTab('scan');
 function render(){
   const s=S,alert=s.alert,list=s.trk||[],acked=!alert&&list.some(t=>t.alerted);
   setState(alert?'alert':acked?'acked':list.length?'watch':'');
-  const pn=s.patrol&&PT?(PT.trk||[]).length:0;
+  if(!s.patrol&&!$('ptNew').hidden)ptNewHide();
+  // 清單最多 PT.max 筆，巡查開太久時較早的追蹤器移出清單：看過幾個用巡查開始後的累計（seen）加上
+  // 巡查前就在清單上的，響了幾個用另外累計的 rang
+  const pl=s.patrol&&PT?PT.trk||[]:[],pfull=!!(PT&&PT.max&&pl.length>=PT.max),
+    pn=Math.max(pl.length,PT?(PT.seen||0)+pl.filter(t=>t.first>(PT.sec||0)).length:0),
+    prang=s.patrol&&PT?Math.max(PT.rang||0,pl.filter(t=>t.sound==0).length):0;
   $('state').textContent=s.patrol&&!alert?'巡查中':alert?'警示':acked?'已確認':list.length?'觀察中':'沒有發現';
-  $('say').textContent=s.patrol&&!alert?'巡查模式不判斷是否跟著你，也不警示。'+(pn?'這次巡查看過 '+pn+' 個追蹤器，列在下方，可以讓它響。':'還沒有看到追蹤器。'):alert?'有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。':acked?'你確認過的追蹤器還在附近，可以尋找它或讓它響。':list.length?'附近有 '+list.length+' 個追蹤器，還沒達到警示條件。':'附近沒有發現追蹤器。';
+  $('say').textContent=s.patrol&&!alert?'巡查模式不判斷是否跟著你，也不警示。'+(pn?'這次巡查看過 '+pn+' 個追蹤器，列在下方，可以讓它響。'+(s.patrolsound&&prang?'其中 '+prang+' 個讓它響成功。':''):'還沒有看到追蹤器。'):alert?'有追蹤器一直跟著你，符合全部警示條件。按下方按鈕，或短按偵測器的 BOOT 確認。':acked?'你確認過的追蹤器還在附近，可以尋找它或讓它響。':list.length?'附近有 '+list.length+' 個追蹤器，還沒達到警示條件。':'附近沒有發現追蹤器。';
   noteState(alert?'alert':acked?'acked':list.length?'watch':'safe');
   if(alert&&!lastAlert&&navigator.vibrate)navigator.vibrate([200,100,200,100,200]);lastAlert=alert;
   $('dev').textContent=s.apName||'';$('scanNo').textContent='已掃描 '+s.scan+' 次';
@@ -577,7 +616,7 @@ function render(){
   if(s.automode)chips.push(s.automode==1&&!s.wifiscan?'<span class="chip warn">自動發聲沒作用，移動判斷關著</span>':s.automode==2?'自動發聲，含協助周圍':'自動發聲');if(!s.timeKnown)chips.push('還沒對時');
   $('chips').innerHTML=chips.map(c=>c.startsWith('<')?c:'<span class="chip">'+c+'</span>').join('');
   drawRadar(list);drawList();
-  $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。':(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
+  $('rule').textContent=s.patrol?'巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'+(pfull?'清單已經滿了，最多列出 '+PT.max+' 個，之後最久沒再出現的會移出清單，巡查紀錄也只留下清單上的，讓它響成功的數量照常累計。':''):(s.needPlaces?'四':'三')+'個條件都達到才警示：出現時間相隔 '+Math.round(s.needSpan/60)+' 分鐘以上、訊號強於 '+s.needRssi+' dBm 的掃描 '+s.needNear+' 次以上、出現比例 '+s.needPresence+'% 以上'+(s.needPlaces?'、跟著你經過 '+s.needPlaces+' 個不同的地點':'')+'。30 分鐘沒再出現就移除。';
   $('appleNote').textContent=s.patrol?(PT&&PT.apple?'另有 '+PT.apple+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出，路上到處都是。追蹤器可以偽裝成這類裝置，巡查看不到它們，要用一般模式並打開移動判斷才偵測得到。':''):s.appleDevices?'另有 '+s.appleDevices+' 個與主人分開的 Apple 自家裝置（iPhone、iPad、Mac）沒有列出。路上到處都是，iOS 也不會對它們警示，'+(s.needPlaces?'跟著你經過 '+s.needPlaces+' 個不同的地點才會警示。':'打開移動判斷後，確認一直跟著你才會警示。'):'';
   // 尋找
   showFind(s.findOn);if(!s.findOn&&beepOn){beepOn=false;}beepUi();
@@ -601,7 +640,7 @@ function render(){
   $('placeBox').hidden=!s.wifiscan;
   $('placeInfo').textContent=!s.placeId?'還沒掃描到 Wi-Fi 基地台':'目前在「'+(s.placeName||'地點 #'+s.placeId)+'」'+(s.placeName?'':'，還沒命名')+'。回到存過的地點時會認出來，警示歷史會寫出追蹤器跟著你經過哪些地點';
   if(s.wifiscan&&placeKey!=s.placeId+'|'+s.placeName+'|'+s.placeCount){placeKey=s.placeId+'|'+s.placeName+'|'+s.placeCount;loadPlaces();}
-  sw('sw_patrol',s.patrol);sw('sw_patrolsound',s.patrolsound);sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
+  sw('sw_patrol',s.patrol);sw('sw_patrolsound',s.patrolsound);sw('sw_chime',chimeOn);sw('sw_wifiscan',s.wifiscan);sw('sw_stats',s.stats,!s.statsAllowed);sw('sw_quiet',s.quiet);sw('sw_led',s.led);sw('sw_captive',s.captive);sw('sw_log',s.log,!s.logMounted);sw('sw_aplog',s.aplog,!s.wifiscan);
   $('statsInfo').textContent=!s.statsAllowed?'人流計數模式下不能開啟':s.statsOn?'目前 '+s.statNow+' 個裝置，20 分鐘以上 '+s.statPersist+' 個，累計 '+s.statTotal+' 個位址':'記錄周圍所有藍牙裝置的位址，研究用，每小時約 250 KB';
   $('ledInfo').textContent=!s.led&&s.quiet?'燈號與蜂鳴器都關閉，偵測器本身不會提示警示。藍牙連線開著時，警示會推送到藍牙終端機':'關閉後燈號完全不亮，只靠手機面板看狀態';
   $('apName').textContent=s.apName;
@@ -640,7 +679,7 @@ function render(){
   // 自動更新開著時，從網路更新不必按 BOOT，這顆按鈕只剩開放上傳檔案
   $('armLbl').hidden=!s.autoupd;$('armBtn').textContent=s.autoupd?'開放上傳':'開放更新';
   $('armNote').textContent='按下後在 60 秒內短按一下偵測器的 BOOT 鍵，開放 5 分鐘'+(s.autoupd?'上傳手機裡的韌體檔':'，可以從網路更新或上傳手機裡的檔案')+'。要按偵測器上的鍵，附近的人就無法換掉韌體';
-  $('autoUpdInfo').textContent=(s.autoFrom?'這次開機是從 '+s.autoFrom+' 自動更新上來的。':'')+(!s.netSsid?'先在上方設定更新用的 Wi-Fi。':'')+'打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'+(s.autoupd&&s.netSsid&&s.autoNext?'。下次檢查約在 '+(s.autoNext>=3600?Math.round(s.autoNext/3600)+' 小時':mins(s.autoNext))+'後':'');
+  $('autoUpdInfo').textContent=(s.autoFrom?'這次開機是從 '+s.autoFrom+' 自動更新上來的。':'')+(!s.netSsid?'先在上方設定更新用的 Wi-Fi。':'')+'打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、巡查、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'+(s.autoupd&&s.netSsid&&s.autoNext?'。下次檢查約在 '+(s.autoNext>=3600?Math.round(s.autoNext/3600)+' 小時':mins(s.autoNext))+'後':'');
   $('netBox').hidden=!ns;
   $('netBar').style.width=(s.netTotal?s.netGot*100/s.netTotal:ns==4||ns==5?100:0)+'%';
   $('netMsg').textContent=(s.netLastAuto&&ns>=4?'自動檢查（'+mins(s.netAgo)+'前）：':'')+(ns==7?'附近沒有 Wi-Fi「'+s.netSsid+'」，稍後再試':ns==1?'連線到 Wi-Fi「'+s.netSsid+'」，手機可能斷線幾秒':ns==2?'讀取版本資訊':ns==3?'下載 '+(s.netRev||s.netBuild||'新版')+'：'+Math.round(s.netGot/1024)+' / '+Math.round(s.netTotal/1024)+' KB':ns==4?'下載完成，正在重新開機換成 '+(s.netRev||s.netBuild):ns==5?(s.netNote&&s.netMsg?s.netMsg:'已經是最新版（'+(s.netRev||s.netBuild)+'）'):ns==6?'沒有更新：'+s.netMsg:'');

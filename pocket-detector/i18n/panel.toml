@@ -23,6 +23,11 @@ cn = '''附近追踪器的信号距离'''
 en = '''Signal distance of nearby trackers'''
 
 [[s]]
+tw = '''看清單'''
+cn = '''看清单'''
+en = '''View list'''
+
+[[s]]
 tw = '''確認警示'''
 cn = '''确认警报'''
 en = '''Confirm'''
@@ -53,14 +58,14 @@ cn = '''巡查时自动让它响'''
 en = '''Auto-ring while patrolling'''
 
 [[s]]
-tw = '''巡查中新出現、響得起來的追蹤器，每個自動響一次，響完繼續巡查。重新開機後關閉。'''
-cn = '''巡查中新出现、能响的追踪器，每个自动响一次，响完继续巡查。重新开机后关闭。'''
-en = '''Each new tracker that can ring is rung once automatically during the patrol, then patrolling continues. Turns off after a restart.'''
+tw = '''巡查中新出現、響得起來的追蹤器，靠近到訊號強於 -80 dBm 時自動響一次，響完繼續巡查。重新開機後關閉。'''
+cn = '''巡查中新出现、能响的追踪器，靠近到信号强于 -80 dBm 时自动响一次，响完继续巡查。重新开机后关闭。'''
+en = '''Each new tracker that can ring is rung once automatically during the patrol when it comes close enough (signal stronger than -80 dBm), then patrolling continues. Turns off after a restart.'''
 
 [[s]]
-tw = '''：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），不管距離都會讓它響一次，每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
-cn = '''：巡查中出现、能响的追踪器（收到过 DULT 广播的、AirTag、Pebblebee），不论距离都会让它响一次，每响一次巡查暂停约 5 到 20 秒。会响的都是主人手机不在旁边的追踪器，走在路上也包括路人包里的。听到的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
-en = ''': any tracker that appears during the patrol and can ring (those that sent DULT advertisements, AirTag, Pebblebee) is rung once regardless of distance, and the patrol pauses for about 5 to 20 seconds each time. Only trackers whose owner’s phone is not nearby will ring, and on the street that includes trackers in passers-by’s bags. People who hear it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for others to make their bags ring, so make sure you understand before turning it on.'''
+tw = '''：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），靠近到訊號強於 -80 dBm（大約幾公尺內）時讓它響一次，太遠的響了也分不出是哪一個，所以不響。每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。'''
+cn = '''：巡查中出现、能响的追踪器（收到过 DULT 广播的、AirTag、Pebblebee），靠近到信号强于 -80 dBm（大约几米内）时让它响一次，太远的响了也分不出是哪一个，所以不响。每响一次巡查暂停约 5 到 20 秒。会响的都是主人手机不在旁边的追踪器，走在路上也包括路人包里的。听到的人不一定知道原因，也可能只是借来的东西，或主人的手机刚好没电。等于由你替旁人决定让他的包响起来，请确认了解后再开启。'''
+en = ''': any tracker that appears during the patrol and can ring (those that sent DULT advertisements, AirTag, Pebblebee) is rung once when it comes close enough (signal stronger than -80 dBm, within a few meters). Trackers farther away are not rung, because you could not tell which one is ringing. The patrol pauses for about 5 to 20 seconds each time. Only trackers whose owner’s phone is not nearby will ring, and on the street that includes trackers in passers-by’s bags. People who hear it may not know why, and it may just be something borrowed, or the owner’s phone may have run out of battery. You are deciding for others to make their bags ring, so make sure you understand before turning it on.'''
 
 [[s]]
 tw = '''我了解，開啟'''
@@ -71,6 +76,16 @@ en = '''I understand, turn on'''
 tw = '''取消'''
 cn = '''取消'''
 en = '''Cancel'''
+
+[[s]]
+tw = '''巡查發現時面板出聲'''
+cn = '''巡查发现时面板出声'''
+en = '''Panel sound on new finds'''
+
+[[s]]
+tw = '''巡查中附近出現新的追蹤器（訊號強於 -80 dBm）時，這個面板發出提示音，和尋找的嗶聲不同。畫面頂端的閃爍不必打開這個開關。只在面板開著時有效，螢幕關閉或切到其他 App 時不會響，iPhone 的靜音開關打開時可能聽不到。只記在這個畫面，重新整理後要再打開。'''
+cn = '''巡查中附近出现新的追踪器（信号强于 -80 dBm）时，这个面板发出提示音，和寻找的哔声不同。画面顶端的闪烁不必打开这个开关。只在面板开着时有效，屏幕关闭或切到其他 App 时不会响，iPhone 的静音开关打开时可能听不到。只记在这个画面，刷新后要再打开。'''
+en = '''When a new tracker shows up nearby during a patrol (signal stronger than -80 dBm), this panel plays a chime that differs from the find beeps. The flash at the top of the screen works without this switch. It only works while the panel is open: it stays silent with the screen off or in another app, and on iPhone you may not hear it with the silent switch on. Only this page remembers it, so turn it on again after reloading.'''
 
 [[s]]
 tw = '''附近的追蹤器'''
@@ -1663,6 +1678,16 @@ cn = '''个追踪器'''
 en = '''trackers'''
 
 [[s]]
+tw = '''（列出最近'''
+cn = '''（列出最近'''
+en = '''(the latest'''
+
+[[s]]
+tw = '''個，其餘已經移出清單）'''
+cn = '''个，其余已经移出清单）'''
+en = '''listed, the rest dropped off the list)'''
+
+[[s]]
 tw = '''，響了'''
 cn = '''，响了'''
 en = ''', rang:'''
@@ -1681,6 +1706,16 @@ en = '''The detector restarted during this patrol; the log ends at the last save
 tw = '''這次巡查沒有看到追蹤器'''
 cn = '''这次巡查没有看到追踪器'''
 en = '''No trackers seen on this patrol'''
+
+[[s]]
+tw = '''附近有'''
+cn = '''附近有'''
+en = '''There are'''
+
+[[s]]
+tw = '''個新的追蹤器'''
+cn = '''个新的追踪器'''
+en = '''new trackers'''
 
 [[s]]
 tw = '''現在在附近'''
@@ -1798,6 +1833,16 @@ cn = '''个追踪器，列在下方，可以让它响。'''
 en = '''trackers, listed below. You can make them ring.'''
 
 [[s]]
+tw = '''其中'''
+cn = '''其中'''
+en = '''Of these,'''
+
+[[s]]
+tw = '''個讓它響成功。'''
+cn = '''个让它响成功。'''
+en = '''rang.'''
+
+[[s]]
 tw = '''還沒有看到追蹤器。'''
 cn = '''还没有看到追踪器。'''
 en = '''No trackers seen yet.'''
@@ -1811,11 +1856,6 @@ en = '''A tracker keeps following you and meets all alert conditions. Tap the bu
 tw = '''你確認過的追蹤器還在附近，可以尋找它或讓它響。'''
 cn = '''你确认过的追踪器还在附近，可以寻找它或让它响。'''
 en = '''A tracker you acknowledged is still nearby. You can find it or make it ring.'''
-
-[[s]]
-tw = '''附近有'''
-cn = '''附近有'''
-en = '''There are'''
 
 [[s]]
 tw = '''個追蹤器，還沒達到警示條件。'''
@@ -2016,6 +2056,16 @@ en = '''Auto ring, incl. helping people nearby'''
 tw = '''巡查模式列出這次巡查看過的每一個追蹤器，新看到的在前，已經列出的位置不會變動，沒出現也不會移除。主人就在附近的追蹤器不列出，它們也不會響。關掉巡查模式後回到一般的偵測，巡查期間一直跟著你的追蹤器可能馬上觸發警示。'''
 cn = '''巡查模式列出这次巡查看过的每一个追踪器，新看到的在前，已经列出的位置不会变动，没出现也不会移除。主人就在附近的追踪器不列出，它们也不会响。关掉巡查模式后回到一般的探测，巡查期间一直跟着你的追踪器可能马上触发警报。'''
 en = '''Patrol mode lists every tracker seen on this patrol, newest first; trackers already listed keep their place, and they stay even when they are gone. Trackers whose owner is nearby are not listed, and they would not ring anyway. After you turn patrol mode off, normal detection resumes, and a tracker that followed you throughout the patrol may trigger an alert right away.'''
+
+[[s]]
+tw = '''清單已經滿了，最多列出'''
+cn = '''清单已经满了，最多列出'''
+en = '''The list is full: it shows at most'''
+
+[[s]]
+tw = '''個，之後最久沒再出現的會移出清單，巡查紀錄也只留下清單上的，讓它響成功的數量照常累計。'''
+cn = '''个，之后最久没再出现的会移出清单，巡查记录也只留下清单上的，让它响成功的数量照常累计。'''
+en = '''trackers. From now on the ones not seen for the longest time drop off the list, and the patrol log only keeps what is on the list. The count of trackers made to ring keeps adding up.'''
 
 [[s]]
 tw = '''四'''
@@ -2498,9 +2548,9 @@ cn = '''先在上方设置更新用的 Wi-Fi。'''
 en = '''First set the Wi-Fi for updates above. '''
 
 [[s]]
-tw = '''打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'''
-cn = '''打开时要短按探测器的 BOOT 键确认，之后更新不必再按：探测器每 6 小时被动扫描一次，附近有更新用的 Wi-Fi 才连上 assets.anoni.net，有比较新的版本就下载，SHA-256 相符才换上并重新开机。有警报、追踪器快达到阈值、房间检查、寻找中或手机连着热点时延后。上传文件仍要按 BOOT'''
-en = '''Turning it on needs a short press of the detector’s BOOT button. After that, updates need no press: every 6 hours the detector scans passively, connects to assets.anoni.net only when the update Wi-Fi is nearby, downloads any newer version, and installs it and restarts only if the SHA-256 matches. It waits while there is an alert, a tracker is close to the threshold, a room check or find is running, or a phone is on the hotspot. Uploading a file still needs BOOT'''
+tw = '''打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、巡查、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'''
+cn = '''打开时要短按探测器的 BOOT 键确认，之后更新不必再按：探测器每 6 小时被动扫描一次，附近有更新用的 Wi-Fi 才连上 assets.anoni.net，有比较新的版本就下载，SHA-256 相符才换上并重新开机。有警报、追踪器快达到阈值、巡查、房间检查、寻找中或手机连着热点时延后。上传文件仍要按 BOOT'''
+en = '''Turning it on needs a short press of the detector’s BOOT button. After that, updates need no press: every 6 hours the detector scans passively, connects to assets.anoni.net only when the update Wi-Fi is nearby, downloads any newer version, and installs it and restarts only if the SHA-256 matches. It waits while there is an alert, a tracker is close to the threshold, a patrol, room check or find is running, or a phone is on the hotspot. Uploading a file still needs BOOT'''
 
 [[s]]
 tw = '''。下次檢查約在'''

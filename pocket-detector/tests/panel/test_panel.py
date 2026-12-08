@@ -296,6 +296,74 @@ CASES = {
         if(document.activeElement!==btn) f.push('更新後按鈕失去焦點');
         if(!first.innerText.includes('-52 dBm')) f.push('數值沒有更新：'+first.innerText);
         return f;""", {"patrol": PATROL_DEMO}),
+    # 巡查發現新的追蹤器（#12）：剛打開時讀到的清單不提示，之後多了新的位址才閃爍、顯示提示列，
+    # 提示音要打開開關才響。關掉巡查時提示列收起來
+    "patrol_new_alert": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];let rang=0;window.chime=()=>{rang++;};
+        const shown=()=>getComputedStyle($('ptNew')).display!='none';
+        if(shown()) f.push('剛打開面板時不該顯示提示列');
+        if($('sw_chime').getAttribute('aria-checked')!='false') f.push('提示音預設要關');
+        const add=(a,rssi,ago)=>{const p=JSON.parse(JSON.stringify(PT));p.trk.unshift({addr:a,type:'DULT',rssi:rssi||-70,first:0,ago:ago||0,win:1,sound:-1});return p;};
+        const feed=async p=>{window.fetch=async()=>({ok:true,json:async()=>p});await loadPatrol();};
+        await feed(PT);
+        if(shown()) f.push('清單沒變不該提示');
+        // 訊號弱於門檻（-80 dBm）的新追蹤器不提示，之後靠近了才提示。已經離開的（ago 很大）也不算
+        await feed(add('02:00:00:00:03:01',-90));
+        if(shown()) f.push('太遠的新追蹤器不該提示');
+        await feed(add('02:00:00:00:03:01',-75,300));
+        if(shown()) f.push('不是這次掃描的訊號不算');
+        await feed(add('02:00:00:00:03:01'));
+        if(!shown()||$('ptNewTxt').textContent!='附近有 1 個新的追蹤器') f.push('多了新的要顯示提示列：'+$('ptNewTxt').textContent);
+        if(!document.querySelector('.top').classList.contains('flash')) f.push('頂端要閃');
+        if(rang) f.push('提示音沒打開不該響');
+        $('sw_chime').click();
+        if($('sw_chime').getAttribute('aria-checked')!='true'||rang!=1) f.push('打開提示音時要先響一次：'+rang);
+        await feed(add('02:00:00:00:03:02'));
+        if(rang!=2) f.push('打開後發現新的要響：'+rang);
+        $('ptNew').querySelector('button').click();
+        if(shown()) f.push('按「看清單」後提示列要收起來');
+        await feed(add('02:00:00:00:03:03'));
+        S=Object.assign({},S,{patrol:false});render();
+        if(shown()) f.push('關掉巡查時提示列要收起來');
+        await feed(Object.assign({},PT,{on:false}));
+        S=Object.assign({},S,{patrol:true});await feed(add('02:00:00:00:03:04'));
+        if(shown()) f.push('重新開始巡查時讀到的清單不該提示');
+        return f;""", {"patrol": PATROL_DEMO}),
+    # 提示音實際排音的路徑（不替換 chime）：打開開關、發現新的追蹤器都不能丟例外
+    "patrol_chime_real": ({"patrol": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];window.onerror=(m)=>{f.push('例外：'+m);};
+        let made=0;const C=window.AudioContext;
+        if(!C) return ['這個瀏覽器沒有 AudioContext，無法測'];
+        $('sw_chime').click();
+        if(!beepCtx) return ['打開開關後沒有建立 AudioContext'];
+        const o=beepCtx.createOscillator.bind(beepCtx);beepCtx.createOscillator=()=>{made++;return o();};
+        // 無頭瀏覽器的 AudioContext 沒有使用者點擊會一直暫停，模擬切到背景再回來：暫停中，resume 之後才排音
+        let st='suspended',resumed=0;Object.defineProperty(beepCtx,'state',{get:()=>st});
+        beepCtx.resume=()=>{resumed++;return new Promise(r=>setTimeout(()=>{st='running';r();},10));};
+        const p=JSON.parse(JSON.stringify(PT));p.trk.unshift({addr:'02:00:00:00:03:09',type:'DULT',rssi:-70,first:0,ago:0,win:1,sound:-1});
+        window.fetch=async()=>({ok:true,json:async()=>p});
+        try{await loadPatrol();}catch(e){f.push('loadPatrol 丟例外：'+e.message);}
+        if(made) f.push('還沒 resume 完成就排音了：'+made);
+        await new Promise(r=>setTimeout(r,50));
+        if(!resumed) f.push('暫停時要先 resume');
+        if(made!=4) f.push('發現新的追蹤器時要排四個音：'+made+'（AudioContext '+beepCtx.state+'）');
+        return f;""", {"patrol": PATROL_DEMO}),
+    # 巡查開太久，清單滿了（PT.max）：寫明只列出最近幾個，看過與響了的數量用累計的
+    "patrol_full": ({"patrol": True, "patrolsound": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[];
+        if(!$('rule').textContent.includes('清單已經滿了，最多列出 10 個')) f.push('清單滿了要寫明：'+$('rule').textContent);
+        if(!$('say').textContent.includes('看過 25 個')||!$('say').textContent.includes('其中 3 個讓它響成功')) f.push('要用累計的數量：'+$('say').textContent);
+        PT=Object.assign({},PT,{max:160});render();
+        if($('rule').textContent.includes('清單已經滿了')) f.push('沒滿時不該寫清單滿了');
+        return f;""", {"patrol": dict(PATROL_DEMO, max=10, seen=25, rang=3)}),
+    # 巡查清單列出讓它響的結果，打開巡查時自動讓它響時頂端寫出響了幾個
+    "patrol_sound_result": ({"patrol": True, "patrolsound": True, "patrolVer": 1, "alert": False, "trk": []}, "scan", """
+        const f=[],rows=[...document.querySelectorAll('#trkList > .trk')];
+        if(rows[0].innerText.includes('讓它響：')) f.push('沒響過的不顯示結果');
+        if(!rows[1].innerText.includes('讓它響：成功送出發聲指令')) f.push('響了的要顯示結果：'+rows[1].innerText);
+        if(!rows[2].innerText.includes('讓它響：連不上')) f.push('沒響成的要顯示原因：'+rows[2].innerText);
+        if(!$('say').textContent.includes('其中 1 個讓它響成功')) f.push('頂端要寫出響了幾個：'+$('say').textContent);
+        return f;""", {"patrol": PATROL_DEMO}),
     # 巡查紀錄：關掉巡查之後在「歷史」分頁看得到每一次巡查的清單與讓它響的結果
     "patrol_log": ({"patrolLogVer": 2}, "hist", """
         const f=[],ds=[...document.querySelectorAll('#plog details')];
@@ -309,6 +377,11 @@ CASES = {
         if(!ds[1].querySelector('summary').textContent.startsWith('開機後 10 分')) f.push('沒對時要用開機後的時間');
         if(!ds[1].textContent.includes('重新開機')||!ds[1].textContent.includes('這次巡查沒有看到追蹤器')) f.push('中斷的那次要說明');
         if($('plogClear').hidden) f.push('要有刪除的按鈕');
+        if(s0.includes('列出最近')) f.push('清單沒有滿時不寫列出最近幾個：'+s0);
+        // 巡查開太久，清單滿了之後較早的被擠出：看過幾個用累計的，寫明只列出最近幾個
+        const big=JSON.parse(JSON.stringify(PL[0]));big.seen=40;big.rang=6;PL=[big].concat(PL.slice(1));drawPatrolLog();
+        const sb=document.querySelector('#plog details summary').textContent;
+        if(!sb.includes('看過 41 個追蹤器（列出最近 3 個，其餘已經移出清單）')||!sb.includes('響了 6 個')) f.push('清單滿了的摘要不對：'+sb);
         // 新的一筆加進來，使用者打開的那一筆維持打開
         ds[1].open=true;PL=[{on:true,epoch:0,up:9000,dur:60,seen:0,apple:0,rang:0,trk:[]}].concat(PL);drawPatrolLog();
         const opened=[...document.querySelectorAll('#plog details')].filter(d=>d.open).map(d=>d.dataset.a);

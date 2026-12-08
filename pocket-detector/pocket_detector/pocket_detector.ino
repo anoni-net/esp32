@@ -330,6 +330,45 @@ static bool parseDult(const NimBLEAdvertisedDevice* d, uint8_t& net, bool& nearO
   return false;
 }
 
+// 識別規則參考公開的研究、AirGuard 專案、Kismet 的整理與 DULT 規格草案，各型號仍需實測確認
+static TrackerType classify(const NimBLEAdvertisedDevice* d) {
+  if (d->haveManufacturerData()) {
+    const std::string m = d->getManufacturerData();
+    // Apple 的公司代碼 0x004C，類型 0x12 是 Find My 的離線尋找廣播。
+    // 長度欄位 0x19 代表與主人分開，0x02 代表主人就在附近（不警示）
+    if (m.size() >= 4 && (uint8_t)m[0] == 0x4C && (uint8_t)m[1] == 0x00 &&
+        (uint8_t)m[2] == 0x12) {
+      if ((uint8_t)m[3] != 0x19) return TrackerType::None;
+      // 狀態 byte 的位元 4、5 是裝置類型，0 是 Apple 自家裝置（PETS 2023〈Track You〉表 4）
+      if (m.size() >= 5 && (((uint8_t)m[4] >> 4) & 0x03) == 0) return TrackerType::AppleDevice;
+      return TrackerType::AppleFindMySeparated;
+    }
+  }
+
+  const uint8_t n = d->getServiceDataCount();
+  for (uint8_t i = 0; i < n; i++) {
+    const NimBLEUUID u = d->getServiceDataUUID(i);
+    if (u == UUID_SAMSUNG) return TrackerType::SamsungSmartTag;
+    if (u == UUID_TILE || u == UUID_TILE_2) return TrackerType::Tile;
+    if (u == UUID_CHIPOLO) return TrackerType::Chipolo;
+    if (u == UUID_DULT) {
+      const std::string s = d->getServiceData(i);
+      if (s.size() >= 2 && ((uint8_t)s[1] & 0x01) == 0) return TrackerType::Dult;
+    }
+    if (u == UUID_GOOGLE_FHN) {
+      // 0xFEAA 也是 Eddystone 信標，只認尋找我的裝置網路的 frame type
+      const std::string s = d->getServiceData(i);
+      if (!s.empty() && ((uint8_t)s[0] == 0x40 || (uint8_t)s[0] == 0x41)) {
+        return TrackerType::GoogleFindHub;
+      }
+    }
+  }
+
+  if (d->isAdvertisingService(UUID_TILE)) return TrackerType::Tile;
+  if (d->isAdvertisingService(UUID_PEBBLEBEE)) return TrackerType::Pebblebee;
+  return TrackerType::None;
+}
+
 // ---- DULT 廣播的逐筆紀錄 --------------------------------------------------
 //
 // 一次掃描裡，NimBLE 對同一個位址只留下最後一則廣播。支援 DULT 的追蹤器輪流發送自家格式
@@ -374,45 +413,6 @@ static bool dultLookup(const NimBLEAddress& addr, DultSeen& out, uint32_t now) {
   }
   portEXIT_CRITICAL(&dultLock);
   return found;
-}
-
-// 識別規則參考公開的研究、AirGuard 專案、Kismet 的整理與 DULT 規格草案，各型號仍需實測確認
-static TrackerType classify(const NimBLEAdvertisedDevice* d) {
-  if (d->haveManufacturerData()) {
-    const std::string m = d->getManufacturerData();
-    // Apple 的公司代碼 0x004C，類型 0x12 是 Find My 的離線尋找廣播。
-    // 長度欄位 0x19 代表與主人分開，0x02 代表主人就在附近（不警示）
-    if (m.size() >= 4 && (uint8_t)m[0] == 0x4C && (uint8_t)m[1] == 0x00 &&
-        (uint8_t)m[2] == 0x12) {
-      if ((uint8_t)m[3] != 0x19) return TrackerType::None;
-      // 狀態 byte 的位元 4、5 是裝置類型，0 是 Apple 自家裝置（PETS 2023〈Track You〉表 4）
-      if (m.size() >= 5 && (((uint8_t)m[4] >> 4) & 0x03) == 0) return TrackerType::AppleDevice;
-      return TrackerType::AppleFindMySeparated;
-    }
-  }
-
-  const uint8_t n = d->getServiceDataCount();
-  for (uint8_t i = 0; i < n; i++) {
-    const NimBLEUUID u = d->getServiceDataUUID(i);
-    if (u == UUID_SAMSUNG) return TrackerType::SamsungSmartTag;
-    if (u == UUID_TILE || u == UUID_TILE_2) return TrackerType::Tile;
-    if (u == UUID_CHIPOLO) return TrackerType::Chipolo;
-    if (u == UUID_DULT) {
-      const std::string s = d->getServiceData(i);
-      if (s.size() >= 2 && ((uint8_t)s[1] & 0x01) == 0) return TrackerType::Dult;
-    }
-    if (u == UUID_GOOGLE_FHN) {
-      // 0xFEAA 也是 Eddystone 信標，只認尋找我的裝置網路的 frame type
-      const std::string s = d->getServiceData(i);
-      if (!s.empty() && ((uint8_t)s[0] == 0x40 || (uint8_t)s[0] == 0x41)) {
-        return TrackerType::GoogleFindHub;
-      }
-    }
-  }
-
-  if (d->isAdvertisingService(UUID_TILE)) return TrackerType::Tile;
-  if (d->isAdvertisingService(UUID_PEBBLEBEE)) return TrackerType::Pebblebee;
-  return TrackerType::None;
 }
 
 // ---- 出現紀錄 ------------------------------------------------------------
@@ -793,6 +793,7 @@ static void unpairAll();
 // wantInfo 為 false 時不讀 DULT 的產品資訊（協助周圍的人：追蹤器沒有觸發警示，也不是使用者選的）
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo = true);
 static void noteSoundResult(const std::string& addr, int r);
+static void queueAutoSound(const std::string& addr, bool help, bool patrol = false);
 static void setPatrol(bool on);
 static void clearPatrolLog();
 static void loadPatrolLog();
@@ -1642,25 +1643,6 @@ static void tailOf(const std::string& a, char* out, size_t len) {
   strlcpy(out, a.size() >= 5 ? a.c_str() + a.size() - 5 : a.c_str(), len);
 }
 
-// 離警示的進度：各條件的進度取最低的，跟手機面板的進度條算法相同
-static uint8_t trackerPct(const Sighting& t) {
-  if (t.alerted) return 100;
-  const uint32_t since = scanCount - t.firstScan + 1;
-  const uint32_t pres = since ? std::min<uint32_t>(100, t.windows * 100 / since) : 0;
-  uint32_t p = (uint64_t)(t.lastSeen - t.firstSeen) * 100 / std::max<uint32_t>(alertSpanMs, 1);
-  p = std::min<uint32_t>(p, (uint32_t)t.nearWindows * 100 / std::max<uint16_t>(alertMinWindows, 1));
-  p = std::min<uint32_t>(p, pres * 100 / std::max<uint8_t>(alertMinPresence, 1));
-  if (wifiScanOn) p = std::min<uint32_t>(p, (uint32_t)t.places * 100 / MOVE_MIN_PLACES);
-  return std::min<uint32_t>(p, 100);
-}
-
-static bool unackedAlert() {
-  for (const auto& t : table) {
-    if (t.alerted && !t.acknowledged) return true;
-  }
-  return false;
-}
-
 static screen::Scr pickScreen(uint32_t now) {
   // 自動更新在背景檢查時不換畫面，真的開始下載才顯示進度
   const bool quietCheck = netAuto && netupdate::state != netupdate::DOWNLOADING && netupdate::state != netupdate::DONE;
@@ -1909,6 +1891,16 @@ static void oledDemo(const String& name) {
   if (v.scr == SCR_WIFI && before(wifiQrUntil, millis())) screen::makeQr(wifiQrText().c_str());
 }
 
+// ---- LED 燈號 ------------------------------------------------------------
+//
+// 綠：恆亮，附近沒有追蹤器
+// 黃：慢慢呼吸，附近有追蹤器，還沒達到警示門檻
+// 紅：快閃三下、停一下，重複到按 BOOT 確認為止，節奏跟蜂鳴器的三聲對應
+// 藍：恆亮，掃描中。掃描在背景進行，這段時間按鍵與手機面板照常有反應
+
+enum class LedMode : uint8_t { Clear, Present, Alert };
+static LedMode ledMode = LedMode::Clear;
+
 // 直接寫入 LED，不管燈號是否全關。恢復原廠設定的倒數用它提示
 static void writeLed(uint8_t r, uint8_t g, uint8_t b) {
   if (RGB_LED_GPIO < 0) return;
@@ -1935,16 +1927,6 @@ static void beep(uint32_t ms) {
   delay(ms);
   digitalWrite(BUZZER_GPIO, !BUZZER_ON);
 }
-
-// ---- LED 燈號 ------------------------------------------------------------
-//
-// 綠：恆亮，附近沒有追蹤器
-// 黃：慢慢呼吸，附近有追蹤器，還沒達到警示門檻
-// 紅：快閃三下、停一下，重複到按 BOOT 確認為止，節奏跟蜂鳴器的三聲對應
-// 藍：恆亮，掃描中。掃描在背景進行，這段時間按鍵與手機面板照常有反應
-
-enum class LedMode : uint8_t { Clear, Present, Alert };
-static LedMode ledMode = LedMode::Clear;
 
 // 在 loop() 裡每 20 毫秒呼叫一次，依目前的模式算出這一刻的顏色
 static void updateLed(uint32_t now) {
@@ -2050,25 +2032,71 @@ static void alarm() {
   }
 }
 
-static void printHex(const std::string& s) {
-  for (uint8_t c : s) out.printf("%02X", c);
+// ---- 記號 ----------------------------------------------------------------
+
+// 最近的記號，給手機面板顯示
+static webpanel::MarkInfo recentMarks[webpanel::RECENT_MARKS];
+static int recentMarkCount = 0;
+
+// atMs 是按下的那一刻；從手機面板送來的記號會晚一點才處理，用按下的時間記錄。
+// 有文字時多一個欄位：MARK,編號,掃描次數,開機後秒數,文字
+static void markEvent(const char* label = "", uint32_t atMs = 0) {
+  if (atMs == 0) atMs = millis();
+  markCount++;
+  String text = label;
+  for (size_t i = 0; i < text.length(); i++) {
+    if (text[i] == ',' || text[i] == '\n' || text[i] == '\r') text.setCharAt(i, ' ');
+  }
+  if (text.length()) {
+    out.printf("MARK,%lu,%lu,%lu,%s\n", (unsigned long)markCount, (unsigned long)scanCount,
+               (unsigned long)(atMs / 1000), text.c_str());
+  } else {
+    out.printf("MARK,%lu,%lu,%lu\n", (unsigned long)markCount,
+               (unsigned long)scanCount, (unsigned long)(atMs / 1000));
+  }
+  flushLog();
+
+  webpanel::MarkInfo m = {};
+  m.n = markCount;
+  m.uptime = atMs / 1000;
+  m.epoch = timeKnown ? epochAtBoot + atMs / 1000 : 0;
+  strlcpy(m.label, text.c_str(), sizeof(m.label));
+  if (recentMarkCount < webpanel::RECENT_MARKS) {
+    recentMarks[recentMarkCount++] = m;
+  } else {
+    for (int i = 1; i < webpanel::RECENT_MARKS; i++) recentMarks[i - 1] = recentMarks[i];
+    recentMarks[webpanel::RECENT_MARKS - 1] = m;
+  }
+  if (allMarks.size() >= MARKS_MAX) allMarks.erase(allMarks.begin());
+  allMarks.push_back({markCount, atMs / 1000, text.c_str()});
+  histDirty = true;
+
+  setLed(48, 48, 48);  // 白燈閃一下
+  beep(30);
+  delay(150);
+  updateLed(millis());
+  showToast((String("MARK ") + markCount).c_str());
 }
 
-static void printVerbose(const NimBLEAdvertisedDevice* d, TrackerType t) {
-  // conn=1 代表這則廣播接受連線，發聲要先連得上
-  out.printf("  %s  %s  RSSI %d  conn=%d  ", d->getAddress().toString().c_str(),
-                trackerName(t), d->getRSSI(), d->isConnectable() ? 1 : 0);
-  if (d->haveManufacturerData()) {
-    out.print("mfg=");
-    printHex(d->getManufacturerData());
-    out.print(" ");
+// ---- 警示判斷 ------------------------------------------------------------
+
+// 離警示的進度：各條件的進度取最低的，跟手機面板的進度條算法相同
+static uint8_t trackerPct(const Sighting& t) {
+  if (t.alerted) return 100;
+  const uint32_t since = scanCount - t.firstScan + 1;
+  const uint32_t pres = since ? std::min<uint32_t>(100, t.windows * 100 / since) : 0;
+  uint32_t p = (uint64_t)(t.lastSeen - t.firstSeen) * 100 / std::max<uint32_t>(alertSpanMs, 1);
+  p = std::min<uint32_t>(p, (uint32_t)t.nearWindows * 100 / std::max<uint16_t>(alertMinWindows, 1));
+  p = std::min<uint32_t>(p, pres * 100 / std::max<uint8_t>(alertMinPresence, 1));
+  if (wifiScanOn) p = std::min<uint32_t>(p, (uint32_t)t.places * 100 / MOVE_MIN_PLACES);
+  return std::min<uint32_t>(p, 100);
+}
+
+static bool unackedAlert() {
+  for (const auto& t : table) {
+    if (t.alerted && !t.acknowledged) return true;
   }
-  for (uint8_t i = 0; i < d->getServiceDataCount(); i++) {
-    out.printf("svc[%s]=", d->getServiceDataUUID(i).toString().c_str());
-    printHex(d->getServiceData(i));
-    out.print(" ");
-  }
-  out.println();
+  return false;
 }
 
 static void announce(const Sighting& s, uint32_t now) {
@@ -2094,14 +2122,6 @@ static void announce(const Sighting& s, uint32_t now) {
   out.println("    訊號越強（數字越接近 0）代表越近，可以拿著偵測器走動找出位置");
   out.println("    按 BOOT 鍵確認後警示燈會熄滅");
   out.println();
-}
-
-// 加進自動發聲的佇列。每個位址只排一次，重新開機前不會再自動響第二次
-static void queueAutoSound(const std::string& addr, bool help, bool patrol = false) {
-  for (const auto& a : autoSoundList) {
-    if (a.addr == addr) return;
-  }
-  autoSoundList.push_back({addr, 0, false, help, patrol});
 }
 
 // Apple 自家裝置換了位址（rotation.h）：舊紀錄改用新位址，累計的時間、地點與警示、確認的狀態都沿用，
@@ -2195,50 +2215,6 @@ static void evaluate(uint32_t now) {
   updateLed(millis());
 }
 
-// 最近的記號，給手機面板顯示
-static webpanel::MarkInfo recentMarks[webpanel::RECENT_MARKS];
-static int recentMarkCount = 0;
-
-// atMs 是按下的那一刻；從手機面板送來的記號會晚一點才處理，用按下的時間記錄。
-// 有文字時多一個欄位：MARK,編號,掃描次數,開機後秒數,文字
-static void markEvent(const char* label = "", uint32_t atMs = 0) {
-  if (atMs == 0) atMs = millis();
-  markCount++;
-  String text = label;
-  for (size_t i = 0; i < text.length(); i++) {
-    if (text[i] == ',' || text[i] == '\n' || text[i] == '\r') text.setCharAt(i, ' ');
-  }
-  if (text.length()) {
-    out.printf("MARK,%lu,%lu,%lu,%s\n", (unsigned long)markCount, (unsigned long)scanCount,
-               (unsigned long)(atMs / 1000), text.c_str());
-  } else {
-    out.printf("MARK,%lu,%lu,%lu\n", (unsigned long)markCount,
-               (unsigned long)scanCount, (unsigned long)(atMs / 1000));
-  }
-  flushLog();
-
-  webpanel::MarkInfo m = {};
-  m.n = markCount;
-  m.uptime = atMs / 1000;
-  m.epoch = timeKnown ? epochAtBoot + atMs / 1000 : 0;
-  strlcpy(m.label, text.c_str(), sizeof(m.label));
-  if (recentMarkCount < webpanel::RECENT_MARKS) {
-    recentMarks[recentMarkCount++] = m;
-  } else {
-    for (int i = 1; i < webpanel::RECENT_MARKS; i++) recentMarks[i - 1] = recentMarks[i];
-    recentMarks[webpanel::RECENT_MARKS - 1] = m;
-  }
-  if (allMarks.size() >= MARKS_MAX) allMarks.erase(allMarks.begin());
-  allMarks.push_back({markCount, atMs / 1000, text.c_str()});
-  histDirty = true;
-
-  setLed(48, 48, 48);  // 白燈閃一下
-  beep(30);
-  delay(150);
-  updateLed(millis());
-  showToast((String("MARK ") + markCount).c_str());
-}
-
 // 確認所有警示，沒有待確認的警示時回傳 false
 static bool acknowledgeAlerts() {
   bool any = false;
@@ -2265,6 +2241,8 @@ static bool acknowledgeAlerts() {
 static void acknowledgeAll() {
   if (!acknowledgeAlerts()) markEvent();
 }
+
+// ---- 警示歷史的存檔 ------------------------------------------------------
 
 // 警示歷史的 JSON，內容有變更才重組並交給手機面板
 static String readFileText(const char* path) {
@@ -2822,7 +2800,30 @@ static void pollNetUpdate() {
   }
 }
 
-// ---- 房間檢查 ------------------------------------------------------------
+static void otaSelfTest() {
+  const esp_partition_t* run = esp_ota_get_running_partition();
+  const size_t size = ESP.getSketchSize();
+  Serial.printf("OTA 自我測試：從 %s 複製 %u bytes\n", run->label, (unsigned)size);
+  if (!Update.begin(size)) {
+    Serial.printf("Update.begin 失敗：%s\n", Update.errorString());
+    return;
+  }
+  static uint8_t buf[4096];
+  for (size_t off = 0; off < size; off += sizeof(buf)) {
+    const size_t n = std::min(sizeof(buf), size - off);
+    esp_partition_read(run, off, buf, n);
+    if (Update.write(buf, n) != n) {
+      Serial.printf("Update.write 失敗：%s\n", Update.errorString());
+      Update.abort();
+      return;
+    }
+  }
+  if (!Update.end(true)) {
+    Serial.printf("Update.end 失敗：%s\n", Update.errorString());
+    return;
+  }
+  otaFinish(size, true);
+}
 
 // ---- 周圍手機洩漏的 Wi-Fi 名稱 ------------------------------------------
 
@@ -3038,114 +3039,6 @@ static void pollMeeting(uint32_t now) {
   }
 }
 
-static bool requestRoomCheck() {
-  stopMeeting();
-  stopProbes();  // 房間檢查也要用監聽，先停掉
-  if (roomPending || roomStage || netPending || netupdate::busy() || webpanel::otaActive || soundBusy) return false;
-  roomPending = true;
-  publishSnapshot();
-  return true;
-}
-
-static void finishRoomCheck() {
-  if (roomcheck::running()) roomcheck::state = roomcheck::CANCELLED;  // 藍牙階段就取消
-  roomStage = 0;
-  if (roomHadWifi) {
-    webpanel::setEnabled(true);
-    linkLastActive = millis();  // 手機還沒連回來，閒置計時從現在算
-  }
-  roomVer++;
-  const bool done = roomcheck::state == roomcheck::DONE;
-  if (done) roomDoneUntil = millis() + 120000;
-  int lv2 = 0, lv1 = 0;
-  for (const auto& it : roomcheck::items) {
-    lv2 += it.level == 2;
-    lv1 += it.level == 1;
-  }
-  // ROOM,掃描次數,done 或 cancelled,基地台,連網裝置,藍牙,建議找出來,可以留意,秒數。不含任何位址
-  out.printf("ROOM,%lu,%s,%d,%d,%d,%d,%d,%lu\n", (unsigned long)scanCount, done ? "done" : "cancelled",
-             roomcheck::apCount, (int)roomcheck::staCount, roomcheck::bleTotal, lv2, lv1,
-             (unsigned long)((millis() - roomcheck::startedAt) / 1000));
-  // KARMA,掃描次數,回應隨機名稱的基地台數,同名而沒有加密的基地台數。探測的掃描都失敗時寫 failed，
-  // 中途取消、沒有做探測時寫 skipped
-  if (roomcheck::karmaRan) {
-    out.printf("KARMA,%lu,%u,%d\n", (unsigned long)scanCount, (unsigned)roomcheck::karma.size(), roomcheck::twinCount);
-  } else {
-    out.printf("KARMA,%lu,%s\n", (unsigned long)scanCount, roomcheck::karmaFailed ? "failed" : "skipped");
-  }
-  // ROOMMAC,掃描次數,換成隨機位址,結束後換回原本的位址（1 或 0，不印位址）
-  out.printf("ROOMMAC,%lu,%d,%d\n", (unsigned long)scanCount, roomcheck::macRandom, roomcheck::macRestored);
-  if (done) printRoomReport(roomLog);
-  webpanel::publishRoom(roomcheck::json(roomVer));
-  flushLog();
-  publishSnapshot();
-}
-
-static void cancelRoomCheck() {
-  if (roomPending) {
-    roomPending = false;
-    out.printf("ROOM,%lu,cancelled\n", (unsigned long)scanCount);
-    publishSnapshot();
-    return;
-  }
-  if (roomStage) roomcheck::cancelReq = true;
-}
-
-// 逐一列出裝置只印在序列埠，不寫進 flash 記錄。toLog（設定「記錄裝置的位址」開著）時，
-// 另外用 ROOMDEV 把位址寫進記錄
-static void printRoomReport(bool toLog) {
-  if (roomcheck::state != roomcheck::DONE) {
-    Serial.println(roomStage ? "房間檢查進行中" : "還沒有房間檢查的結果");
-    return;
-  }
-  Serial.printf("房間檢查：基地台 %d 個、連網裝置 %d 個、藍牙 %d 個，監聽頻道", roomcheck::apCount,
-                (int)roomcheck::staCount, roomcheck::bleTotal);
-  for (int i = 0; i < roomcheck::chanCount; i++) Serial.printf(" %u", roomcheck::chans[i]);
-  Serial.println();
-  for (const auto& it : roomcheck::items) {
-    String why = it.why;
-    why.trim();
-    why.replace("\n", " | ");
-    // ROOMITEM,等級,種類,名稱,補充,訊號,頻道,上傳 B/s,理由
-    Serial.printf("ROOMITEM,%u,%s,%s,%s,%d,%u,%lu,%s\n", it.level, roomcheck::KIND[it.kind], it.name.c_str(),
-                  it.sub.c_str(), it.rssi, it.ch, (unsigned long)it.upBps, why.c_str());
-    if (toLog) {
-      const uint8_t* m = it.mac;
-      // 藍牙的位址在 NimBLE 裡是 little-endian，反過來印才是一般的寫法
-      if (it.kind == 2) {
-        out.printf("ROOMDEV,%lu,%s,%02x:%02x:%02x:%02x:%02x:%02x,%u,%d,%u,%lu\n", (unsigned long)scanCount,
-                   roomcheck::KIND[it.kind], m[5], m[4], m[3], m[2], m[1], m[0], it.level, it.rssi, it.ch,
-                   (unsigned long)it.upBps);
-      } else {
-        out.printf("ROOMDEV,%lu,%s,%02x:%02x:%02x:%02x:%02x:%02x,%u,%d,%u,%lu\n", (unsigned long)scanCount,
-                   roomcheck::KIND[it.kind], m[0], m[1], m[2], m[3], m[4], m[5], it.level, it.rssi, it.ch,
-                   (unsigned long)it.upBps);
-      }
-    }
-  }
-}
-
-// esp_reset_reason() 的名稱，寫進開機時的 RESET 行
-static const char* resetReasonName(esp_reset_reason_t r) {
-  switch (r) {
-    case ESP_RST_POWERON:   return "poweron";    // 接上電源，或 USB 轉序列晶片拉 EN 重開（電腦打開序列埠）
-    case ESP_RST_EXT:       return "ext";        // 外部重設腳
-    case ESP_RST_SW:        return "sw";         // 程式要求重開（更新完成、恢復原廠設定）
-    case ESP_RST_PANIC:     return "panic";      // 當機
-    case ESP_RST_INT_WDT:   return "int_wdt";    // 中斷看門狗
-    case ESP_RST_TASK_WDT:  return "task_wdt";   // 工作看門狗
-    case ESP_RST_WDT:       return "wdt";        // 其他看門狗
-    case ESP_RST_DEEPSLEEP: return "deepsleep";
-    case ESP_RST_BROWNOUT:  return "brownout";   // 電壓不足，電池快沒電或供電不穩
-    case ESP_RST_SDIO:      return "sdio";
-    case ESP_RST_USB:       return "usb";        // 晶片內建的 USB 埠要求重開
-    case ESP_RST_JTAG:      return "jtag";
-    case ESP_RST_PWR_GLITCH: return "pwr_glitch";  // 電源瞬間不穩
-    case ESP_RST_CPU_LOCKUP: return "cpu_lockup";
-    default:                return "unknown";
-  }
-}
-
 // ---- 記憶體記錄 ----------------------------------------------------------
 
 // MEM,掃描次數,原因,內部剩餘,內部最大連續,內部開機以來最低,PSRAM 剩餘,PSRAM 最大連續,追蹤器筆數,歷史筆數,存過的地點
@@ -3243,84 +3136,6 @@ static void printPlaces() {
     Serial.printf("  #%u %s，來過 %u 次，指紋 %u 個基地台\n", p.id, p.name.empty() ? "（未命名）" : p.name.c_str(),
                   p.visits, (unsigned)p.fp.size());
   }
-}
-
-static void setRoomLog(bool on) {
-  roomLog = on;
-  prefs.putBool("roomlog", on);
-  out.printf("ROOM,%lu,log_%s\n", (unsigned long)scanCount, on ? "on" : "off");
-  publishSnapshot();
-}
-
-// 在 loop() 裡呼叫，依序推進：藍牙主動掃描 → 關熱點 → Wi-Fi 監聽 → 恢復
-static void pollRoomCheck() {
-  if (roomPending && !scanRunning) {
-    roomPending = false;
-    if (findOn) startFind("");
-    roomcheck::beginBle();
-    roomHadWifi = linkWifi;
-    out.printf("ROOM,%lu,start\n", (unsigned long)scanCount);
-    // 主動掃描才收得到放在掃描回應裡的裝置名稱。送出的掃描請求只帶板子的隨機位址
-    scan->clearResults();
-    scan->setActiveScan(true);
-    scan->setWindow(100);
-    roomStage = 1;
-    roomStageAt = millis();
-    if (!scan->start(roomcheck::BLE_MS, false)) out.printf("ROOM,%lu,ble_scan_failed\n", (unsigned long)scanCount);
-    publishSnapshot();
-    return;
-  }
-  if (roomStage == 1) {
-    if (scan->isScanning() && !roomcheck::cancelReq) return;
-    if (scan->isScanning()) scan->stop();
-    NimBLEScanResults r = scan->getResults();
-    for (int i = 0; i < r.getCount(); i++) roomcheck::addBle(r.getDevice(i));
-    scan->clearResults();
-    scan->setActiveScan(false);
-    scan->setWindow(linkWifi ? SCAN_WINDOW_WIFI_MS : 100);
-    if (roomcheck::cancelReq) {
-      finishRoomCheck();
-      return;
-    }
-    webpanel::setEnabled(false);  // 熱點由面板的工作關閉，等它關好再切到監聽模式
-    roomStage = 2;
-    roomStageAt = millis();
-    publishSnapshot();
-    return;
-  }
-  if (roomStage == 2) {
-    if (webpanel::active && millis() - roomStageAt < 5000) return;
-    roomStage = 3;
-    if (!roomcheck::startWifi()) finishRoomCheck();
-    publishSnapshot();
-    return;
-  }
-  if (roomStage == 3 && !roomcheck::running()) finishRoomCheck();
-}
-
-static void otaSelfTest() {
-  const esp_partition_t* run = esp_ota_get_running_partition();
-  const size_t size = ESP.getSketchSize();
-  Serial.printf("OTA 自我測試：從 %s 複製 %u bytes\n", run->label, (unsigned)size);
-  if (!Update.begin(size)) {
-    Serial.printf("Update.begin 失敗：%s\n", Update.errorString());
-    return;
-  }
-  static uint8_t buf[4096];
-  for (size_t off = 0; off < size; off += sizeof(buf)) {
-    const size_t n = std::min(sizeof(buf), size - off);
-    esp_partition_read(run, off, buf, n);
-    if (Update.write(buf, n) != n) {
-      Serial.printf("Update.write 失敗：%s\n", Update.errorString());
-      Update.abort();
-      return;
-    }
-  }
-  if (!Update.end(true)) {
-    Serial.printf("Update.end 失敗：%s\n", Update.errorString());
-    return;
-  }
-  otaFinish(size, true);
 }
 
 // ---- 手機面板 ------------------------------------------------------------
@@ -3547,40 +3362,6 @@ static void toggleFind() {
   publishSnapshot();
 }
 
-// 尋找房間檢查報告裡的裝置。藍牙裝置用一般的尋找，Wi-Fi 裝置要讓射頻停在它的頻道：
-// 熱點開著就把熱點換到那個頻道，再打開監聽，只記下這個位址送出的封包的訊號
-static void startRoomFind(uint32_t idx) {
-  stopProbes();
-  if (roomcheck::state != roomcheck::DONE || idx >= roomcheck::items.size()) return;
-  if (roomPending || roomStage || soundBusy || netPending || netupdate::busy() || webpanel::otaActive) return;
-  const roomcheck::Item& it = roomcheck::items[idx];
-  const uint8_t* m = it.mac;
-  char addr[18];
-  if (it.kind == 2) {
-    snprintf(addr, sizeof(addr), "%02x:%02x:%02x:%02x:%02x:%02x", m[5], m[4], m[3], m[2], m[1], m[0]);
-    findQuiet = true;
-    startFind(addr);
-    findQuiet = false;
-    findLabel = it.name + (it.sub.length() ? TR("（") + it.sub + TR("）") : String("")) + TR("，藍牙");
-  } else {
-    if (it.ch < 1 || it.ch > 13) return;
-    startFind("");
-    snprintf(addr, sizeof(addr), "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
-    findAddr = addr;
-    findOn = true;
-    findStartAt = millis();
-    findWifi = true;
-    memcpy(findWifiMac, m, 6);
-    findWifiCh = it.ch;
-    findWifiStage = 1;
-    findLabel = it.name + (it.sub.length() ? TR("，") + it.sub : String("")) + TR("，Wi-Fi 頻道 ") + it.ch;
-  }
-  // 記錄裡不寫位址，只寫是報告裡的第幾個
-  out.printf("FIND,%lu,room_%s,%lu\n", (unsigned long)scanCount, roomcheck::KIND[it.kind], (unsigned long)idx);
-  flushLog();
-  publishSnapshot();
-}
-
 static void stopWifiFind() {
   roomcheck::wifiFindStop();
   if (findWifiStage >= 3 && !linkWifi) WiFi.mode(findWifiPrevMode);
@@ -3642,6 +3423,17 @@ static void finishFindScan() {
     findSeenAt = millis();
   }
   publishSnapshot();
+}
+
+// 尋找時的嗶聲：訊號 -45 dBm 以上每 0.1 秒一聲，-95 dBm 以下每 1.2 秒一聲，像蓋革計數器。
+// 太久沒收到就不響，跟「離很遠」的慢節奏分開。安靜模式時 beep() 不響，只有燈號
+static void pollFindTicks(uint32_t now) {
+  if (!findOn || !findSeenAt || now - findSeenAt > FIND_STALE_MS) return;
+  const int r = constrain(findRssi, -95, -45);
+  const uint32_t interval = 100 + (uint32_t)(-45 - r) * 1100 / 50;
+  if (now - findTickAt < interval) return;
+  findTickAt = now;
+  beep(FIND_TICK_MS);
 }
 
 static void pollWebEvents() {
@@ -4028,17 +3820,320 @@ static void pollPhoneCommand() {
   publishSnapshot();
 }
 
+// ---- 房間檢查 ------------------------------------------------------------
+
+static bool requestRoomCheck() {
+  stopMeeting();
+  stopProbes();  // 房間檢查也要用監聽，先停掉
+  if (roomPending || roomStage || netPending || netupdate::busy() || webpanel::otaActive || soundBusy) return false;
+  roomPending = true;
+  publishSnapshot();
+  return true;
+}
+
+static void finishRoomCheck() {
+  if (roomcheck::running()) roomcheck::state = roomcheck::CANCELLED;  // 藍牙階段就取消
+  roomStage = 0;
+  if (roomHadWifi) {
+    webpanel::setEnabled(true);
+    linkLastActive = millis();  // 手機還沒連回來，閒置計時從現在算
+  }
+  roomVer++;
+  const bool done = roomcheck::state == roomcheck::DONE;
+  if (done) roomDoneUntil = millis() + 120000;
+  int lv2 = 0, lv1 = 0;
+  for (const auto& it : roomcheck::items) {
+    lv2 += it.level == 2;
+    lv1 += it.level == 1;
+  }
+  // ROOM,掃描次數,done 或 cancelled,基地台,連網裝置,藍牙,建議找出來,可以留意,秒數。不含任何位址
+  out.printf("ROOM,%lu,%s,%d,%d,%d,%d,%d,%lu\n", (unsigned long)scanCount, done ? "done" : "cancelled",
+             roomcheck::apCount, (int)roomcheck::staCount, roomcheck::bleTotal, lv2, lv1,
+             (unsigned long)((millis() - roomcheck::startedAt) / 1000));
+  // KARMA,掃描次數,回應隨機名稱的基地台數,同名而沒有加密的基地台數。探測的掃描都失敗時寫 failed，
+  // 中途取消、沒有做探測時寫 skipped
+  if (roomcheck::karmaRan) {
+    out.printf("KARMA,%lu,%u,%d\n", (unsigned long)scanCount, (unsigned)roomcheck::karma.size(), roomcheck::twinCount);
+  } else {
+    out.printf("KARMA,%lu,%s\n", (unsigned long)scanCount, roomcheck::karmaFailed ? "failed" : "skipped");
+  }
+  // ROOMMAC,掃描次數,換成隨機位址,結束後換回原本的位址（1 或 0，不印位址）
+  out.printf("ROOMMAC,%lu,%d,%d\n", (unsigned long)scanCount, roomcheck::macRandom, roomcheck::macRestored);
+  if (done) printRoomReport(roomLog);
+  webpanel::publishRoom(roomcheck::json(roomVer));
+  flushLog();
+  publishSnapshot();
+}
+
+static void cancelRoomCheck() {
+  if (roomPending) {
+    roomPending = false;
+    out.printf("ROOM,%lu,cancelled\n", (unsigned long)scanCount);
+    publishSnapshot();
+    return;
+  }
+  if (roomStage) roomcheck::cancelReq = true;
+}
+
+// 逐一列出裝置只印在序列埠，不寫進 flash 記錄。toLog（設定「記錄裝置的位址」開著）時，
+// 另外用 ROOMDEV 把位址寫進記錄
+static void printRoomReport(bool toLog) {
+  if (roomcheck::state != roomcheck::DONE) {
+    Serial.println(roomStage ? "房間檢查進行中" : "還沒有房間檢查的結果");
+    return;
+  }
+  Serial.printf("房間檢查：基地台 %d 個、連網裝置 %d 個、藍牙 %d 個，監聽頻道", roomcheck::apCount,
+                (int)roomcheck::staCount, roomcheck::bleTotal);
+  for (int i = 0; i < roomcheck::chanCount; i++) Serial.printf(" %u", roomcheck::chans[i]);
+  Serial.println();
+  for (const auto& it : roomcheck::items) {
+    String why = it.why;
+    why.trim();
+    why.replace("\n", " | ");
+    // ROOMITEM,等級,種類,名稱,補充,訊號,頻道,上傳 B/s,理由
+    Serial.printf("ROOMITEM,%u,%s,%s,%s,%d,%u,%lu,%s\n", it.level, roomcheck::KIND[it.kind], it.name.c_str(),
+                  it.sub.c_str(), it.rssi, it.ch, (unsigned long)it.upBps, why.c_str());
+    if (toLog) {
+      const uint8_t* m = it.mac;
+      // 藍牙的位址在 NimBLE 裡是 little-endian，反過來印才是一般的寫法
+      if (it.kind == 2) {
+        out.printf("ROOMDEV,%lu,%s,%02x:%02x:%02x:%02x:%02x:%02x,%u,%d,%u,%lu\n", (unsigned long)scanCount,
+                   roomcheck::KIND[it.kind], m[5], m[4], m[3], m[2], m[1], m[0], it.level, it.rssi, it.ch,
+                   (unsigned long)it.upBps);
+      } else {
+        out.printf("ROOMDEV,%lu,%s,%02x:%02x:%02x:%02x:%02x:%02x,%u,%d,%u,%lu\n", (unsigned long)scanCount,
+                   roomcheck::KIND[it.kind], m[0], m[1], m[2], m[3], m[4], m[5], it.level, it.rssi, it.ch,
+                   (unsigned long)it.upBps);
+      }
+    }
+  }
+}
+
+static void setRoomLog(bool on) {
+  roomLog = on;
+  prefs.putBool("roomlog", on);
+  out.printf("ROOM,%lu,log_%s\n", (unsigned long)scanCount, on ? "on" : "off");
+  publishSnapshot();
+}
+
+// 在 loop() 裡呼叫，依序推進：藍牙主動掃描 → 關熱點 → Wi-Fi 監聽 → 恢復
+static void pollRoomCheck() {
+  if (roomPending && !scanRunning) {
+    roomPending = false;
+    if (findOn) startFind("");
+    roomcheck::beginBle();
+    roomHadWifi = linkWifi;
+    out.printf("ROOM,%lu,start\n", (unsigned long)scanCount);
+    // 主動掃描才收得到放在掃描回應裡的裝置名稱。送出的掃描請求只帶板子的隨機位址
+    scan->clearResults();
+    scan->setActiveScan(true);
+    scan->setWindow(100);
+    roomStage = 1;
+    roomStageAt = millis();
+    if (!scan->start(roomcheck::BLE_MS, false)) out.printf("ROOM,%lu,ble_scan_failed\n", (unsigned long)scanCount);
+    publishSnapshot();
+    return;
+  }
+  if (roomStage == 1) {
+    if (scan->isScanning() && !roomcheck::cancelReq) return;
+    if (scan->isScanning()) scan->stop();
+    NimBLEScanResults r = scan->getResults();
+    for (int i = 0; i < r.getCount(); i++) roomcheck::addBle(r.getDevice(i));
+    scan->clearResults();
+    scan->setActiveScan(false);
+    scan->setWindow(linkWifi ? SCAN_WINDOW_WIFI_MS : 100);
+    if (roomcheck::cancelReq) {
+      finishRoomCheck();
+      return;
+    }
+    webpanel::setEnabled(false);  // 熱點由面板的工作關閉，等它關好再切到監聽模式
+    roomStage = 2;
+    roomStageAt = millis();
+    publishSnapshot();
+    return;
+  }
+  if (roomStage == 2) {
+    if (webpanel::active && millis() - roomStageAt < 5000) return;
+    roomStage = 3;
+    if (!roomcheck::startWifi()) finishRoomCheck();
+    publishSnapshot();
+    return;
+  }
+  if (roomStage == 3 && !roomcheck::running()) finishRoomCheck();
+}
+
+// 尋找房間檢查報告裡的裝置。藍牙裝置用一般的尋找，Wi-Fi 裝置要讓射頻停在它的頻道：
+// 熱點開著就把熱點換到那個頻道，再打開監聽，只記下這個位址送出的封包的訊號
+static void startRoomFind(uint32_t idx) {
+  stopProbes();
+  if (roomcheck::state != roomcheck::DONE || idx >= roomcheck::items.size()) return;
+  if (roomPending || roomStage || soundBusy || netPending || netupdate::busy() || webpanel::otaActive) return;
+  const roomcheck::Item& it = roomcheck::items[idx];
+  const uint8_t* m = it.mac;
+  char addr[18];
+  if (it.kind == 2) {
+    snprintf(addr, sizeof(addr), "%02x:%02x:%02x:%02x:%02x:%02x", m[5], m[4], m[3], m[2], m[1], m[0]);
+    findQuiet = true;
+    startFind(addr);
+    findQuiet = false;
+    findLabel = it.name + (it.sub.length() ? TR("（") + it.sub + TR("）") : String("")) + TR("，藍牙");
+  } else {
+    if (it.ch < 1 || it.ch > 13) return;
+    startFind("");
+    snprintf(addr, sizeof(addr), "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+    findAddr = addr;
+    findOn = true;
+    findStartAt = millis();
+    findWifi = true;
+    memcpy(findWifiMac, m, 6);
+    findWifiCh = it.ch;
+    findWifiStage = 1;
+    findLabel = it.name + (it.sub.length() ? TR("，") + it.sub : String("")) + TR("，Wi-Fi 頻道 ") + it.ch;
+  }
+  // 記錄裡不寫位址，只寫是報告裡的第幾個
+  out.printf("FIND,%lu,room_%s,%lu\n", (unsigned long)scanCount, roomcheck::KIND[it.kind], (unsigned long)idx);
+  flushLog();
+  publishSnapshot();
+}
+
 // ---- 掃描 ----------------------------------------------------------------
 
 static void finishScanWindow();
 static void finishFindScan();
 
-// ---- 讓追蹤器發出聲音 ----------------------------------------------------
+static void printHex(const std::string& s) {
+  for (uint8_t c : s) out.printf("%02X", c);
+}
 
-// 連上追蹤器的 DULT 非擁有者服務送出 Sound_Start。過程中 loop() 會停住約 5 到 20 秒，
-// 手機面板在另一個核心照常回應
-// 測試用：主動掃描 5 秒，找到廣播四種發聲服務之一的裝置（例如用電腦模擬的追蹤器），
-// 對它執行發聲流程。真的追蹤器不會在廣播裡列出這些服務，所以只會找到模擬的裝置
+static void printVerbose(const NimBLEAdvertisedDevice* d, TrackerType t) {
+  // conn=1 代表這則廣播接受連線，發聲要先連得上
+  out.printf("  %s  %s  RSSI %d  conn=%d  ", d->getAddress().toString().c_str(),
+                trackerName(t), d->getRSSI(), d->isConnectable() ? 1 : 0);
+  if (d->haveManufacturerData()) {
+    out.print("mfg=");
+    printHex(d->getManufacturerData());
+    out.print(" ");
+  }
+  for (uint8_t i = 0; i < d->getServiceDataCount(); i++) {
+    out.printf("svc[%s]=", d->getServiceDataUUID(i).toString().c_str());
+    printHex(d->getServiceData(i));
+    out.print(" ");
+  }
+  out.println();
+}
+
+// 掃描在背景進行，loop() 照常處理按鍵、面板與燈號，掃描結束後呼叫 finishScanWindow()
+static void startScanWindow() {
+  scanCount++;
+  scanIsFind = false;
+  scanRunning = scan->start(scanDurationMs, false);
+  if (!scanRunning) finishScanWindow();
+}
+
+static uint32_t dultSeparated = 0, dultNearSkipped = 0;  // 這次掃描的 DULT 統計
+
+static void finishScanWindow() {
+  dultSeparated = dultNearSkipped = 0;
+  // 每次掃描內，同一個位址只回報一次（重複過濾），所以 windows 等於出現的掃描次數
+  NimBLEScanResults results = scan->getResults();
+  const uint32_t now = millis();
+
+  if (VERBOSE) out.printf("[掃描 #%lu] 收到 %d 個裝置\n",
+                             (unsigned long)scanCount, results.getCount());
+  bleNowCount = results.getCount();
+
+  if (statsMode) {
+    for (int k = 0; k < KIND_COUNT; k++) nowCount[k] = persistCount[k] = 0;
+  }
+  if (CROWD_MODE) beginCrowdScan();
+
+  for (int i = 0; i < results.getCount(); i++) {
+    const NimBLEAdvertisedDevice* d = results.getDevice(i);
+    if (statsMode) recordDevice(d, now);
+    if (CROWD_MODE) recordCrowd(d);
+    meetingBle(d, now);
+    TrackerType t = classify(d);
+    // 同一個位址最近的 DULT 廣播：主人在附近就不算追蹤器（Apple 自己的格式已經標示與主人
+    // 分開時除外），與主人分開而自家格式認不出來時當成 DULT 追蹤器
+    DultSeen ds;
+    if (dultLookup(d->getAddress(), ds, now)) {
+      if (ds.nearOwner && t != TrackerType::AppleFindMySeparated) {
+        if (t != TrackerType::None) dultNearSkipped++;
+        continue;
+      }
+      if (!ds.nearOwner) {
+        dultSeparated++;
+        if (t == TrackerType::None) t = TrackerType::Dult;
+      }
+    }
+    if (t == TrackerType::None) continue;
+    // 人流計數模式不印路過追蹤器的位址
+    if (VERBOSE && !CROWD_MODE) printVerbose(d, t);
+    recordSighting(d->getAddress().toString(), t, d->getRSSI(), now);
+    updateHistory(d->getAddress().toString(), t, d->getRSSI(), now);
+    if (TrackHist* h = findHistory(d->getAddress().toString())) {
+      uint8_t net;
+      bool nearOwner;
+      if (t == TrackerType::Dult || parseDult(d, net, nearOwner) || dultLookup(d->getAddress(), ds, now)) h->dult = true;
+      h->connectable = d->isConnectable();
+      // Apple 廣播的狀態 byte（4C 00 12 19 之後那個）的位元 4、5 是裝置類型：
+      // 0 Apple 自家裝置、1 AirTag、2 Find My 相容配件、3 AirPods（PETS 2023〈Track You〉表 4）
+      if ((t == TrackerType::AppleFindMySeparated || t == TrackerType::AppleDevice) && d->haveManufacturerData()) {
+        const std::string m = d->getManufacturerData();
+        if (m.size() >= 5) {
+          const uint8_t kind = ((uint8_t)m[4] >> 4) & 0x03;
+          h->hint = kind == 1 ? trackersound::HINT_AIRTAG : kind == 3 ? trackersound::HINT_AIRPODS
+                                                                     : trackersound::HINT_GENERAL;
+        }
+      }
+    }
+    if (findOn && !findWifi && d->getAddress().toString() == findAddr) {
+      findRssi = d->getRSSI();
+      findSeenAt = now;
+    }
+  }
+
+  scan->clearResults();
+  if (fakeTracker) {
+    const int rssi = -55 - (int)(esp_random() % 15);
+    recordSighting(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
+    updateHistory(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
+    if (findOn && findAddr == FAKE_ADDR) {
+      findRssi = rssi;
+      findSeenAt = now;
+    }
+    out.printf("FAKE,%lu,%s,%d\n", (unsigned long)scanCount, FAKE_ADDR, rssi);
+  }
+  scanWifi();
+  if (timeKnown) out.printf("CLOCK,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)epochNow());
+  chainRotations();
+  forgetStale(now);
+  evaluate(now);
+  if (patrolOn) publishPatrolList(now);
+  if (statsMode) {
+    forgetStaleDevices(now);
+    printStatsRow(now);
+    printPersistent(now);
+  } else if (CROWD_MODE) {
+    endCrowdScan();
+  }
+  screenDirty = true;
+
+  // DULT,掃描次數,與主人分開的,因為主人在附近而略過的
+  if (dultSeparated || dultNearSkipped) {
+    out.printf("DULT,%lu,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)dultSeparated,
+               (unsigned long)dultNearSkipped);
+  }
+  out.printf("[掃描 #%lu] 記錄中的追蹤器 %u 個\n", (unsigned long)scanCount,
+                (unsigned)table.size());
+  flushLog();
+  histDirty = true;  // 時間軸的「現在」每次掃描往前推
+  publishHistory();
+  publishSnapshot();
+}
+
+// ---- 巡查模式 ------------------------------------------------------------
+
 // 巡查清單：巡查期間看過的每一個追蹤器（Apple 自家裝置只計數），交給面板的 /api/patrol。
 // 這次掃描有新的追蹤器時，藍牙文字通道合併成一則提醒，記錄寫一行不含位址的 PATROL
 static void patrolRows(std::vector<patrol::Row>& rows, uint32_t& apple) {
@@ -4159,6 +4254,13 @@ static void setPatrolSound(bool on) {
   publishSnapshot();
 }
 
+// ---- 讓追蹤器發出聲音 ----------------------------------------------------
+
+// 連上追蹤器的 DULT 非擁有者服務送出 Sound_Start。過程中 loop() 會停住約 5 到 20 秒，
+// 手機面板在另一個核心照常回應
+
+// 測試用：主動掃描 5 秒，找到廣播四種發聲服務之一的裝置（例如用電腦模擬的追蹤器），
+// 對它執行發聲流程。真的追蹤器不會在廣播裡列出這些服務，所以只會找到模擬的裝置
 static void soundTest() {
   if (scanRunning) {
     scan->stop();
@@ -4201,16 +4303,6 @@ static void noteDultInfo(const std::string& addr, const char* logAddr, const dul
   if (!inf.manufacturer.empty() || !inf.model.empty()) {
     phonelink::send(String(TR("追蹤器的廠商與型號：")) + inf.manufacturer.c_str() + " " + inf.model.c_str() + "\n");
   }
-}
-
-// 讓它響的結果也記在追蹤器的紀錄（巡查清單讀它），歷史滿了被擠掉時結果不會跟著消失
-static void noteSoundResult(const std::string& addr, int r) {
-  for (auto& t : table) {
-    if (t.addr == addr) t.sound = (int8_t)r;
-  }
-  if (patrolOn && r == trackersound::OK &&
-      std::find(patrolRang.begin(), patrolRang.end(), addr) == patrolRang.end())
-    patrolRang.push_back(addr);
 }
 
 static trackersound::Result soundTracker(const std::string& addr, bool wantInfo) {
@@ -4289,6 +4381,26 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
   return r;
 }
 
+// ---- 自動發聲 ------------------------------------------------------------
+
+// 加進自動發聲的佇列。每個位址只排一次，重新開機前不會再自動響第二次
+static void queueAutoSound(const std::string& addr, bool help, bool patrol) {
+  for (const auto& a : autoSoundList) {
+    if (a.addr == addr) return;
+  }
+  autoSoundList.push_back({addr, 0, false, help, patrol});
+}
+
+// 讓它響的結果也記在追蹤器的紀錄（巡查清單讀它），歷史滿了被擠掉時結果不會跟著消失
+static void noteSoundResult(const std::string& addr, int r) {
+  for (auto& t : table) {
+    if (t.addr == addr) t.sound = (int8_t)r;
+  }
+  if (patrolOn && r == trackersound::OK &&
+      std::find(patrolRang.begin(), patrolRang.end(), addr) == patrolRang.end())
+    patrolRang.push_back(addr);
+}
+
 // 每次掃描完，對一個觸發過警示、這次也有出現的追蹤器自動發聲。找不到、連不上、沒回覆時
 // 之後的掃描再試，最多 AUTO_SOUND_TRIES 次。成功、不支援或明確拒絕就不再嘗試。
 // 一次掃描只處理一個（發聲會讓主程式停住數秒），優先挑嘗試次數最少的，
@@ -4349,114 +4461,27 @@ static void processAutoSound(uint32_t scanEndMs) {
                r == trackersound::NOT_CONNECTABLE;
 }
 
-// 掃描在背景進行，loop() 照常處理按鍵、面板與燈號，掃描結束後呼叫 finishScanWindow()
-static void startScanWindow() {
-  scanCount++;
-  scanIsFind = false;
-  scanRunning = scan->start(scanDurationMs, false);
-  if (!scanRunning) finishScanWindow();
-}
+// ---- 啟動與主迴圈 --------------------------------------------------------
 
-static uint32_t dultSeparated = 0, dultNearSkipped = 0;  // 這次掃描的 DULT 統計
-
-static void finishScanWindow() {
-  dultSeparated = dultNearSkipped = 0;
-  // 每次掃描內，同一個位址只回報一次（重複過濾），所以 windows 等於出現的掃描次數
-  NimBLEScanResults results = scan->getResults();
-  const uint32_t now = millis();
-
-  if (VERBOSE) out.printf("[掃描 #%lu] 收到 %d 個裝置\n",
-                             (unsigned long)scanCount, results.getCount());
-  bleNowCount = results.getCount();
-
-  if (statsMode) {
-    for (int k = 0; k < KIND_COUNT; k++) nowCount[k] = persistCount[k] = 0;
+// esp_reset_reason() 的名稱，寫進開機時的 RESET 行
+static const char* resetReasonName(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON:   return "poweron";    // 接上電源，或 USB 轉序列晶片拉 EN 重開（電腦打開序列埠）
+    case ESP_RST_EXT:       return "ext";        // 外部重設腳
+    case ESP_RST_SW:        return "sw";         // 程式要求重開（更新完成、恢復原廠設定）
+    case ESP_RST_PANIC:     return "panic";      // 當機
+    case ESP_RST_INT_WDT:   return "int_wdt";    // 中斷看門狗
+    case ESP_RST_TASK_WDT:  return "task_wdt";   // 工作看門狗
+    case ESP_RST_WDT:       return "wdt";        // 其他看門狗
+    case ESP_RST_DEEPSLEEP: return "deepsleep";
+    case ESP_RST_BROWNOUT:  return "brownout";   // 電壓不足，電池快沒電或供電不穩
+    case ESP_RST_SDIO:      return "sdio";
+    case ESP_RST_USB:       return "usb";        // 晶片內建的 USB 埠要求重開
+    case ESP_RST_JTAG:      return "jtag";
+    case ESP_RST_PWR_GLITCH: return "pwr_glitch";  // 電源瞬間不穩
+    case ESP_RST_CPU_LOCKUP: return "cpu_lockup";
+    default:                return "unknown";
   }
-  if (CROWD_MODE) beginCrowdScan();
-
-  for (int i = 0; i < results.getCount(); i++) {
-    const NimBLEAdvertisedDevice* d = results.getDevice(i);
-    if (statsMode) recordDevice(d, now);
-    if (CROWD_MODE) recordCrowd(d);
-    meetingBle(d, now);
-    TrackerType t = classify(d);
-    // 同一個位址最近的 DULT 廣播：主人在附近就不算追蹤器（Apple 自己的格式已經標示與主人
-    // 分開時除外），與主人分開而自家格式認不出來時當成 DULT 追蹤器
-    DultSeen ds;
-    if (dultLookup(d->getAddress(), ds, now)) {
-      if (ds.nearOwner && t != TrackerType::AppleFindMySeparated) {
-        if (t != TrackerType::None) dultNearSkipped++;
-        continue;
-      }
-      if (!ds.nearOwner) {
-        dultSeparated++;
-        if (t == TrackerType::None) t = TrackerType::Dult;
-      }
-    }
-    if (t == TrackerType::None) continue;
-    // 人流計數模式不印路過追蹤器的位址
-    if (VERBOSE && !CROWD_MODE) printVerbose(d, t);
-    recordSighting(d->getAddress().toString(), t, d->getRSSI(), now);
-    updateHistory(d->getAddress().toString(), t, d->getRSSI(), now);
-    if (TrackHist* h = findHistory(d->getAddress().toString())) {
-      uint8_t net;
-      bool nearOwner;
-      if (t == TrackerType::Dult || parseDult(d, net, nearOwner) || dultLookup(d->getAddress(), ds, now)) h->dult = true;
-      h->connectable = d->isConnectable();
-      // Apple 廣播的狀態 byte（4C 00 12 19 之後那個）的位元 4、5 是裝置類型：
-      // 0 Apple 自家裝置、1 AirTag、2 Find My 相容配件、3 AirPods（PETS 2023〈Track You〉表 4）
-      if ((t == TrackerType::AppleFindMySeparated || t == TrackerType::AppleDevice) && d->haveManufacturerData()) {
-        const std::string m = d->getManufacturerData();
-        if (m.size() >= 5) {
-          const uint8_t kind = ((uint8_t)m[4] >> 4) & 0x03;
-          h->hint = kind == 1 ? trackersound::HINT_AIRTAG : kind == 3 ? trackersound::HINT_AIRPODS
-                                                                     : trackersound::HINT_GENERAL;
-        }
-      }
-    }
-    if (findOn && !findWifi && d->getAddress().toString() == findAddr) {
-      findRssi = d->getRSSI();
-      findSeenAt = now;
-    }
-  }
-
-  scan->clearResults();
-  if (fakeTracker) {
-    const int rssi = -55 - (int)(esp_random() % 15);
-    recordSighting(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
-    updateHistory(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
-    if (findOn && findAddr == FAKE_ADDR) {
-      findRssi = rssi;
-      findSeenAt = now;
-    }
-    out.printf("FAKE,%lu,%s,%d\n", (unsigned long)scanCount, FAKE_ADDR, rssi);
-  }
-  scanWifi();
-  if (timeKnown) out.printf("CLOCK,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)epochNow());
-  chainRotations();
-  forgetStale(now);
-  evaluate(now);
-  if (patrolOn) publishPatrolList(now);
-  if (statsMode) {
-    forgetStaleDevices(now);
-    printStatsRow(now);
-    printPersistent(now);
-  } else if (CROWD_MODE) {
-    endCrowdScan();
-  }
-  screenDirty = true;
-
-  // DULT,掃描次數,與主人分開的,因為主人在附近而略過的
-  if (dultSeparated || dultNearSkipped) {
-    out.printf("DULT,%lu,%lu,%lu\n", (unsigned long)scanCount, (unsigned long)dultSeparated,
-               (unsigned long)dultNearSkipped);
-  }
-  out.printf("[掃描 #%lu] 記錄中的追蹤器 %u 個\n", (unsigned long)scanCount,
-                (unsigned)table.size());
-  flushLog();
-  histDirty = true;  // 時間軸的「現在」每次掃描往前推
-  publishHistory();
-  publishSnapshot();
 }
 
 // USB 線接上或拔掉：面板的網頁伺服器跟著開關，燈號橘色恆亮 2 秒。
@@ -4604,17 +4629,6 @@ void setup() {
   updateLed(millis());
   flushLog();
   publishSnapshot();
-}
-
-// 尋找時的嗶聲：訊號 -45 dBm 以上每 0.1 秒一聲，-95 dBm 以下每 1.2 秒一聲，像蓋革計數器。
-// 太久沒收到就不響，跟「離很遠」的慢節奏分開。安靜模式時 beep() 不響，只有燈號
-static void pollFindTicks(uint32_t now) {
-  if (!findOn || !findSeenAt || now - findSeenAt > FIND_STALE_MS) return;
-  const int r = constrain(findRssi, -95, -45);
-  const uint32_t interval = 100 + (uint32_t)(-45 - r) * 1100 / 50;
-  if (now - findTickAt < interval) return;
-  findTickAt = now;
-  beep(FIND_TICK_MS);
 }
 
 void loop() {

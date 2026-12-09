@@ -439,6 +439,8 @@ const alertSound=()=>{const t=alerting();if(t)sound(t.addr);};
 async function syncTime(manual){try{const t=await post('/api/time',{epoch:Math.floor(Date.now()/1000)});synced=true;if(manual)toast(t);}catch(e){}}
 const fmt=e=>new Date(e*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 const mins=s=>s<60?s+' 秒':Math.floor(s/60)+' 分';
+// 自動更新延後的原因（狀態的 autoWait，韌體 defer.h 登記的代碼）。新的代碼要在這裡補上說明
+const WAIT_TEXT={probes:'正在監聽探測請求',netupdate:'正在從網址更新',upload:'正在上傳韌體',ota_wait:'等待按 BOOT 確認',room:'房間檢查中',find:'尋找中',sound:'正在讓追蹤器響',alert:'有還沒確認的警示',patrol:'巡查中',phone:'手機連著熱點',near_alert:'有追蹤器快達到門檻'};
 const pct=(v,n)=>Math.min(100,Math.round(v*100/Math.max(n,1)));
 function sw(id,on,dis){const b=$(id);b.setAttribute('aria-checked',!!on);b.disabled=!!dis;}
 function seg(id,key,opts,cur){$(id).innerHTML=opts.map(o=>'<button aria-pressed="'+(o[0]==cur)+'" onclick="setv(\''+key+'\','+o[0]+')">'+o[1]+'</button>').join('');}
@@ -712,7 +714,7 @@ function renderUpdate(s){
   // 自動更新開著時，從網路更新不必按 BOOT，這顆按鈕只剩開放上傳檔案
   $('armLbl').hidden=!s.autoupd;$('armBtn').textContent=s.autoupd?'開放上傳':'開放更新';
   $('armNote').textContent='按下後在 60 秒內短按一下偵測器的 BOOT 鍵，開放 5 分鐘'+(s.autoupd?'上傳手機裡的韌體檔':'，可以從網路更新或上傳手機裡的檔案')+'。要按偵測器上的鍵，附近的人就無法換掉韌體';
-  $('autoUpdInfo').textContent=(s.autoFrom?'這次開機是從 '+s.autoFrom+' 自動更新上來的。':'')+(!s.netSsid?'先在上方設定更新用的 Wi-Fi。':'')+'打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、巡查、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'+(s.autoupd&&s.netSsid&&s.autoNext?'。下次檢查約在 '+(s.autoNext>=3600?Math.round(s.autoNext/3600)+' 小時':mins(s.autoNext))+'後':'');
+  $('autoUpdInfo').textContent=(s.autoFrom?'這次開機是從 '+s.autoFrom+' 自動更新上來的。':'')+(!s.netSsid?'先在上方設定更新用的 Wi-Fi。':'')+'打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、巡查、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'+(s.autoupd&&s.autoWait?'。目前延後的原因：'+(WAIT_TEXT[s.autoWait]||s.autoWait):'')+(s.autoupd&&s.netSsid&&s.autoNext?'。下次檢查約在 '+(s.autoNext>=3600?Math.round(s.autoNext/3600)+' 小時':mins(s.autoNext))+'後':'');
   $('netBox').hidden=!ns;
   $('netBar').style.width=(s.netTotal?s.netGot*100/s.netTotal:ns==4||ns==5?100:0)+'%';
   $('netMsg').textContent=(s.netLastAuto&&ns>=4?'自動檢查（'+mins(s.netAgo)+'前）：':'')+(ns==7?'附近沒有 Wi-Fi「'+s.netSsid+'」，稍後再試':ns==1?'連線到 Wi-Fi「'+s.netSsid+'」，手機可能斷線幾秒':ns==2?'讀取版本資訊':ns==3?'下載 '+(s.netRev||s.netBuild||'新版')+'：'+Math.round(s.netGot/1024)+' / '+Math.round(s.netTotal/1024)+' KB':ns==4?'下載完成，正在重新開機換成 '+(s.netRev||s.netBuild):ns==5?(s.netNote&&s.netMsg?s.netMsg:'已經是最新版（'+(s.netRev||s.netBuild)+'）'):ns==6?'沒有更新：'+s.netMsg:'');

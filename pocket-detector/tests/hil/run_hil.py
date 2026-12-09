@@ -361,8 +361,13 @@ class Run:
             self.auto_result("結束巡查後照常自動更新", at, 90)
         return ok
 
+    # 改寫前 pollAutoUpdate 的延後條件，韌體依這個順序詢問（defer.h）。新功能登記的條件可以插在任何位置
+    DEFER_CHECKS = ["probes", "netupdate", "upload", "ota_wait", "room", "find", "sound", "alert", "patrol",
+                    "phone", "near_alert"]
+
     def patrol_defers_update(self, s0):
-        """巡查中延後自動更新：要求立刻檢查，下一次檢查被往後延，也沒有開始檢查"""
+        """巡查中延後自動更新：要求立刻檢查，下一次檢查被往後延，也沒有開始檢查。
+        延後的原因寫進記錄（OTA,…,auto_defer,patrol）與狀態的 autoWait，序列埠列出全部的延後條件"""
         name = "巡查中延後自動更新"
         if not s0.get("netSsid"):
             self.rec(name, "skip", "沒有設定更新用的 Wi-Fi")
@@ -383,10 +388,28 @@ class Run:
                 if nxt is not None and nxt >= 20:
                     break
             started = self.b.wait(r"^OTA,\d+,(auto_(latest|done|fail|nonet)|net_start)", 0.5, at)[0]
-            ok = not started and nxt is not None and 20 <= nxt <= 30
-            self.rec(name, "pass" if ok else "fail",
-                     f"下次檢查延到約 {nxt} 秒後" if ok
-                     else "巡查中開始了更新檢查" if started else f"下次檢查約 {nxt} 秒後")
+            logged = self.b.wait(r"^OTA,\d+,auto_defer,(\w+)$", 0.5, at)[0]
+            wait = (self.status() or {}).get("autoWait")
+            w = self.b.ask("autoupdate", r"^延後的原因：(\w+)，延後的條件：(.*)$", 5)
+            checks = w.group(2).split("、") if w else []
+            problems = []
+            if started:
+                problems.append("巡查中開始了更新檢查")
+            elif nxt is None or not 20 <= nxt <= 30:
+                problems.append(f"下次檢查約 {nxt} 秒後")
+            if not logged or logged.group(1) != "patrol":
+                problems.append(f"記錄的原因是 {logged.group(1) if logged else '（沒有 auto_defer）'}")
+            if wait != "patrol":
+                problems.append(f"狀態的 autoWait 是 {wait!r}")
+            if not w or w.group(1) != "patrol":
+                problems.append(f"序列埠的原因是 {w.group(1) if w else '（沒有回應）'}")
+            # 新功能登記的條件可以插在中間，這裡只確認原本的條件都在、彼此的先後不變
+            it = iter(checks)
+            if not all(c in it for c in self.DEFER_CHECKS):
+                problems.append("延後的條件不齊或順序不對：" + "、".join(checks))
+            self.rec(name, "fail" if problems else "pass",
+                     "、".join(problems) or f"下次檢查延到約 {nxt} 秒後，原因 patrol 寫進記錄與狀態，"
+                                            f"登記了 {len(checks)} 個延後條件")
             return was and not started  # 原本就開著自動更新：結束巡查後會照常檢查一次
         finally:
             if not was:

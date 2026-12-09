@@ -10,6 +10,8 @@
 
 // 巡查模式（patrol.h）：只要出現就列出，不判斷是否跟著你。不存進 NVS，重新開機回到一般模式
 static bool patrolOn = false;
+// 巡查不存進 NVS，重新開機就停了，在外面巡查到一半停掉也不會發現（2026-12-06 一次巡查就這樣中斷）
+static const defer::Reg patrolDefer(defer::PATROL, "patrol", [](uint32_t) { return patrolOn; });
 static uint32_t patrolStartedAt = 0;
 static uint32_t patrolSeen = 0;        // 巡查開始後新看到的追蹤器數
 static uint32_t patrolNewThisScan = 0;  // 這次掃描新看到的，掃描結束後合併成一則提醒

@@ -90,9 +90,18 @@ CASES = {
         const i=$('autoUpdInfo').textContent, m=$('netMsg').textContent;
         if(!i.includes('從 9999999 自動更新')) f.push('沒寫自動更新的來源：'+i);
         if(!i.includes('5 小時後')) f.push('下次檢查要用小時：'+i);
+        if(i.includes('延後的原因')) f.push('沒有延後時不該寫原因：'+i);
         if(!m.startsWith('自動檢查（7 分前）：已經是最新版')) f.push('結果訊息不對：'+m);
         if($('armBox').hidden) f.push('檢查完要再顯示「開放上傳」，才能上傳檔案');
         return f;"""),
+    # 延後的原因照代碼顯示說明，不認得的代碼原樣顯示
+    "auto_wait": ({"autoupd": True, "autoNext": 25, "autoWait": "patrol"}, "set", """
+        const f=[], i=$('autoUpdInfo').textContent;
+        if(!i.includes('目前延後的原因：巡查中。下次檢查約在 25 秒後')) f.push('沒寫延後的原因：'+i);
+        return f;"""),
+    "auto_wait_new": ({"autoupd": True, "autoNext": 25, "autoWait": "future_x"}, "set", """
+        const i=$('autoUpdInfo').textContent;
+        return i.includes('目前延後的原因：future_x')?[]:['不認得的代碼要原樣顯示：'+i];"""),
     "auto_nonet": ({"autoupd": True, "autoNext": 1500, "netState": 7, "netLastAuto": True, "netAgo": 300}, "set", """
         const m=$('netMsg').textContent;
         const f=m.includes('附近沒有 Wi-Fi「TestNet」')?[]:['訊息不對：'+m];

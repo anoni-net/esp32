@@ -6,7 +6,7 @@
 
 只模擬 run_hil.py 用到的指令，內容都是虛構的。BROKEN=項目 讓某一項故意回錯，確認測試會失敗，
 例如 BROKEN=history、BROKEN=json、BROKEN=room、BROKEN=patrol、BROKEN=patroldefer、BROKEN=patrollog、
-BROKEN=wifiscan。FAKE_AUTOUPD=1 模擬原本就開著自動更新。
+BROKEN=wifiscan、BROKEN=deferreason、BROKEN=defercheck。FAKE_AUTOUPD=1 模擬原本就開著自動更新。
 """
 import json
 import os
@@ -20,7 +20,7 @@ NET = os.environ.get("FAKE_NET", "")  # latest：模擬設定好 Wi-Fi、已經�
 BROKEN = set(filter(None, os.environ.get("BROKEN", "").split(",")))
 st = {"part": "app0", "fake": False, "fake_n": 0, "preset": 1, "marks": [], "prev": [], "testchan": False,
       "dult": False, "patrol": False, "psound": False, "automode": 0, "wifiscan": False, "rang": 0, "fake_sound": -1,
-      "log": [], "autoupd": bool(os.environ.get("FAKE_AUTOUPD")), "fake_seen": False, "armed": False}
+      "log": [], "autoupd": bool(os.environ.get("FAKE_AUTOUPD")), "fake_seen": False, "armed": False, "wait": ""}
 FAKE = "fa:ke:00:00:00:01"
 
 
@@ -50,7 +50,8 @@ def status():
     j = {"scan": 10 + st["fake_n"], "trk": trk, "build": BUILD, "rev": "abc1234", "lang": "zh-TW", "netState": 0,
          "autoupd": st["autoupd"], "testchan": st["testchan"], "roomState": 0, "interval": 1, "duration": 1,
          "preset": st["preset"], "patrol": st["patrol"], "patrolsound": st["psound"], "every": 15 if st["patrol"] else 2,
-         "automode": st["automode"], "wifiscan": st["wifiscan"], "netSsid": "TestNet" if NET else ""}
+         "automode": st["automode"], "wifiscan": st["wifiscan"], "netSsid": "TestNet" if NET else "",
+         "autoWait": st["wait"] if st["autoupd"] else ""}
     if "json" in BROKEN:
         del j["testchan"]
     return json.dumps(j, ensure_ascii=False)
@@ -106,6 +107,11 @@ def handle(fd, cmd):
             out(fd, "自動更新：開，更新用的 Wi-Fi：TestNet，下次檢查約 %d 秒後" % (29 if st["patrol"] else 0))
         else:
             out(fd, "自動更新：關，更新用的 Wi-Fi：（未設定），下次檢查約 -1 秒後")
+        checks = ["probes", "netupdate", "upload", "ota_wait", "room", "find", "sound", "alert", "patrol", "phone",
+                  "near_alert"]
+        if "defercheck" in BROKEN:
+            checks.remove("patrol")
+        out(fd, "延後的原因：%s，延後的條件：%s" % (st["wait"] or "none", "、".join(checks)))
     elif cmd == "netupdate":
         if not NET:
             out(fd, "先用 netwifi 設定可以上網的 Wi-Fi")
@@ -122,6 +128,9 @@ def handle(fd, cmd):
             out(fd, "OTA,12,auto_latest,已經是最新版")
         elif st["patrol"]:
             st["armed"] = True
+            if st["autoupd"]:
+                st["wait"] = "alert" if "deferreason" in BROKEN else "patrol"
+                out(fd, "OTA,12,auto_defer,%s" % st["wait"])
         elif not st["patrol"] and "autodefer" not in BROKEN:
             time.sleep(0.3)
             out(fd, "OTA,12,auto_latest,已經是最新版" if NET else "OTA,12,auto_nonet,附近沒有 Wi-Fi「TestNet」")
@@ -154,7 +163,7 @@ def handle(fd, cmd):
         out(fd, f"PATROL,10,{'on' if on else 'off'},0")
         if not on and st["armed"] and st["autoupd"]:
             # 巡查中延後的那次檢查，結束巡查後照常進行
-            st["armed"] = False
+            st["armed"], st["wait"] = False, ""
             time.sleep(0.3)
             out(fd, "OTA,12,auto_latest,已經是最新版" if NET else "OTA,12,auto_nonet,附近沒有 Wi-Fi「TestNet」")
     elif cmd in ("patrol sound on", "patrol sound off"):

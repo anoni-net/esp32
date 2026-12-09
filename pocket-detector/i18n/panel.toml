@@ -1248,6 +1248,56 @@ cn = '''分'''
 en = '''min'''
 
 [[s]]
+tw = '''正在監聽探測請求'''
+cn = '''正在监听探测请求'''
+en = '''Listening for probe requests'''
+
+[[s]]
+tw = '''正在從網址更新'''
+cn = '''正在从网址更新'''
+en = '''Updating from the internet'''
+
+[[s]]
+tw = '''正在上傳韌體'''
+cn = '''正在上传固件'''
+en = '''Uploading firmware'''
+
+[[s]]
+tw = '''等待按 BOOT 確認'''
+cn = '''等待按 BOOT 确认'''
+en = '''Waiting for a short press of BOOT'''
+
+[[s]]
+tw = '''尋找中'''
+cn = '''寻找中'''
+en = '''Finding'''
+
+[[s]]
+tw = '''正在讓追蹤器響'''
+cn = '''正在让追踪器响'''
+en = '''Making a tracker ring'''
+
+[[s]]
+tw = '''有還沒確認的警示'''
+cn = '''有尚未确认的警报'''
+en = '''Unacknowledged alert'''
+
+[[s]]
+tw = '''巡查中'''
+cn = '''巡查中'''
+en = '''Patrolling'''
+
+[[s]]
+tw = '''手機連著熱點'''
+cn = '''手机连着热点'''
+en = '''A phone is connected to the hotspot'''
+
+[[s]]
+tw = '''有追蹤器快達到門檻'''
+cn = '''有追踪器快达到阈值'''
+en = '''A tracker is close to the alert threshold'''
+
+[[s]]
 tw = '''倒數已暫停'''
 cn = '''倒计时已暂停'''
 en = '''Countdown paused'''
@@ -1801,11 +1851,6 @@ en = '''Presence'''
 tw = '''經過地點'''
 cn = '''经过地点'''
 en = '''Places'''
-
-[[s]]
-tw = '''巡查中'''
-cn = '''巡查中'''
-en = '''Patrolling'''
 
 [[s]]
 tw = '''警示'''
@@ -2551,6 +2596,11 @@ en = '''First set the Wi-Fi for updates above. '''
 tw = '''打開時要短按偵測器的 BOOT 鍵確認，之後更新不必再按：偵測器每 6 小時被動掃描一次，附近有更新用的 Wi-Fi 才連上 assets.anoni.net，有比較新的版本就下載，SHA-256 相符才換上並重新開機。有警示、追蹤器快達到門檻、巡查、房間檢查、尋找中或手機連著熱點時延後。上傳檔案仍要按 BOOT'''
 cn = '''打开时要短按探测器的 BOOT 键确认，之后更新不必再按：探测器每 6 小时被动扫描一次，附近有更新用的 Wi-Fi 才连上 assets.anoni.net，有比较新的版本就下载，SHA-256 相符才换上并重新开机。有警报、追踪器快达到阈值、巡查、房间检查、寻找中或手机连着热点时延后。上传文件仍要按 BOOT'''
 en = '''Turning it on needs a short press of the detector’s BOOT button. After that, updates need no press: every 6 hours the detector scans passively, connects to assets.anoni.net only when the update Wi-Fi is nearby, downloads any newer version, and installs it and restarts only if the SHA-256 matches. It waits while there is an alert, a tracker is close to the threshold, a patrol, room check or find is running, or a phone is on the hotspot. Uploading a file still needs BOOT'''
+
+[[s]]
+tw = '''。目前延後的原因：'''
+cn = '''。目前延后的原因：'''
+en = '''. Currently postponed: '''
 
 [[s]]
 tw = '''。下次檢查約在'''

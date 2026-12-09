@@ -6,7 +6,7 @@
 
 只模擬 run_hil.py 用到的指令，內容都是虛構的。BROKEN=項目 讓某一項故意回錯，確認測試會失敗，
 例如 BROKEN=history、BROKEN=json、BROKEN=room、BROKEN=patrol、BROKEN=patroldefer、BROKEN=patrollog、
-BROKEN=wifiscan。
+BROKEN=wifiscan。FAKE_AUTOUPD=1 模擬原本就開著自動更新。
 """
 import json
 import os
@@ -20,7 +20,7 @@ NET = os.environ.get("FAKE_NET", "")  # latest：模擬設定好 Wi-Fi、已經�
 BROKEN = set(filter(None, os.environ.get("BROKEN", "").split(",")))
 st = {"part": "app0", "fake": False, "fake_n": 0, "preset": 1, "marks": [], "prev": [], "testchan": False,
       "dult": False, "patrol": False, "psound": False, "automode": 0, "wifiscan": False, "rang": 0, "fake_sound": -1,
-      "log": [], "autoupd": False, "fake_seen": False}
+      "log": [], "autoupd": bool(os.environ.get("FAKE_AUTOUPD")), "fake_seen": False, "armed": False}
 FAKE = "fa:ke:00:00:00:01"
 
 
@@ -120,6 +120,8 @@ def handle(fd, cmd):
     elif cmd == "autoupdate now":
         if st["patrol"] and "patroldefer" in BROKEN:
             out(fd, "OTA,12,auto_latest,已經是最新版")
+        elif st["patrol"]:
+            st["armed"] = True
         elif not st["patrol"] and "autodefer" not in BROKEN:
             time.sleep(0.3)
             out(fd, "OTA,12,auto_latest,已經是最新版" if NET else "OTA,12,auto_nonet,附近沒有 Wi-Fi「TestNet」")
@@ -150,6 +152,11 @@ def handle(fd, cmd):
         else:
             st["log"][0]["running"] = "patrollog" in BROKEN
         out(fd, f"PATROL,10,{'on' if on else 'off'},0")
+        if not on and st["armed"] and st["autoupd"]:
+            # 巡查中延後的那次檢查，結束巡查後照常進行
+            st["armed"] = False
+            time.sleep(0.3)
+            out(fd, "OTA,12,auto_latest,已經是最新版" if NET else "OTA,12,auto_nonet,附近沒有 Wi-Fi「TestNet」")
     elif cmd in ("patrol sound on", "patrol sound off"):
         st["psound"] = cmd == "patrol sound on"
         out(fd, f"PATROL,10,sound_{'on' if st['psound'] else 'off'}")

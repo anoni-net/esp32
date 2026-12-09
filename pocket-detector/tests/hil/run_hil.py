@@ -14,7 +14,8 @@
   接收測試版，這是開發用的板子該有的設定，不會改回去
 - 打記號與假追蹤器會留在板子的警示歷史與 flash 記錄裡，標籤是 HIL- 開頭、位址是 fa:ke:00:00:00:01。
   巡查的測試在巡查紀錄留下一筆，不刪除
-- 巡查的測試打開巡查時自動讓它響，附近響得起來的真的追蹤器也會響，每響一個偵測停 5 到 20 秒
+- 巡查的測試打開巡查時自動讓它響，--long 的假警示暫時打開自動發聲，附近響得起來的真的追蹤器
+  也可能響，每響一個偵測停 5 到 20 秒
 - 序列埠的完整輸出寫在 tests/hil/results/（不進版控，裡面有附近裝置的位址）
 - 沒有 Wi-Fi 時，網路相關的項目記成略過，不算通過
 
@@ -239,26 +240,30 @@ class Run:
         time.sleep(0.5)
         at = self.b.mark()
         self.b.send("autoupdate now")
-        m, i = self.b.wait(r"^OTA,\d+,auto_(latest|done|fail|nonet),?(.*)$", 120, at)
         try:
-            if not m:
-                return self.rec(name, "skip", "120 秒內沒有檢查（可能有警示或手機連著熱點而延後）")
-            kind, msg = m.group(1), m.group(2)
-            if kind == "done":
-                m2, i2 = self.b.wait(BUILD_RE, 60, i)
-                ok = self.b.wait(r"^OTA,0,auto_ok", 10, i2)[0] if m2 else None
-                if not ok:
-                    return self.rec(name, "fail", "自動安裝後沒有 auto_ok")
-                self.build, self.part, self.rev = m2.group(1), m2.group(2), m2.group(3)
-                self.b.wait(READY_RE, 30, i2)
-                time.sleep(1.5)
-                return self.rec(name, "pass", "自動安裝並重新開機")
-            if kind == "nonet":
-                return self.rec(name, "skip", msg)
-            return self.rec(name, "pass" if kind == "latest" else "fail", msg)
+            return self.auto_result(name, at, 120)
         finally:
             if not was:
                 self.b.send("autoupdate off")
+
+    def auto_result(self, name, at, timeout):
+        """等自動更新檢查的結果。自動安裝時等重新開機，記下新的建置"""
+        m, i = self.b.wait(r"^OTA,\d+,auto_(latest|done|fail|nonet),?(.*)$", timeout, at)
+        if not m:
+            return self.rec(name, "skip", f"{timeout} 秒內沒有檢查（可能有警示或手機連著熱點而延後）")
+        kind, msg = m.group(1), m.group(2)
+        if kind == "done":
+            m2, i2 = self.b.wait(BUILD_RE, 60, i)
+            ok = self.b.wait(r"^OTA,0,auto_ok", 10, i2)[0] if m2 else None
+            if not ok:
+                return self.rec(name, "fail", "自動安裝後沒有 auto_ok")
+            self.build, self.part, self.rev = m2.group(1), m2.group(2), m2.group(3)
+            self.b.wait(READY_RE, 30, i2)
+            time.sleep(1.5)
+            return self.rec(name, "pass", "自動安裝並重新開機")
+        if kind == "nonet":
+            return self.rec(name, "skip", msg)
+        return self.rec(name, "pass" if kind == "latest" else "fail", msg)
 
     def t_fake(self):
         j = self.status() or {}
@@ -294,7 +299,7 @@ class Run:
         every0, dur = s0.get("every"), s0.get("duration", 5)
         scan = 15 + dur  # 巡查中一次掃描的時間
         up = None
-        rang_ok = False
+        rang_ok = armed = False
         try:
             at = self.b.mark()
             self.b.send("patrol on")
@@ -308,7 +313,7 @@ class Run:
             self.rec("開始巡查", "pass" if ok else "fail",
                      "掃描間隔 15 秒，有一筆巡查中的紀錄" if ok
                      else f"巡查中 {s.get('patrol')}、間隔 {s.get('every')} 秒、紀錄巡查中 {st['running']}")
-            self.patrol_defers_update(s0)
+            armed = self.patrol_defers_update(s0)
 
             at = self.b.mark()
             self.b.send("patrol sound on")
@@ -327,7 +332,8 @@ class Run:
                         break
                     time.sleep(3)
                 self.rec("巡查時自動讓它響", "pass" if rang_ok else "fail",
-                         f"響了 {st.get('rang')} 個" if rang_ok
+                         f"假追蹤器在巡查清單上、響成功，這次巡查響了 {st.get('rang')} 個" if rang_ok
+                         else "假追蹤器不在巡查清單上" if st.get("fake") is None
                          else f"巡查清單上假追蹤器的結果 {st.get('fake')}、響了 {st.get('rang')} 個")
         finally:
             self.b.send("patrol sound off")
@@ -348,14 +354,19 @@ class Run:
             problems.append("巡查紀錄沒有結束")
         if rang_ok and st.get("rec_rang", 0) < 1:
             problems.append("巡查紀錄沒有記下響了幾個")
-        return self.rec("結束巡查", "fail" if problems else "pass",
-                        "、".join(problems) or "掃描間隔改回原樣，巡查紀錄已結束")
+        ok = self.rec("結束巡查", "fail" if problems else "pass",
+                      "、".join(problems) or "掃描間隔改回原樣，巡查紀錄已結束")
+        if armed:
+            # 巡查中要求的那次檢查在結束巡查後照常進行，等它做完，不讓它落在後面的測試中間
+            self.auto_result("結束巡查後照常自動更新", at, 90)
+        return ok
 
     def patrol_defers_update(self, s0):
         """巡查中延後自動更新：要求立刻檢查，下一次檢查被往後延，也沒有開始檢查"""
         name = "巡查中延後自動更新"
         if not s0.get("netSsid"):
-            return self.rec(name, "skip", "沒有設定更新用的 Wi-Fi")
+            self.rec(name, "skip", "沒有設定更新用的 Wi-Fi")
+            return False
         was = s0.get("autoupd", False)
         try:
             if not was:
@@ -373,9 +384,10 @@ class Run:
                     break
             started = self.b.wait(r"^OTA,\d+,(auto_(latest|done|fail|nonet)|net_start)", 0.5, at)[0]
             ok = not started and nxt is not None and 20 <= nxt <= 30
-            return self.rec(name, "pass" if ok else "fail",
-                            f"下次檢查延到約 {nxt} 秒後" if ok
-                            else "巡查中開始了更新檢查" if started else f"下次檢查約 {nxt} 秒後")
+            self.rec(name, "pass" if ok else "fail",
+                     f"下次檢查延到約 {nxt} 秒後" if ok
+                     else "巡查中開始了更新檢查" if started else f"下次檢查約 {nxt} 秒後")
+            return was and not started  # 原本就開著自動更新：結束巡查後會照常檢查一次
         finally:
             if not was:
                 self.b.send("autoupdate off")
@@ -444,10 +456,11 @@ class Run:
         alerted = False
         at = self.b.mark()
         try:
-            self.b.send("preset 3")  # 快速測試門檻，約 2 分鐘
+            # 先打開自動發聲與移動判斷，再換成快速測試門檻，警示時一定排得進自動發聲
             self.b.send("autosound 1")
             if not wifiscan:
                 self.b.send("wifiscan on")
+            self.b.send("preset 3")  # 快速測試門檻，約 2 分鐘
             time.sleep(1)
             self.b.send("fake on dult")
             end, last_scan = time.time() + 240, None

@@ -1279,7 +1279,7 @@ en = '''Making a tracker ring'''
 
 [[s]]
 tw = '''有還沒確認的警示'''
-cn = '''有还没确认的警示'''
+cn = '''有尚未确认的警报'''
 en = '''Unacknowledged alert'''
 
 [[s]]
@@ -1294,7 +1294,7 @@ en = '''A phone is connected to the hotspot'''
 
 [[s]]
 tw = '''有追蹤器快達到門檻'''
-cn = '''有追踪器快达到门槛'''
+cn = '''有追踪器快达到阈值'''
 en = '''A tracker is close to the alert threshold'''
 
 [[s]]

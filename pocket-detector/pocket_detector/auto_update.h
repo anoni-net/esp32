@@ -40,7 +40,9 @@ static inline void setAutoUpdate(bool on) {
 // 條件依登記的順序詢問（defer.h），記下第一個成立的原因
 static inline void pollAutoUpdate(uint32_t now) {
   if (!autoUpdate || netSsid.length() == 0 || before(autoNextAt, now)) return;
+  const char* was = autoWait;
   autoWait = defer::registry().first(now);
+  if (autoWait != was) publishSnapshot();  // 面板讀的快照不必等下一次掃描才換原因
   if (autoWait) {
     // OTA,掃描次數,auto_defer,原因。連續因為同一個原因延後只寫一次
     if (autoWaitLog.changed(autoWait)) out.printf("OTA,%lu,auto_defer,%s\n", (unsigned long)scanCount, autoWait);

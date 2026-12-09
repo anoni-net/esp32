@@ -361,7 +361,7 @@ class Run:
             self.auto_result("結束巡查後照常自動更新", at, 90)
         return ok
 
-    # 改寫前 pollAutoUpdate 的延後條件，韌體依這個順序詢問（defer.h）。新功能登記的條件可以接在後面
+    # 改寫前 pollAutoUpdate 的延後條件，韌體依這個順序詢問（defer.h）。新功能登記的條件可以插在任何位置
     DEFER_CHECKS = ["probes", "netupdate", "upload", "ota_wait", "room", "find", "sound", "alert", "patrol",
                     "phone", "near_alert"]
 
@@ -403,7 +403,9 @@ class Run:
                 problems.append(f"狀態的 autoWait 是 {wait!r}")
             if not w or w.group(1) != "patrol":
                 problems.append(f"序列埠的原因是 {w.group(1) if w else '（沒有回應）'}")
-            if checks[:len(self.DEFER_CHECKS)] != self.DEFER_CHECKS:
+            # 新功能登記的條件可以插在中間，這裡只確認原本的條件都在、彼此的先後不變
+            it = iter(checks)
+            if not all(c in it for c in self.DEFER_CHECKS):
                 problems.append("延後的條件不齊或順序不對：" + "、".join(checks))
             self.rec(name, "fail" if problems else "pass",
                      "、".join(problems) or f"下次檢查延到約 {nxt} 秒後，原因 patrol 寫進記錄與狀態，"

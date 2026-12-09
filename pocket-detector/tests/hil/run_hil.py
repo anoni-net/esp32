@@ -450,10 +450,12 @@ class Run:
         自動發聲只在打開 Wi-Fi 移動判斷時排進去，測試時暫時打開，測完門檻、自動發聲與移動判斷改回原樣"""
         j = self.status() or {}
         preset, automode, wifiscan = j.get("preset", 1), j.get("automode", 0), bool(j.get("wifiscan"))
-        # 移動判斷開著時，追蹤器要經過 3 個不同的地點才警示。板子放在桌上不會換地點，
-        # 假追蹤器出現之後，接下來兩次掃描各用 place next 模擬換一次地點
-        moves = 0
-        alerted = False
+        # 移動判斷開著時，追蹤器要經過 3 個不同的地點才警示。開發板放在桌上不會換地點，每次掃描看到
+        # 假追蹤器（FAKE 那一行）之後，它經過的地點不到 3 個就用 place next 模擬換一次地點。
+        # 剛打開移動判斷、還沒掃描過 Wi-Fi 時的地點是 0，不計數，所以不固定只換兩次
+        scan = (j.get("interval", 15) or 15) + (j.get("duration", 5) or 5)
+        limit = max(240, 5 * scan + 30)
+        alerted, sound, moves = False, None, 0
         at = self.b.mark()
         try:
             # 先打開自動發聲與移動判斷，再換成快速測試門檻，警示時一定排得進自動發聲
@@ -463,19 +465,20 @@ class Run:
             self.b.send("preset 3")  # 快速測試門檻，約 2 分鐘
             time.sleep(1)
             self.b.send("fake on dult")
-            end, last_scan = time.time() + 240, None
+            seen_rx = r"^FAKE,\d+," + re.escape(FAKE_ADDR) + r",-?\d+$"
+            end, i = time.time() + limit, self.b.mark()
             while time.time() < end and not alerted:
-                time.sleep(10)
+                m, i = self.b.wait(seen_rx, min(10, max(0.5, end - time.time())), i)
+                if m:
+                    time.sleep(5)  # 同一次掃描的 Wi-Fi 掃描做完再換地點
                 s = self.status() or {}
-                alerted = any(t.get("addr") == FAKE_ADDR and t.get("alerted") for t in s.get("trk", []))
-                seen = any(t.get("addr") == FAKE_ADDR for t in s.get("trk", []))
-                if seen and moves < 2 and s.get("scan") != last_scan:
+                t = next((t for t in s.get("trk", []) if t.get("addr") == FAKE_ADDR), None)
+                alerted = bool(t and t.get("alerted"))
+                if m and t and not alerted and t.get("places", 0) < 3 and moves < 5:
                     self.b.send("place next")
-                    last_scan, moves = s.get("scan"), moves + 1
-            sound = None
+                    moves += 1
             if alerted:
                 # 警示的那次掃描結束時排進去，之後的掃描讓它響
-                scan = (s.get("interval", 15) or 15) + (s.get("duration", 5) or 5)
                 m, i = self.b.wait(r"^AUTOSOUND,\d+," + re.escape(FAKE_ADDR) + r",try \d+,follow$", 3 * scan + 20, at)
                 sound = m and self.b.wait(r"^SOUND,\d+," + re.escape(FAKE_ADDR) + r",fake$", 30, i)[0]
         finally:
@@ -492,7 +495,8 @@ class Run:
                    if after.get(k) != v]
         if changed:
             self.rec("設定改回原樣", "fail", "沒有改回：" + "、".join(changed))
-        self.rec("假追蹤器觸發警示", "pass" if alerted else "fail", "" if alerted else "240 秒內沒有警示")
+        self.rec("假追蹤器觸發警示", "pass" if alerted else "fail",
+                 f"換了 {moves} 次地點" if alerted else f"{limit} 秒內沒有警示，換了 {moves} 次地點")
         if not alerted:
             return self.rec("警示後自動發聲", "skip", "沒有警示")
         h = self.b.ask_json("history", "{", 10) or {}

@@ -424,6 +424,10 @@ class Run:
         return self.rec("自動更新與通道的狀態", "pass" if ok else "fail", f"{a.string if a else '沒有回應'}；{c.string if c else '沒有回應'}")
 
     def t_persist(self):
+        # 拉 RTS 重新開機等於斷電。前一項（會議室檢查）結束時正在寫 flash，寫到一半斷電可能讓下次開機
+        # 掛載失敗，韌體會把整個 FAT 分割區格式化（2026-12-09 一次實機測試就這樣清掉了記錄與地點），
+        # 先等寫入做完
+        time.sleep(5)
         at = self.b.mark()
         if not self.boot("重新開機"):
             return False

@@ -12,6 +12,8 @@
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -165,6 +167,31 @@ static inline std::string closeInterrupted(const std::string& file) {
     a += j;
   }
   return a + "]";
+}
+
+// 巡查紀錄的摘要，給序列埠的 patrol status（實機測試用）：幾筆、最新一筆是否還在巡查、
+// 最新一筆開始時開機後的秒數（up，用來認出同一次巡查）與響了幾個。不含位址
+struct LogSummary {
+  size_t count = 0;
+  bool running = false;
+  long up = -1, rang = -1;
+};
+
+static inline long numberAfter(const std::string& j, const char* key) {
+  const size_t at = j.find(key);
+  return at == std::string::npos ? -1 : strtol(j.c_str() + at + strlen(key), nullptr, 10);
+}
+
+static inline LogSummary summarize(const std::string& file) {
+  LogSummary s;
+  const std::vector<std::string> list = splitObjects(file);
+  s.count = list.size();
+  if (list.empty()) return s;
+  const std::string& j = list[0];
+  s.running = j.compare(0, 10, "{\"on\":true") == 0;
+  s.up = numberAfter(j, "\"up\":");
+  s.rang = numberAfter(j, "\"rang\":");
+  return s;
 }
 
 }  // namespace patrol

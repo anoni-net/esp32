@@ -96,6 +96,16 @@ int main() {
   CHECK(closeInterrupted("[{\"on\":true,\"n\":1},{\"on\":false,\"n\":0}]") ==
         "[{\"on\":false,\"cut\":true,\"n\":1},{\"on\":false,\"n\":0}]");
   CHECK(closeInterrupted("") == "[]");
+  // 序列埠 patrol status 的摘要：看最新的一筆
+  {
+    const LogSummary a = summarize("[{\"on\":true,\"epoch\":0,\"up\":42,\"dur\":5,\"seen\":1,\"apple\":0,\"rang\":2,"
+                                   "\"trk\":[]},{\"on\":false,\"up\":7,\"rang\":9}]");
+    CHECK(a.count == 2 && a.running && a.up == 42 && a.rang == 2);
+    const LogSummary b = summarize("[{\"on\":false,\"cut\":true,\"up\":7,\"rang\":0}]");
+    CHECK(b.count == 1 && !b.running && b.up == 7 && b.rang == 0);
+    const LogSummary c = summarize("[]");
+    CHECK(c.count == 0 && !c.running && c.up == -1 && c.rang == -1);
+  }
 
   std::printf("巡查模式：%d 項，%d 項失敗\n", total, fails);
   return fails ? 1 : 0;

@@ -5,7 +5,8 @@
     python3 -I tests/hil/run_hil.py --port <路徑> --reset-cmd __reset --long
 
 只模擬 run_hil.py 用到的指令，內容都是虛構的。BROKEN=項目 讓某一項故意回錯，確認測試會失敗，
-例如 BROKEN=history、BROKEN=json、BROKEN=room。
+例如 BROKEN=history、BROKEN=json、BROKEN=room、BROKEN=patrol、BROKEN=patroldefer、BROKEN=patrollog、
+BROKEN=wifiscan。
 """
 import json
 import os
@@ -17,7 +18,10 @@ import tty
 BUILD = os.environ.get("FAKE_BUILD", "Jan  1 2000 00:00:00")
 NET = os.environ.get("FAKE_NET", "")  # latest：模擬設定好 Wi-Fi、已經是最新版
 BROKEN = set(filter(None, os.environ.get("BROKEN", "").split(",")))
-st = {"part": "app0", "fake": False, "fake_n": 0, "preset": 1, "marks": [], "prev": [], "testchan": False}
+st = {"part": "app0", "fake": False, "fake_n": 0, "preset": 1, "marks": [], "prev": [], "testchan": False,
+      "dult": False, "patrol": False, "psound": False, "automode": 0, "wifiscan": False, "rang": 0, "fake_sound": -1,
+      "log": [], "autoupd": False, "fake_seen": False}
+FAKE = "fa:ke:00:00:00:01"
 
 
 def out(fd, line):
@@ -35,12 +39,35 @@ def status():
     trk = []
     if st["fake"]:
         st["fake_n"] += 1
-        trk.append({"addr": "fa:ke:00:00:00:01", "type": "Apple", "rssi": -60, "alerted": st["preset"] == 3 and st["fake_n"] > 2})
-    j = {"scan": 10, "trk": trk, "build": BUILD, "rev": "abc1234", "netState": 0, "autoupd": False,
-         "testchan": st["testchan"], "roomState": 0, "interval": 1, "duration": 1, "preset": st["preset"]}
+        st["fake_seen"] = True
+        alerted = st["preset"] == 3 and st["fake_n"] > 2 and not st["patrol"]
+        trk.append({"addr": FAKE, "type": "Apple", "rssi": -60, "alerted": alerted})
+        # 跟著我移動時自動發聲：開著移動判斷時，警示之後讓它響
+        if alerted and st["dult"] and st["automode"] >= 1 and st["wifiscan"] and not st.get("followed"):
+            st["followed"] = True
+            out(st["fd"], f"AUTOSOUND,13,{FAKE},try 1,follow")
+            ring(st["fd"])
+    j = {"scan": 10 + st["fake_n"], "trk": trk, "build": BUILD, "rev": "abc1234", "lang": "zh-TW", "netState": 0,
+         "autoupd": st["autoupd"], "testchan": st["testchan"], "roomState": 0, "interval": 1, "duration": 1,
+         "preset": st["preset"], "patrol": st["patrol"], "patrolsound": st["psound"], "every": 15 if st["patrol"] else 2,
+         "automode": st["automode"], "wifiscan": st["wifiscan"], "netSsid": "TestNet" if NET else ""}
     if "json" in BROKEN:
         del j["testchan"]
     return json.dumps(j, ensure_ascii=False)
+
+
+def ring(fd):
+    out(fd, f"SOUND,13,{FAKE},fake")
+    st["fake_sound"] = 0
+    if st["patrol"] and "patrol" not in BROKEN:
+        st["rang"] = 1
+
+
+def patrol_ring(fd):
+    """巡查時自動讓它響：假追蹤器響得起來時響一次"""
+    if st["patrol"] and st["psound"] and st["fake"] and st["dult"] and not st["rang"]:
+        out(fd, f"AUTOSOUND,12,{FAKE},try 1,patrol")
+        ring(fd)
 
 
 def handle(fd, cmd):
@@ -75,7 +102,10 @@ def handle(fd, cmd):
         out(fd, "目前在地點 #3，存了 1 個地點（最多 32 個）")
         out(fd, "  #3 （未命名），來過 2 次，指紋 24 個基地台")
     elif cmd == "autoupdate":
-        out(fd, "自動更新：關，更新用的 Wi-Fi：（未設定），下次檢查約 -1 秒後")
+        if st["autoupd"]:
+            out(fd, "自動更新：開，更新用的 Wi-Fi：TestNet，下次檢查約 %d 秒後" % (29 if st["patrol"] else 0))
+        else:
+            out(fd, "自動更新：關，更新用的 Wi-Fi：（未設定），下次檢查約 -1 秒後")
     elif cmd == "netupdate":
         if not NET:
             out(fd, "先用 netwifi 設定可以上網的 Wi-Fi")
@@ -85,9 +115,12 @@ def handle(fd, cmd):
         time.sleep(0.3)
         out(fd, "OTA,11,net_latest,已經是最新版")
     elif cmd in ("autoupdate on", "autoupdate off"):
+        st["autoupd"] = cmd == "autoupdate on"
         out(fd, "OTA,10,auto_%s" % cmd[11:])
     elif cmd == "autoupdate now":
-        if "autodefer" not in BROKEN:
+        if st["patrol"] and "patroldefer" in BROKEN:
+            out(fd, "OTA,12,auto_latest,已經是最新版")
+        elif not st["patrol"] and "autodefer" not in BROKEN:
             time.sleep(0.3)
             out(fd, "OTA,12,auto_latest,已經是最新版" if NET else "OTA,12,auto_nonet,附近沒有 Wi-Fi「TestNet」")
     elif cmd == "oled dump":
@@ -97,12 +130,40 @@ def handle(fd, cmd):
         out(fd, f"MARK,1,10,1000,{cmd[5:]}")
     elif cmd == "history":
         marks = [] if "history" in BROKEN else st["marks"]
-        out(fd, json.dumps({"marks": [{"n": i + 1, "label": m} for i, m in enumerate(marks)]}, ensure_ascii=False))
+        trk = [{"addr": FAKE, "sound": st["fake_sound"]}] if st["fake_seen"] else []
+        out(fd, json.dumps({"marks": [{"n": i + 1, "label": m} for i, m in enumerate(marks)], "trk": trk},
+                           ensure_ascii=False))
     elif cmd == "history prev":
         out(fd, json.dumps([{"marks": [{"label": m} for m in st["prev"]]}], ensure_ascii=False))
-    elif cmd in ("fake on", "fake off"):
-        st["fake"], st["fake_n"] = cmd == "fake on", 0
-        out(fd, f"FAKE,10,{cmd[5:]},fa:ke:00:00:00:01")
+    elif cmd in ("fake on", "fake on dult", "fake off"):
+        st["fake"], st["dult"], st["fake_n"], st["followed"] = cmd != "fake off", cmd == "fake on dult", 0, False
+        out(fd, f"FAKE,10,{'dult' if st['dult'] else cmd[5:]},{FAKE}")
+        patrol_ring(fd)
+    elif cmd in ("patrol on", "patrol off"):
+        on = cmd == "patrol on"
+        if on == st["patrol"]:
+            return
+        st["patrol"] = on
+        if on:
+            st["rang"] = 0
+            st["log"].insert(0, {"running": True, "up": 100 + len(st["log"])})
+        else:
+            st["log"][0]["running"] = "patrollog" in BROKEN
+        out(fd, f"PATROL,10,{'on' if on else 'off'},0")
+    elif cmd in ("patrol sound on", "patrol sound off"):
+        st["psound"] = cmd == "patrol sound on"
+        out(fd, f"PATROL,10,sound_{'on' if st['psound'] else 'off'}")
+        patrol_ring(fd)
+    elif cmd == "patrol status":
+        listed = st["patrol"] and st["fake"]
+        last = st["log"][0] if st["log"] else {"running": False, "up": -1}
+        out(fd, "PATROLSTAT,%d,%d,%d,%d,%d,%s,%d,%d,%d,%d" % (
+            st["patrol"], st["psound"], int(listed), st["rang"], int(listed),
+            str(st["fake_sound"]) if listed else "none", len(st["log"]), last["running"], last["up"], st["rang"]))
+    elif cmd in ("autosound 0", "autosound 1", "autosound 2"):
+        st["automode"] = int(cmd[-1])
+    elif cmd in ("wifiscan on", "wifiscan off"):
+        st["wifiscan"] = cmd == "wifiscan on" and "wifiscan" not in BROKEN
     elif cmd.startswith("preset "):
         st["preset"] = int(cmd[7:])
     elif cmd == "ack":
@@ -122,6 +183,7 @@ def handle(fd, cmd):
 
 def main():
     master, slave = pty.openpty()
+    st["fd"] = master
     tty.setraw(slave)
     print(os.ttyname(slave), flush=True)
     buf = b""

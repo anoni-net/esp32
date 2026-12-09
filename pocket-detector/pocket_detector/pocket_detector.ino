@@ -219,6 +219,7 @@ static bool testChannel = false;  // 從測試通道（esp32-tracker-test/）更
 // 測試用：序列埠送 fake on 後，每次掃描加入一個假的追蹤器，不必帶真的追蹤器
 // 就能測試警示、面板與尋找模式。記錄裡會寫一行 FAKE 標明
 static bool fakeTracker = false;
+static bool fakeDult = false;  // fake on dult：假追蹤器響得起來，測試自動發聲用
 static const char* FAKE_ADDR = "fa:ke:00:00:00:01";
 
 // true 時把每個符合特徵的廣播原始內容印出來，實測新型號時使用
@@ -762,6 +763,7 @@ static void setPatrol(bool on);
 static void clearPatrolLog();
 static void loadPatrolLog();
 static void setPatrolSound(bool on);
+static void printPatrolStatus();
 static void publishPatrolList(uint32_t now);
 static void soundTest();
 static void noteDultInfo(const std::string& addr, const char* logAddr, const dultinfo::Info& inf);
@@ -887,9 +889,10 @@ static void handleCommand(const String& cmd) {
     markEvent(cmd.length() > 5 ? cmd.substring(5).c_str() : "", 0);
   } else if (cmd == "ack") {
     Serial.println(acknowledgeAlerts() ? "已確認警示" : "目前沒有警示");
-  } else if (cmd == "fake on" || cmd == "fake off") {
-    fakeTracker = cmd == "fake on";
-    out.printf("FAKE,%lu,%s,%s\n", (unsigned long)scanCount, fakeTracker ? "on" : "off", FAKE_ADDR);
+  } else if (cmd == "fake on" || cmd == "fake on dult" || cmd == "fake off") {
+    fakeTracker = cmd != "fake off";
+    fakeDult = cmd == "fake on dult";
+    out.printf("FAKE,%lu,%s,%s\n", (unsigned long)scanCount, fakeDult ? "dult" : fakeTracker ? "on" : "off", FAKE_ADDR);
   } else if (cmd == "cfg") {
     printCfg();
   } else if (cmd.startsWith("preset ")) {
@@ -918,6 +921,8 @@ static void handleCommand(const String& cmd) {
     setPatrol(cmd == "patrol on");
   } else if (cmd == "patrol clear") {
     clearPatrolLog();
+  } else if (cmd == "patrol status") {
+    printPatrolStatus();
   } else if (cmd == "patrol sound on" || cmd == "patrol sound off") {
     setPatrolSound(cmd == "patrol sound on");
   } else if (cmd == "quiet on" || cmd == "quiet off") {
@@ -4033,6 +4038,9 @@ static void finishScanWindow() {
     const int rssi = -55 - (int)(esp_random() % 15);
     recordSighting(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
     updateHistory(FAKE_ADDR, TrackerType::AppleFindMySeparated, rssi, now);
+    // fake on dult：當成收過 DULT 廣播、廣播接受連線，自動發聲才會排進去（processAutoSound 的判斷）
+    if (fakeDult)
+      if (TrackHist* h = findHistory(FAKE_ADDR)) h->dult = h->connectable = true;
     if (findOn && findAddr == FAKE_ADDR) {
       findRssi = rssi;
       findSeenAt = now;
@@ -4132,7 +4140,13 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
     soundShowUntil = millis() + SOUND_SHOW_MS;
     soundMsg = TR("假追蹤器沒辦法真的發出聲音，這是測試用的模擬結果");
     out.printf("SOUND,%lu,%s,fake\n", (unsigned long)scanCount, logAddr);
-    // 測試面板的顯示用的虛構產品資訊
+    // 結果跟真的追蹤器一樣記進警示歷史與追蹤器的紀錄，巡查清單與響了幾個才看得到
+    if (TrackHist* h = findHistory(addr)) {
+      h->sound = (int8_t)trackersound::OK;
+      histDirty = true;
+    }
+    noteSoundResult(addr, trackersound::OK);
+    // 測試面板的顯示用的虛構產品資訊。自動發聲的協助周圍的人與巡查不讀產品資訊，這裡也不填
     dultinfo::Info fake;
     fake.manufacturer = "Example Tags";
     fake.model = "Demo Tag 1";
@@ -4143,7 +4157,7 @@ static trackersound::Result soundTracker(const std::string& addr, bool wantInfo)
     fake.got = 1u << dultinfo::OP_GET_MANUFACTURER_NAME | 1u << dultinfo::OP_GET_MODEL_NAME |
                1u << dultinfo::OP_GET_ACCESSORY_CATEGORY | 1u << dultinfo::OP_GET_BATTERY_LEVEL |
                1u << dultinfo::OP_GET_BATTERY_TYPE | 1u << dultinfo::OP_GET_FIRMWARE_VERSION;
-    noteDultInfo(addr, logAddr, fake);
+    if (wantInfo) noteDultInfo(addr, logAddr, fake);
     publishSnapshot();
     return trackersound::OK;
   }

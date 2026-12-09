@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """實機測試：板子接在電腦上，經由序列埠送指令、檢查輸出。
 
-    python3 -I tests/hil/run_hil.py --port /dev/cu.usbmodemXXXX            # 基本項目，約 2 分鐘
+    python3 -I tests/hil/run_hil.py --port /dev/cu.usbmodemXXXX            # 基本項目（含巡查），約 4 分鐘
     python3 -I tests/hil/run_hil.py --port /dev/cu.usbmodemXXXX --update   # 先改接收測試版、從網址更新
-    python3 -I tests/hil/run_hil.py --port /dev/cu.usbmodemXXXX --long     # 加上房間檢查、假警示、OTA 自我測試，約 10 分鐘
+    python3 -I tests/hil/run_hil.py --port /dev/cu.usbmodemXXXX --long     # 加上房間檢查、假警示與自動發聲、OTA 自我測試，約 12 分鐘
 
 要用 PlatformIO 的 Python（有 pyserial），例如 ~/.local/share/uv/tools/platformio/bin/python。
 
 注意：
 - 一定要指定 --port，不會自己挑。打開序列埠會讓板子重新開機，另一個程式佔著的板子（例如正在記錄的
   那塊）不要拿來測
-- 不做破壞性的操作：不恢復原廠設定、不刪記錄。會改的設定（門檻）測完改回原樣。--update 會讓板子改成
+- 不做破壞性的操作：不恢復原廠設定、不刪記錄。會改的設定（門檻、自動發聲、Wi-Fi 移動判斷、巡查）測完改回原樣。--update 會讓板子改成
   接收測試版，這是開發用的板子該有的設定，不會改回去
-- 打記號與假追蹤器會留在板子的警示歷史與 flash 記錄裡，標籤是 HIL- 開頭、位址是 fa:ke:00:00:00:01
+- 打記號與假追蹤器會留在板子的警示歷史與 flash 記錄裡，標籤是 HIL- 開頭、位址是 fa:ke:00:00:00:01。
+  巡查的測試在巡查紀錄留下一筆，不刪除
+- 巡查的測試打開巡查時自動讓它響，附近響得起來的真的追蹤器也會響，每響一個偵測停 5 到 20 秒
 - 序列埠的完整輸出寫在 tests/hil/results/（不進版控，裡面有附近裝置的位址）
 - 沒有 Wi-Fi 時，網路相關的項目記成略過，不算通過
 
@@ -270,6 +272,114 @@ class Run:
         self.b.send("fake off")
         return self.rec("假追蹤器出現在清單", "pass" if found else "fail", "" if found else f"{wait} 秒內沒出現")
 
+    PATROLSTAT_RE = re.compile(r"^PATROLSTAT,([01]),([01]),(\d+),(\d+),(\d+),(-?\d+|none),(\d+),([01]),(-?\d+),(-?\d+)$")
+
+    def patrol_stat(self):
+        """序列埠 patrol status 的摘要（不含位址）"""
+        m = self.b.ask("patrol status", self.PATROLSTAT_RE, 8)
+        if not m:
+            return None
+        g = m.groups()
+        return {"on": g[0] == "1", "sound": g[1] == "1", "seen": int(g[2]), "rang": int(g[3]), "rows": int(g[4]),
+                "fake": None if g[5] == "none" else int(g[5]), "records": int(g[6]), "running": g[7] == "1",
+                "up": int(g[8]), "rec_rang": int(g[9])}
+
+    def t_patrol(self):
+        """巡查模式：掃描間隔改成 15 秒、巡查清單與巡查紀錄、巡查中延後自動更新，
+        巡查時自動讓它響會讓假追蹤器（fake on dult）響。巡查紀錄留在開發板上，不刪除。
+        附近真的追蹤器響得起來時也會響，每響一個偵測停 5 到 20 秒"""
+        s0 = self.status() or {}
+        if s0.get("patrol"):
+            return self.rec("巡查模式", "skip", "開發板正在巡查，不打斷")
+        every0, dur = s0.get("every"), s0.get("duration", 5)
+        scan = 15 + dur  # 巡查中一次掃描的時間
+        up = None
+        rang_ok = False
+        try:
+            at = self.b.mark()
+            self.b.send("patrol on")
+            on = self.b.wait(r"^PATROL,\d+,on,", 8, at)[0]
+            time.sleep(0.5)
+            s, st = self.status() or {}, self.patrol_stat()
+            if not on or not st:
+                return self.rec("開始巡查", "fail", "沒有 PATROL on" if not on else "patrol status 沒有回應")
+            up = st["up"]
+            ok = s.get("patrol") is True and s.get("every") == 15 and st["on"] and st["running"]
+            self.rec("開始巡查", "pass" if ok else "fail",
+                     "掃描間隔 15 秒，有一筆巡查中的紀錄" if ok
+                     else f"巡查中 {s.get('patrol')}、間隔 {s.get('every')} 秒、紀錄巡查中 {st['running']}")
+            self.patrol_defers_update(s0)
+
+            at = self.b.mark()
+            self.b.send("patrol sound on")
+            self.b.send("fake on dult")
+            m, i = self.b.wait(r"^AUTOSOUND,\d+," + re.escape(FAKE_ADDR) + r",try \d+,patrol$", 5 * scan + 30, at)
+            snd = self.b.wait(r"^SOUND,\d+," + re.escape(FAKE_ADDR) + r",fake$", 30, i)[0] if m else None
+            if not snd:
+                self.rec("巡查時自動讓它響", "fail", f"{5 * scan + 30} 秒內沒有 AUTOSOUND patrol" if not m else "沒有 SOUND")
+            else:
+                # 巡查清單在下一次掃描結束後更新
+                end = time.time() + scan + 20
+                while time.time() < end:
+                    st = self.patrol_stat() or {}
+                    rang_ok = st.get("fake") == 0 and st.get("rang", 0) >= 1
+                    if rang_ok:
+                        break
+                    time.sleep(3)
+                self.rec("巡查時自動讓它響", "pass" if rang_ok else "fail",
+                         f"響了 {st.get('rang')} 個" if rang_ok
+                         else f"巡查清單上假追蹤器的結果 {st.get('fake')}、響了 {st.get('rang')} 個")
+        finally:
+            self.b.send("patrol sound off")
+            self.b.send("fake off")
+            at = self.b.mark()
+            self.b.send("patrol off")
+            off = self.b.wait(r"^PATROL,\d+,off,", 8, at)[0]
+            time.sleep(0.5)
+        s, st = self.status() or {}, self.patrol_stat() or {}
+        problems = []
+        if not off:
+            problems.append("沒有 PATROL off")
+        if s.get("patrol") is not False or st.get("sound"):
+            problems.append("巡查或自動讓它響沒有關掉")
+        if s.get("every") != every0:
+            problems.append(f"掃描間隔 {s.get('every')} 秒，原本 {every0} 秒")
+        if up is not None and (st.get("running") is not False or st.get("up") != up):
+            problems.append("巡查紀錄沒有結束")
+        if rang_ok and st.get("rec_rang", 0) < 1:
+            problems.append("巡查紀錄沒有記下響了幾個")
+        return self.rec("結束巡查", "fail" if problems else "pass",
+                        "、".join(problems) or "掃描間隔改回原樣，巡查紀錄已結束")
+
+    def patrol_defers_update(self, s0):
+        """巡查中延後自動更新：要求立刻檢查，下一次檢查被往後延，也沒有開始檢查"""
+        name = "巡查中延後自動更新"
+        if not s0.get("netSsid"):
+            return self.rec(name, "skip", "沒有設定更新用的 Wi-Fi")
+        was = s0.get("autoupd", False)
+        try:
+            if not was:
+                self.b.send("autoupdate on")
+                time.sleep(0.5)
+            at = self.b.mark()
+            self.b.send("autoupdate now")
+            # 主程式在掃描的空檔才檢查，等到下一次檢查的時間被往後延
+            end, nxt = time.time() + 30, None
+            while time.time() < end:
+                time.sleep(2)
+                m = self.b.ask("autoupdate", r"下次檢查約 (-?\d+) 秒後", 5)
+                nxt = int(m.group(1)) if m else None
+                if nxt is not None and nxt >= 20:
+                    break
+            started = self.b.wait(r"^OTA,\d+,(auto_(latest|done|fail|nonet)|net_start)", 0.5, at)[0]
+            ok = not started and nxt is not None and 20 <= nxt <= 30
+            return self.rec(name, "pass" if ok else "fail",
+                            f"下次檢查延到約 {nxt} 秒後" if ok
+                            else "巡查中開始了更新檢查" if started else f"下次檢查約 {nxt} 秒後")
+        finally:
+            if not was:
+                self.b.send("autoupdate off")
+
     def t_mark(self):
         self.b.send("mark " + self.label)
         time.sleep(1)
@@ -324,16 +434,22 @@ class Run:
         return self.rec("房間檢查", "pass" if ok else "fail", detail if ok else "room json 不是 done")
 
     def t_fake_alert(self):
+        """假追蹤器跟著移動到觸發警示，自動發聲設成跟著我移動時（autosound 1），警示之後自動讓它響。
+        自動發聲只在打開 Wi-Fi 移動判斷時排進去，測試時暫時打開，測完門檻、自動發聲與移動判斷改回原樣"""
         j = self.status() or {}
-        preset = j.get("preset", 1)
+        preset, automode, wifiscan = j.get("preset", 1), j.get("automode", 0), bool(j.get("wifiscan"))
         # 移動判斷開著時，追蹤器要經過 3 個不同的地點才警示。板子放在桌上不會換地點，
         # 假追蹤器出現之後，接下來兩次掃描各用 place next 模擬換一次地點
-        moves = 0 if j.get("wifiscan") else 2
+        moves = 0
         alerted = False
+        at = self.b.mark()
         try:
             self.b.send("preset 3")  # 快速測試門檻，約 2 分鐘
+            self.b.send("autosound 1")
+            if not wifiscan:
+                self.b.send("wifiscan on")
             time.sleep(1)
-            self.b.send("fake on")
+            self.b.send("fake on dult")
             end, last_scan = time.time() + 240, None
             while time.time() < end and not alerted:
                 time.sleep(10)
@@ -343,15 +459,35 @@ class Run:
                 if seen and moves < 2 and s.get("scan") != last_scan:
                     self.b.send("place next")
                     last_scan, moves = s.get("scan"), moves + 1
+            sound = None
+            if alerted:
+                # 警示的那次掃描結束時排進去，之後的掃描讓它響
+                scan = (s.get("interval", 15) or 15) + (s.get("duration", 5) or 5)
+                m, i = self.b.wait(r"^AUTOSOUND,\d+," + re.escape(FAKE_ADDR) + r",try \d+,follow$", 3 * scan + 20, at)
+                sound = m and self.b.wait(r"^SOUND,\d+," + re.escape(FAKE_ADDR) + r",fake$", 30, i)[0]
         finally:
-            # 中途停下也要改回原本的門檻
+            # 中途停下也要改回原本的設定
             self.b.send("fake off")
             self.b.send("ack")
             self.b.send(f"preset {preset}")
+            self.b.send(f"autosound {automode}")
+            if not wifiscan:
+                self.b.send("wifiscan off")
             time.sleep(1)
-        if (self.status() or {}).get("preset") != preset:
-            self.rec("門檻改回原樣", "fail", f"沒有改回 {preset}")
-        return self.rec("假追蹤器觸發警示", "pass" if alerted else "fail", "" if alerted else "240 秒內沒有警示")
+        after = self.status() or {}
+        changed = [k for k, v in (("preset", preset), ("automode", automode), ("wifiscan", wifiscan))
+                   if after.get(k) != v]
+        if changed:
+            self.rec("設定改回原樣", "fail", "沒有改回：" + "、".join(changed))
+        self.rec("假追蹤器觸發警示", "pass" if alerted else "fail", "" if alerted else "240 秒內沒有警示")
+        if not alerted:
+            return self.rec("警示後自動發聲", "skip", "沒有警示")
+        h = self.b.ask_json("history", "{", 10) or {}
+        hist = next((t.get("sound") for t in h.get("trk", []) if t.get("addr") == FAKE_ADDR), None)
+        ok = bool(sound) and hist == 0
+        return self.rec("警示後自動發聲", "pass" if ok else "fail",
+                        "AUTOSOUND follow，警示歷史記下響成功" if ok
+                        else "沒有 AUTOSOUND follow" if not sound else f"警示歷史的結果是 {hist}")
 
     def t_probes(self):
         """監聽 20 秒周圍的探測請求，序列埠與記錄只有總數，不該出現名稱"""
@@ -418,6 +554,7 @@ def main():
                 r.t_oled()
                 r.t_mark()
                 r.t_fake()
+                r.t_patrol()
                 if a.long:
                     r.t_fake_alert()
                     r.t_room()

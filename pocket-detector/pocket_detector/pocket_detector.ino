@@ -52,6 +52,7 @@
 #include "probes.h"
 #include "meeting.h"
 #include "patrol.h"
+#include "defer.h"  // 自動更新的延後條件，各功能在自己的狀態旁邊登記
 #include "rotation.h"
 
 #include <algorithm>
@@ -213,6 +214,8 @@ static bool apLogOn = AP_LOG;
 // 從網址更新韌體時連線的 Wi-Fi，存在 NVS。netPending：等這一輪掃描結束再開始下載
 static String netSsid, netPass;
 static bool netPending = false;
+// 從網址更新：等著開始或正在進行時不自動更新
+static const defer::Reg netDefer(defer::NETUPDATE, "netupdate", [](uint32_t) { return netPending || netupdate::busy(); });
 #include "auto_update.h"  // 自動更新的開關與排程，函式在「韌體更新」段
 static bool testChannel = false;  // 從測試通道（esp32-tracker-test/）更新，預設正式通道
 
@@ -422,6 +425,7 @@ static volatile uint8_t probeHead = 0, probeTail = 0;
 static volatile uint32_t probeDrop = 0;
 static portMUX_TYPE probeLock = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool probeOn = false;
+static const defer::Reg probesDefer(defer::PROBES, "probes", [](uint32_t) -> bool { return probeOn; });
 static probes::Survey probeSurvey;
 static uint32_t probeStartAt = 0, probeStopAt = 0, probePubAt = 0, probeVer = 0;
 static uint8_t probeCh = 0;
@@ -627,10 +631,17 @@ static uint32_t markCount = 0;
 
 // 手機連線的狀態
 static bool linkWifi = false, linkBle = false;
+// 手機連著熱點時，連上基地台會換頻道讓手機斷線，重新開機也會打斷正在看的面板
+static const defer::Reg phoneDefer(defer::PHONE, "phone", [](uint32_t) { return linkWifi && WiFi.softAPgetStationNum() > 0; });
 static String deviceName, devicePass;  // 熱點與藍牙的名稱、熱點密碼
 static bool ledOn = true;              // false 時燈號全關
 static uint32_t blePin = 0;            // 藍牙配對碼，第一次使用時隨機產生，存在 NVS
 static uint32_t otaWaitUntil = 0;      // 等待使用者短按 BOOT 的期限，0 代表沒在等
+static const defer::Reg uploadDefer(defer::UPLOAD, "upload", [](uint32_t) -> bool { return webpanel::otaActive; });
+// 等 BOOT 確認，或按過 BOOT、開放上傳的期限內
+static const defer::Reg otaWaitDefer(defer::OTA_WAIT, "ota_wait", [](uint32_t now) {
+  return otaWaitUntil || (webpanel::otaArmedUntil && (int32_t)(webpanel::otaArmedUntil - now) > 0);
+});
 // 等 BOOT 確認的是哪件事：0 開放更新韌體、1 打開自動更新、2 打開接收測試版。
 // 後兩個會讓板子自己換上網路上的韌體，知道熱點密碼的人不能只靠面板打開
 static uint8_t bootWhat = 0;
@@ -646,6 +657,7 @@ static bool soundBusy = false;
 static std::string soundAddr;
 static String soundMsg;
 static uint32_t soundAt = 0;
+static const defer::Reg soundDefer(defer::SOUND, "sound", [](uint32_t) { return soundBusy; });
 #include "auto_sound.h"  // 自動發聲的設定與佇列，函式在「自動發聲」段
 static uint32_t linkLastActive = 0;  // 最後一次有手機連著，或剛開啟的時間
 
@@ -660,6 +672,7 @@ static uint32_t findTickAt = 0;  // 尋找時最近一次嗶聲（與燈號同�
 static String findLabel;
 static bool findQuiet = false;  // startFind() 不寫記錄
 static bool findWifi = false;
+static const defer::Reg findDefer(defer::FIND, "find", [](uint32_t) { return findOn || findWifi; });
 static uint8_t findWifiMac[6], findWifiCh = 0, findWifiStage = 0;
 static uint32_t findWifiAt = 0;
 static wifi_mode_t findWifiPrevMode = WIFI_MODE_NULL;
@@ -668,6 +681,7 @@ static uint32_t oledHoldUntil = 0;  // oled demo 的畫面展示到這個時間
 // 房間檢查（roomcheck.h）。藍牙主動掃描 → 關熱點 → Wi-Fi 監聽 → 恢復，期間暫停追蹤器偵測
 static bool roomPending = false;    // 等目前的掃描結束再開始
 static uint8_t roomStage = 0;       // 0 沒在檢查、1 藍牙掃描、2 等熱點關閉、3 Wi-Fi 監聽
+static const defer::Reg roomDefer(defer::ROOM, "room", [](uint32_t) { return roomPending || roomStage != 0; });
 static uint32_t roomStageAt = 0;
 static bool roomHadWifi = false;    // 開始時熱點開著，結束後重新打開
 static uint32_t roomDoneUntil = 0;  // 檢查完成後燈號綠色連閃到這個時間
@@ -857,6 +871,10 @@ static void handleCommand(const String& cmd) {
     Serial.printf("自動更新：%s，更新用的 Wi-Fi：%s，下次檢查約 %ld 秒後\n", autoUpdate ? "開" : "關",
                   netSsid.length() ? netSsid.c_str() : "（未設定）",
                   autoUpdate ? (long)((int32_t)(autoNextAt - millis()) / 1000) : -1L);
+    // 延後的原因與條件，條件依詢問的順序（defer.h）。實機測試比對代碼
+    static char names[320];
+    defer::registry().names(names, sizeof(names));
+    Serial.printf("延後的原因：%s，延後的條件：%s\n", autoUpdate && autoWait ? autoWait : "none", names);
   } else if (cmd == "channel test" || cmd == "channel stable") {
     setTestChannel(cmd == "channel test");
   } else if (cmd == "channel") {
@@ -2068,6 +2086,14 @@ static bool unackedAlert() {
   }
   return false;
 }
+static const defer::Reg alertDefer(defer::ALERT, "alert", [](uint32_t) { return unackedAlert(); });
+// 有追蹤器離警示過半時先不重新開機，重新開機後累計會歸零
+static const defer::Reg nearAlertDefer(defer::NEAR_ALERT, "near_alert", [](uint32_t) {
+  for (const auto& t : table) {
+    if (!t.alerted && trackerPct(t) >= AUTO_DEFER_PCT) return true;
+  }
+  return false;
+});
 
 static void announce(const Sighting& s, uint32_t now) {
   // 藍牙連線開著時直接推送，LED 與蜂鳴器都關閉時也能從手機知道
@@ -3217,6 +3243,7 @@ static void publishSnapshot() {
   s.netAgoSec = netDoneAt ? (now - netDoneAt) / 1000 : 0;
   s.autoNextSec = autoUpdate && before(autoNextAt, now) ? (autoNextAt - now) / 1000 : 0;
   strlcpy(s.autoFrom, autoFrom.c_str(), sizeof(s.autoFrom));
+  strlcpy(s.autoWait, autoUpdate && autoWait ? autoWait : "", sizeof(s.autoWait));
   if (otaWaitUntil && (int32_t)(otaWaitUntil - now) > 0) {
     s.otaState = 1;
     s.bootWhat = bootWhat;

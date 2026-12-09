@@ -136,6 +136,7 @@ struct Snapshot {
   uint32_t netAgoSec = 0;    // 上一次檢查結束到現在
   uint32_t autoNextSec = 0;  // 下一次自動檢查
   char autoFrom[16] = "";    // 這次開機是自動更新上來的，更新前的版本
+  char autoWait[16] = "";    // 自動更新延後的原因（defer.h 的代碼），沒有延後是空的
   uint32_t blePin = 0;
   int bleBonds = 0;
   bool bleSecure = false;
@@ -370,7 +371,7 @@ static String statusJson() {
        String(s.roomLeftSec) + ",\"roomEst\":" + String(s.roomEst) + ",\"roomlog\":" + String(jb(s.roomLog));
   j += ",\"testchan\":" + String(jb(s.testChan));
   j += ",\"autoupd\":" + String(jb(s.autoUpd)) + ",\"netLastAuto\":" + String(jb(s.netLastAuto)) + ",\"netAgo\":" +
-       String(s.netAgoSec) + ",\"autoNext\":" + String(s.autoNextSec) + ",\"autoFrom\":\"" + jsonEscape(s.autoFrom) + "\"";
+       String(s.netAgoSec) + ",\"autoNext\":" + String(s.autoNextSec) + ",\"autoFrom\":\"" + jsonEscape(s.autoFrom) + "\",\"autoWait\":\"" + jsonEscape(s.autoWait) + "\"";
   j += "}";
   return j;
 }

@@ -29,7 +29,7 @@ BASE = {
     "netSsid": "TestNet", "netState": 0, "netMsg": "", "netBuild": "", "netRev": "", "netGot": 0, "netTotal": 0,
     "probeOn": False, "probeVer": 0, "meetPhase": 0, "meetVer": 0, "meetAlert": False, "every": 30,
     "scanAgo": 12000, "bleNow": 43, "mem": [88064, 33792, 70000, 8126464, 0, 0],
-    "testchan": False, "autoupd": False, "netLastAuto": False, "netAgo": 0, "autoNext": 0, "autoFrom": "",
+    "testchan": False, "autoupd": False, "netLastAuto": False, "netAgo": 0, "autoNext": 0, "autoFrom": "", "autoWait": "",
 }
 ROOM_IDLE = {"ver": 0, "state": "idle", "items": []}
 PLACES = {"cur": 3, "curSaved": True, "max": 32, "list": [

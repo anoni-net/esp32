@@ -636,6 +636,7 @@ static uint32_t otaWaitUntil = 0;      // 等待使用者短按 BOOT 的期限�
 static uint8_t bootWhat = 0;
 // 掃描在背景進行，loop() 不會停住，按鍵與面板隨時有反應
 static bool scanRunning = false, scanIsFind = false;
+static uint32_t scanWindowAt = 0;  // 最近一次整理藍牙掃描結果的時間，這次有出現的追蹤器 lastSeen 等於它
 // 按鍵與切換的燈號回饋
 static uint32_t buttonPressedAt = 0;   // 按下 BOOT 的時間，放開時歸零
 static uint32_t linkFlashUntil = 0;    // 切換連線後，用新狀態的顏色恆亮到這個時間
@@ -3977,6 +3978,7 @@ static void finishScanWindow() {
   // 每次掃描內，同一個位址只回報一次（重複過濾），所以 windows 等於出現的掃描次數
   NimBLEScanResults results = scan->getResults();
   const uint32_t now = millis();
+  scanWindowAt = now;
 
   if (VERBOSE) out.printf("[掃描 #%lu] 收到 %d 個裝置\n",
                              (unsigned long)scanCount, results.getCount());
@@ -4469,7 +4471,7 @@ void loop() {
         finishFindScan();
       } else {
         finishScanWindow();
-        processAutoSound(millis());
+        processAutoSound(scanWindowAt);
       }
     }
   } else if (webpanel::otaActive || joining || roomPending || roomStage) {

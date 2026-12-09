@@ -142,6 +142,22 @@ static inline void setPatrol(bool on) {
   publishSnapshot();
 }
 
+// 序列埠的 patrol status，給實機測試比對，不含位址。假追蹤器在清單上時附上它讓它響的結果：
+// PATROLSTAT,巡查中,自動讓它響,看過的數量,響了幾個,清單筆數,假追蹤器的結果（不在清單是 none）,
+// 紀錄筆數,最新一筆還在巡查,最新一筆的 up,最新一筆響了幾個
+static inline void printPatrolStatus() {
+  std::vector<patrol::Row> rows;
+  uint32_t apple;
+  patrolRows(rows, apple);
+  String fake = "none";
+  for (const auto& r : rows)
+    if (r.addr == FAKE_ADDR) fake = String((int)r.sound);
+  const patrol::LogSummary l = patrol::summarize(patrolLog);
+  Serial.printf("PATROLSTAT,%d,%d,%lu,%lu,%u,%s,%u,%d,%ld,%ld\n", patrolOn, patrolSound, (unsigned long)patrolSeen,
+                (unsigned long)patrolRang.size(), (unsigned)rows.size(), fake.c_str(), (unsigned)l.count, l.running,
+                l.up, l.rang);
+}
+
 // 巡查時自動讓它響的開關。面板在開啟前先顯示說明，確認後才送出
 static inline void setPatrolSound(bool on) {
   if (on == patrolSound) return;

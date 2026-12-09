@@ -44,8 +44,10 @@ static inline void noteSoundResult(const std::string& addr, int r) {
 // 每次掃描完，對一個觸發過警示、這次也有出現的追蹤器自動發聲。找不到、連不上、沒回覆時
 // 之後的掃描再試，最多 AUTO_SOUND_TRIES 次。成功、不支援或明確拒絕就不再嘗試。
 // 一次掃描只處理一個（發聲會讓主程式停住數秒），優先挑嘗試次數最少的，
-// 一直連不上的追蹤器不會卡住其他追蹤器
-static inline void processAutoSound(uint32_t scanEndMs) {
+// 一直連不上的追蹤器不會卡住其他追蹤器。windowMs 是這次掃描整理藍牙結果的時間（finishScanWindow 的 now），
+// 這次有出現的追蹤器 lastSeen 就是它。不能用掃描做完的時間：打開移動判斷時，之後的 Wi-Fi 掃描
+// 要約 2 秒，2026-12-09 實機測試時跟著我移動時的自動發聲因此一次都沒有響
+static inline void processAutoSound(uint32_t windowMs) {
   // 巡查中只處理巡查時自動讓它響的，巡查前排進佇列的不在巡查中自己響。一般模式不處理巡查排的
   const bool patrolRing = patrolOn && patrolSound;
   if (!patrolRing && (autoMode == 0 || patrolOn)) return;
@@ -57,7 +59,7 @@ static inline void processAutoSound(uint32_t scanEndMs) {
     for (const auto& t : table) {
       // 協助周圍的人，發聲時也要在很近的距離
       // 巡查時自動讓它響也一樣，太遠的響了也分不出是哪一個（patrol::NEAR_RSSI），之後靠近時再試
-      if (t.addr == a.addr && scanEndMs - t.lastSeen < 2000 && (!a.help || t.rssi >= HELP_RSSI) &&
+      if (t.addr == a.addr && t.lastSeen == windowMs && (!a.help || t.rssi >= HELP_RSSI) &&
           (!a.patrol || patrol::nearEnough(t.rssi)))
         present = true;
     }

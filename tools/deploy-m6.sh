@@ -1,9 +1,9 @@
 #!/bin/sh
-# 在社群的主機上建置並發布專案網頁 anoni.net/esp32/，由 crontab 每 5 分鐘執行一次：
+# 在社群的主機上建置並發布專案網頁 anoni.net/esp32/，由 systemd 的 anoni-esp32-deploy.timer
+# 每 5 分鐘以 sitebuild 帳號執行一次（tools/systemd/，那裡寫著這個帳號碰得到什麼）。
 #
-#   */5 * * * * /home/ubuntu/esp32-deploy.sh
-#
-# 本檔是那支腳本的原始檔，改了之後要複製到主機的 /home/ubuntu/esp32-deploy.sh。
+# 本檔是那支腳本的原始檔，改了之後要複製到主機的 /opt/sitebuild/esp32-deploy.sh。那份屬於 root，
+# 不直接執行 repo 裡的這一份，建置時執行的程式碼才改不了它。
 # 做法跟 anoni-net/privacy-mystery 的 tools/deploy-m6.sh 相同。nginx 的設定範本在 tools/nginx-esp32.conf。
 #
 # 目錄結構：
@@ -18,10 +18,10 @@
 # 要暫停自動發布，建立 /srv/anoni-net-esp32/hold，刪掉就恢復。
 set -eu
 
-BASE=/srv/anoni-net-esp32
+BASE=${BASE:-/srv/anoni-net-esp32}
 REPO=$BASE/repo
-LOG=/home/ubuntu/esp32-deploy.log
-UV=/home/ubuntu/.local/bin/uv
+LOG=$BASE/deploy.log
+UV=/opt/sitebuild/bin/uv
 KEEP=5
 
 # 鎖檔放在 $BASE（同 anoni-net/www 的 tools/deploy-m6.sh），/tmp 會被系統清掉

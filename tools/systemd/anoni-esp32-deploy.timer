@@ -1,0 +1,9 @@
+[Unit]
+Description=建置並發布 anoni.net/esp32/（每 5 分鐘）
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,46 @@
+# 建置並發布專案網頁 anoni.net/esp32/，由同名的 timer 每 5 分鐘執行。改了之後在主機上重新安裝：
+#
+#   sudo install -m 755 tools/deploy-m6.sh /opt/sitebuild/esp32-deploy.sh
+#   sudo install -m 644 tools/systemd/* /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now anoni-esp32-deploy.timer
+#
+# 建置會執行 repo 與相依套件的程式碼，所以用只做這件事的帳號，而且只碰得到這個網站的目錄：
+# 沒有 sudo 與 docker，讀不到其他服務的金鑰與資料，連不到本機、內網與 tailnet 的服務。
+[Unit]
+Description=建置並發布 anoni.net/esp32/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sitebuild
+ExecStart=/opt/sitebuild/esp32-deploy.sh
+TimeoutStartSec=20min
+UMask=0022
+
+# 可以寫入的只有網站的目錄與自己的家目錄（uv 的快取等），由這個帳號建置的網站之間也互相碰不到
+ReadWritePaths=/srv/anoni-net-esp32
+StateDirectory=sitebuild-esp32
+StateDirectoryMode=0750
+Environment=HOME=/var/lib/sitebuild-esp32
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/run/docker.sock -/run/containerd -/var/log -/var/lib/docker -/etc/nginx -/etc/vessel -/srv/vessel -/srv/vessel-rpz -/etc/anoni-mystery
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+# 只連網際網路。127.0.0.53 是本機的 DNS 解析
+IPAddressDeny=127.0.0.0/8 ::1 169.254.0.0/16 fe80::/10 224.0.0.0/4 ff00::/8
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+IPAddressAllow=127.0.0.53
+
+MemoryMax=3G
+TasksMax=512
+CPUQuota=200%

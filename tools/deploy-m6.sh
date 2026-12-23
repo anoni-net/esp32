@@ -56,7 +56,7 @@ en/index.html en/install/pocket-detector/index.html en/demo/pocket-detector/fram
 shots/pocket-detector/en/alert.png static/og-en.png static/og-zh-cn.png"
 rm -rf "$dest.tmp"
 # build.py 本身會檢查站內連結、外部資源與 onion 版本裡的 clearnet 網址，失敗時回傳非零
-if ! (cd "$REPO" && "$UV" run -q site/build.py --out "$dest.tmp" \
+if ! (cd "$REPO" && "$UV" run -q --locked site/build.py --out "$dest.tmp" \
         && for t in clearnet onion; do for f in $need; do test -s "$dest.tmp/$t/$f" || exit 1; done; done) \
         >/dev/null 2>>"$LOG"; then
     echo "$(date -Iseconds) $key 建置或檢查失敗，線上維持 ${current:-（尚未發布）}" >>"$LOG"

@@ -2,7 +2,7 @@
 // TR("正體中文") 在編譯時查這張表（i18n.h），表裡沒有的字串編譯會失敗
 #pragma once
 namespace i18n {
-constexpr int N = 303;
+constexpr int N = 307;
 constexpr const char* KEYS[N] = {
   "自動發聲：讓附近的",
   "追蹤器（巡查）",
@@ -60,6 +60,7 @@ constexpr const char* KEYS[N] = {
   "關閉",
   "flash 記錄：",
   "（已滿）",
+  "!!! 記錄分割區無法讀取，記錄與警示歷史沒有存檔，到面板的「設定」處理\n",
   "已對時\n",
   "還沒對時，輸入 time 加上 Unix 秒數\n",
   "指令：\n",
@@ -234,8 +235,9 @@ constexpr const char* KEYS[N] = {
   "基地台明細不寫進記錄",
   "統計模式開啟",
   "統計模式關閉",
-  "flash 記錄開始寫入",
   "flash 記錄暫停",
+  "flash 記錄開始寫入",
+  "記錄分割區無法使用，沒有寫入",
   "巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示",
   "巡查模式關閉，回到一般的偵測",
   "巡查時自動讓它響：新出現、響得起來的追蹤器，每個在這次巡查響一次",
@@ -248,6 +250,8 @@ constexpr const char* KEYS[N] = {
   "沒有 flash 記錄",
   "無法開啟記錄檔",
   "已刪除 flash 記錄",
+  "記錄分割區正常，不需要格式化",
+  "請在 60 秒內短按一下偵測器的 BOOT 鍵，確認格式化",
   "名稱太長或含有控制字元，最多 29 bytes（中文約 9 個字）",
   "密碼要 8 到 63 個英數字或符號，不能用中文",
   "沒有要變更的內容",
@@ -365,6 +369,7 @@ constexpr const char* VALS[N] = {
   "off",
   "flash log: ",
   " (full)",
+  "!!! Log partition cannot be read, log and alert history not saved. See Settings in the panel\n",
   "Time set\n",
   "Time not set, type time and Unix seconds\n",
   "Commands:\n",
@@ -539,8 +544,9 @@ constexpr const char* VALS[N] = {
   "Access point details stay out of the log",
   "Stats mode on",
   "Stats mode off",
-  "Flash log started",
   "Flash log paused",
+  "Flash log started",
+  "Log partition unavailable, not writing",
   "Patrol mode on: scanning every 15 seconds and listing every tracker seen, without judging whether it follows you and without alerts",
   "Patrol mode off, back to normal detection",
   "Auto-ring while patrolling: each new tracker that can ring rings once on this patrol",
@@ -553,6 +559,8 @@ constexpr const char* VALS[N] = {
   "No flash log",
   "Cannot open log file",
   "Flash log deleted",
+  "Log partition is fine, no need to format",
+  "Press the BOOT button briefly within 60 s to confirm formatting",
   "Name too long or has control chars. Max 29 bytes (about 9 Chinese chars)",
   "Password: 8 to 63 English letters, digits or symbols",
   "Nothing to change",

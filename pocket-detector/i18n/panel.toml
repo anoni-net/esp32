@@ -43,6 +43,21 @@ cn = '''让它响'''
 en = '''Make it ring'''
 
 [[s]]
+tw = '''記錄沒有存檔'''
+cn = '''记录没有保存'''
+en = '''Records are not being saved'''
+
+[[s]]
+tw = '''偵測器裡存記錄的分割區無法讀取，警示歷史、地點與巡查紀錄關機後就會消失。偵測與警示照常運作。'''
+cn = '''探测器里保存记录的分区无法读取，警报历史、地点与巡查记录关机后就会消失。探测与警报照常工作。'''
+en = '''The detector cannot read the partition that stores its records. Alert history, places and patrol logs will be lost when it powers off. Detection and alerts still work.'''
+
+[[s]]
+tw = '''處理'''
+cn = '''处理'''
+en = '''Fix'''
+
+[[s]]
 tw = '''巡查模式'''
 cn = '''巡查模式'''
 en = '''Patrol mode'''
@@ -706,6 +721,26 @@ en = '''On iPhone, closing the pop-up window disconnects you. With this off, ope
 tw = '''flash 記錄'''
 cn = '''flash 记录'''
 en = '''Flash log'''
+
+[[s]]
+tw = '''記錄分割區無法讀取'''
+cn = '''记录分区无法读取'''
+en = '''Cannot read the log partition'''
+
+[[s]]
+tw = '''之前存的 flash 記錄、警示歷史、地點與巡查紀錄可能還在偵測器裡，偵測器沒有清掉它們。需要這些資料的話先不要格式化，接上電腦把整個分割區讀出來，做法在 README 的「記錄分割區無法讀取」。'''
+cn = '''之前保存的 flash 记录、警报历史、地点与巡查记录可能还在探测器里，探测器没有清除它们。需要这些数据的话先不要格式化，接上电脑把整个分区读出来，做法在 README 的 flash 记录一节。'''
+en = '''The flash log, alert history, places and patrol logs saved earlier may still be on the detector. It has not erased them. If you need this data, do not format yet: connect the detector to a computer and copy out the whole partition first. The steps are in the flash log section of the README (in Chinese).'''
+
+[[s]]
+tw = '''格式化會永久清掉這些資料，完成後自動重新開機，之後可以重新開始記錄。設定不受影響。'''
+cn = '''格式化会永久清除这些数据，完成后自动重新开机，之后可以重新开始记录。设置不受影响。'''
+en = '''Formatting permanently erases this data. The detector then restarts and can record again. Settings are not affected.'''
+
+[[s]]
+tw = '''格式化'''
+cn = '''格式化'''
+en = '''Format'''
 
 [[s]]
 tw = '''寫入記錄'''
@@ -2423,6 +2458,11 @@ cn = '''移动判断扫到的每个 Wi-Fi 接入点，名称与地址都写入�
 en = '''Every Wi-Fi access point the movement check sees, with its name and address, goes into the log. For research only. Access point addresses can be looked up to find their location, so the log becomes a full record of where you went. Over the same time the log grows to about 2.5 times its size. Keep this off for everyday use'''
 
 [[s]]
+tw = '''分割區無法讀取，沒有寫入'''
+cn = '''分区无法读取，没有写入'''
+en = '''Partition cannot be read, not writing'''
+
+[[s]]
 tw = '''FAT 分區無法使用'''
 cn = '''FAT 分区无法使用'''
 en = '''FAT partition unavailable'''
@@ -2501,6 +2541,11 @@ en = '''Briefly press the detector’s BOOT button within'''
 tw = '''秒內短按一下偵測器的 BOOT 鍵確認，燈號正在快閃紫色。沒有按就維持關閉'''
 cn = '''秒内短按一下探测器的 BOOT 键确认，指示灯正在快闪紫色。没有按就保持关闭'''
 en = '''seconds to confirm. The light is flashing purple. If you don’t, it stays off'''
+
+[[s]]
+tw = '''秒內短按一下偵測器的 BOOT 鍵，確認清掉所有記錄並格式化。沒有按就不會格式化'''
+cn = '''秒内短按一下探测器的 BOOT 键，确认清除所有记录并格式化。没有按就不会格式化'''
+en = '''seconds to confirm erasing all records and formatting. If you don’t, nothing is formatted'''
 
 [[s]]
 tw = '''目前是「'''

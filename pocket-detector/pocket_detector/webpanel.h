@@ -30,6 +30,7 @@ enum EventType : uint8_t {
  
   EV_FIND,   // label：要尋找的位址，空字串代表結束尋找
   EV_LOG,    // flash 記錄的寫入，value 1 開啟、0 暫停
+  EV_FS_FORMAT,  // 格式化掛載失敗的記錄分割區：等使用者短按 BOOT
   EV_QUIET,  // 安靜模式（蜂鳴器不響），value 1 開啟、0 關閉
   EV_CFG,    // label：設定名稱（preset、interval、duration、idle、wifiscan、aplog、autosound），value：新的值
   EV_IDENTITY,  // label：新的名稱，extra：新的密碼，空字串代表不改
@@ -86,6 +87,7 @@ struct Snapshot {
   uint32_t scan = 0, uptime = 0, trackers = 0, marks = 0, epoch = 0, logKB = 0, wifiNow = 0;
   bool alert = false, timeKnown = false, logMounted = false, logOn = false, logFull = false, quiet = false;
   bool statsOn = false, statsAllowed = true, bleOn = false, bleConnected = false;
+  bool fsFailed = false;  // 記錄分割區掛載失敗，等使用者決定是否格式化
   bool usb = false;  // USB 線接著（lib/usbnet）
   bool wifi = false;  // 熱點開著。面板經由 USB 線打開時，熱點可能是關的
   uint32_t statNow = 0, statPersist = 0, statTotal = 0;
@@ -124,7 +126,7 @@ struct Snapshot {
   bool defaultPass = true, ledOn = true;
   char build[24] = "", part[8] = "", rev[24] = "", netRev[24] = "";
   uint8_t otaState = 0;  // 0 未啟用、1 等待按 BOOT、2 可以上傳
-  uint8_t bootWhat = 0;  // 等 BOOT 確認的是：0 開放更新、1 打開自動更新、2 打開接收測試版
+  uint8_t bootWhat = 0;  // 等 BOOT 確認的是：0 開放更新、1 打開自動更新、2 打開接收測試版、3 格式化記錄分割區
   uint32_t otaLeftSec = 0;
   char netSsid[33] = "", netMsg[384] = "", netBuild[24] = "";
   uint8_t netState = 0;  // netupdate::State
@@ -313,7 +315,7 @@ static String statusJson() {
   j += "\"scan\":" + String(s.scan) + ",\"uptime\":" + String(s.uptime) + ",\"trackers\":" + String(s.trackers);
   j += ",\"alert\":" + String(jb(s.alert)) + ",\"marks\":" + String(s.marks);
   j += ",\"timeKnown\":" + String(jb(s.timeKnown)) + ",\"epoch\":" + String(s.epoch);
-  j += ",\"logMounted\":" + String(jb(s.logMounted)) + ",\"logOn\":" + String(jb(s.logOn)) + ",\"log\":" + String(jb(s.logOn));
+  j += ",\"logMounted\":" + String(jb(s.logMounted)) + ",\"fsFailed\":" + String(jb(s.fsFailed)) + ",\"logOn\":" + String(jb(s.logOn)) + ",\"log\":" + String(jb(s.logOn));
   j += ",\"logFull\":" + String(jb(s.logFull)) + ",\"logKB\":" + String(s.logKB) + ",\"wifiNow\":" + String(s.wifiNow);
   j += ",\"quiet\":" + String(jb(s.quiet)) + ",\"captive\":" + String(jb(captive));
   j += ",\"stats\":" + String(jb(s.statsOn)) + ",\"statsOn\":" + String(jb(s.statsOn)) + ",\"statsAllowed\":" + String(jb(s.statsAllowed));
@@ -884,7 +886,7 @@ static void registerRoutes() {
       sendText(on ? TR("統計模式開啟") : TR("統計模式關閉"));
     } else if (key == "log") {
       pushEvent(EV_LOG, "", on);
-      sendText(on ? TR("flash 記錄開始寫入") : TR("flash 記錄暫停"));
+      sendText(!on ? TR("flash 記錄暫停") : snap.logMounted ? TR("flash 記錄開始寫入") : TR("記錄分割區無法使用，沒有寫入"));
     } else if (key == "patrol") {
       pushEvent(EV_CFG, key, on);
       sendText(on ? TR("巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示") : TR("巡查模式關閉，回到一般的偵測"));
@@ -918,6 +920,11 @@ static void registerRoutes() {
   server.on("/api/clear", HTTP_POST, []() {
     pushEvent(EV_CLEAR);
     sendText(TR("已刪除 flash 記錄"));
+  });
+  server.on("/api/log/format", HTTP_POST, []() {
+    if (!snap.fsFailed) { sendText(TR("記錄分割區正常，不需要格式化")); return; }
+    pushEvent(EV_FS_FORMAT);
+    sendText(TR("請在 60 秒內短按一下偵測器的 BOOT 鍵，確認格式化"));
   });
   server.on("/api/identity", HTTP_POST, []() {
     String name = server.arg("name"), pw = server.arg("pass");

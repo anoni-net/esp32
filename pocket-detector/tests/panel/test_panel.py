@@ -248,6 +248,34 @@ CASES = {
         return f;"""),
     "confirm_testchan": ({"otaState": 1, "bootWhat": 2, "otaLeft": 30}, "set", """
         return !$('cf_testchan').hidden&&$('cf_autoupd').hidden?[]:['接收測試版的確認提示不對'];"""),
+    # 記錄分割區掛載失敗：不能說成寫入中，要在第一頁看得到，格式化要按兩次再短按 BOOT
+    "fs_ok": ({}, "set", """
+        return ['fsNote','fsBox','cf_fs'].filter(i=>!$(i).hidden).map(i=>'分割區正常時不該顯示 '+i);"""),
+    "fs_failed_scan": ({"logMounted": False, "logOn": False, "log": False, "fsFailed": True, "logKB": 0}, "scan", """
+        const f=[],b=$('fsNote').querySelector('button');
+        if($('fsNote').getBoundingClientRect().height<40) f.push('偵測分頁沒有提示記錄沒有存檔');
+        b.click();
+        if($('t-set').hidden||$('fsBox').getBoundingClientRect().height<40) f.push('按「處理」要到設定的說明');
+        return f;"""),
+    "fs_failed_set": ({"logMounted": False, "logOn": False, "log": False, "fsFailed": True, "logKB": 0}, "set", """
+        const f=[],sent=[],old=window.act;
+        if(!$('logInfo').textContent.startsWith('分割區無法讀取')) f.push('寫入記錄的說明不對：'+$('logInfo').textContent);
+        if(!$('logBox').hidden) f.push('不能下載時不該顯示下載與刪除');
+        if(!$('cf_fs').hidden) f.push('還沒按格式化，不該有 BOOT 的提示');
+        window.act=u=>sent.push(u);
+        $('fsBtn').click();
+        if(sent.length) f.push('按一次就送出格式化');
+        $('fsBtn').click();
+        if(sent.join()!='/api/log/format') f.push('按兩次要送出格式化：'+sent.join());
+        window.act=old;
+        return f;"""),
+    "confirm_format": ({"logMounted": False, "logOn": False, "log": False, "fsFailed": True, "otaState": 1, "bootWhat": 3,
+                        "otaLeft": 25}, "set", """
+        const f=[],t=$('cf_fs').textContent;
+        if($('cf_fs').hidden||!t.startsWith('請在 25 秒內短按一下偵測器的 BOOT 鍵')) f.push('沒有 BOOT 的確認提示：'+t);
+        if(!$('cf_autoupd').hidden||!$('cf_testchan').hidden) f.push('其他設定下方不該有提示');
+        if($('otaIdle').hidden||!$('otaWait').hidden) f.push('韌體更新那一列要照常顯示');
+        return f;"""),
     # WCAG 2.2.2：倒數可以暫停，再按一次繼續
     "a11y_beat_pause": ({"scanAgo": 1000}, "scan", """
         const f=[],b=$('beat');

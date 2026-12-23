@@ -283,6 +283,11 @@ cn = '''（已满）'''
 en = ''' (full)'''
 
 [[s]]
+tw = '''!!! 記錄分割區無法讀取，記錄與警示歷史沒有存檔，到面板的「設定」處理\n'''
+cn = '''!!! 记录分区无法读取，记录与警报历史没有保存，到面板的“设置”处理\n'''
+en = '''!!! Log partition cannot be read, log and alert history not saved. See Settings in the panel\n'''
+
+[[s]]
 tw = '''已對時\n'''
 cn = '''已校时\n'''
 en = '''Time set\n'''
@@ -1153,14 +1158,19 @@ cn = '''统计模式关闭'''
 en = '''Stats mode off'''
 
 [[s]]
+tw = '''flash 記錄暫停'''
+cn = '''flash 记录暂停'''
+en = '''Flash log paused'''
+
+[[s]]
 tw = '''flash 記錄開始寫入'''
 cn = '''flash 记录开始写入'''
 en = '''Flash log started'''
 
 [[s]]
-tw = '''flash 記錄暫停'''
-cn = '''flash 记录暂停'''
-en = '''Flash log paused'''
+tw = '''記錄分割區無法使用，沒有寫入'''
+cn = '''记录分区无法使用，没有写入'''
+en = '''Log partition unavailable, not writing'''
 
 [[s]]
 tw = '''巡查模式開啟：每 15 秒掃描一次，列出看過的每一個追蹤器，不判斷是否跟著你，也不警示'''
@@ -1221,6 +1231,16 @@ en = '''Cannot open log file'''
 tw = '''已刪除 flash 記錄'''
 cn = '''已删除 flash 记录'''
 en = '''Flash log deleted'''
+
+[[s]]
+tw = '''記錄分割區正常，不需要格式化'''
+cn = '''记录分区正常，不需要格式化'''
+en = '''Log partition is fine, no need to format'''
+
+[[s]]
+tw = '''請在 60 秒內短按一下偵測器的 BOOT 鍵，確認格式化'''
+cn = '''请在 60 秒内短按一下探测器的 BOOT 键，确认格式化'''
+en = '''Press the BOOT button briefly within 60 s to confirm formatting'''
 
 [[s]]
 tw = '''名稱太長或含有控制字元，最多 29 bytes（中文約 9 個字）'''

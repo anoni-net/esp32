@@ -22,10 +22,12 @@
 #include <U8g2lib.h>
 #include <WiFi.h>
 #include <Wire.h>
+#include <esp_partition.h>
 #include <esp_random.h>
 #include <mbedtls/sha256.h>
 
 #include "i18n.h"
+#include "flashfs.h"
 #include "flashlog.h"
 #include "types.h"
 #include "phonelink.h"
@@ -624,6 +626,7 @@ static void forgetStale(uint32_t now) {
 
 static Tee out;
 static bool logMounted = false;  // FAT 分割區已掛載
+static flashfs::State fsState = flashfs::MISSING;  // 掛載失敗時不自動格式化，見 flashfs.h
 static bool logReady = false;    // 正在寫入 flash 記錄
 static bool logFull = false;
 static bool buzzerOn = BUZZER_ENABLED;  // false 時為安靜模式
@@ -642,8 +645,8 @@ static const defer::Reg uploadDefer(defer::UPLOAD, "upload", [](uint32_t) -> boo
 static const defer::Reg otaWaitDefer(defer::OTA_WAIT, "ota_wait", [](uint32_t now) {
   return otaWaitUntil || (webpanel::otaArmedUntil && (int32_t)(webpanel::otaArmedUntil - now) > 0);
 });
-// 等 BOOT 確認的是哪件事：0 開放更新韌體、1 打開自動更新、2 打開接收測試版。
-// 後兩個會讓板子自己換上網路上的韌體，知道熱點密碼的人不能只靠面板打開
+// 等 BOOT 確認的是哪件事：0 開放更新韌體、1 打開自動更新、2 打開接收測試版、3 格式化記錄分割區。
+// 1 與 2 會讓板子自己換上網路上的韌體，3 會清掉舉證用的資料，知道熱點密碼的人不能只靠面板執行
 static uint8_t bootWhat = 0;
 // 掃描在背景進行，loop() 不會停住，按鍵與面板隨時有反應
 static bool scanRunning = false, scanIsFind = false;
@@ -697,21 +700,26 @@ static size_t logSize() {
   return n;
 }
 
-// 掛載 FAT 分割區。第一次使用時分割區還沒格式化，format 為 true 時會自動格式化
-static bool mountLog(bool format) {
-  if (logMounted) return true;
-  if (!FFat.begin(format)) return false;
-  logMounted = true;
-  return true;
-}
-
-// 記錄暫停時也先試著掛載（不格式化），舊的記錄仍可下載
-static void setupFlashLog(bool enabled) {
-  if (!mountLog(enabled)) {
-    if (enabled) Serial.println("flash 記錄：無法掛載 FAT 分割區，確認 Partition Scheme 有 FATFS");
+// 開機時掛載 FAT 分割區。整片空白（第一次使用）才自動格式化，其他情況掛載失敗就停在 FAILED，
+// 記錄、警示歷史、地點與巡查紀錄都不寫入，等使用者決定要先救資料還是格式化
+static void mountFs() {
+  const esp_partition_t* part =
+      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, FFAT_PARTITION_LABEL);
+  if (!part) {
+    Serial.println("flash 記錄：找不到 FAT 分割區，確認 Partition Scheme 有 FATFS");
     return;
   }
-  if (!enabled) return;
+  std::vector<uint8_t> buf(4096);
+  const bool blank = flashfs::isBlank(part->size, buf.data(), buf.size(), [part](size_t at, uint8_t* b, size_t n) {
+    return esp_partition_read(part, at, b, n) == ESP_OK;
+  });
+  logMounted = FFat.begin(blank);
+  fsState = logMounted ? flashfs::OK : flashfs::FAILED;
+}
+
+// 記錄暫停時分割區也已經掛載，舊的記錄仍可下載
+static void setupFlashLog(bool enabled) {
+  if (!logMounted || !enabled) return;
   logReady = true;
   logFull = logSize() >= LOG_MAX_BYTES;
   out.captureToBuffer(!logFull);
@@ -794,6 +802,8 @@ static void setWifiScan(bool on);
 static void setApLog(bool on);
 static void setAutoSound(uint8_t mode);
 static void setLogEnabled(bool on);
+static void formatFs();
+static void requestBootConfirm(uint8_t what);
 static void setQuiet(bool quiet);
 static void cycleLink();
 static void applyLink(bool wifi, bool ble);
@@ -936,6 +946,8 @@ static void handleCommand(const String& cmd) {
     Serial.printf("自動跳出面板：%s\n", webpanel::captive ? "開啟" : "關閉");
   } else if (cmd == "log on" || cmd == "log off") {
     setLogEnabled(cmd == "log on");
+  } else if (cmd == "log format") {
+    formatFs();
   } else if (cmd == "patrol on" || cmd == "patrol off") {
     setPatrol(cmd == "patrol on");
   } else if (cmd == "patrol clear") {
@@ -1415,11 +1427,10 @@ static void setLogEnabled(bool on) {
   prefs.putBool("log", on);
   if (on == logReady) return;
   if (on) {
-    if (!mountLog(true)) {
-      Serial.println("flash 記錄：無法掛載 FAT 分割區");
+    if (!logMounted) {
+      Serial.println("flash 記錄：FAT 分割區沒有掛載，不寫入");
       return;
     }
-    webpanel::logPath = LOG_PATH;
     logReady = true;
     logFull = logSize() >= LOG_MAX_BYTES;
     out.captureToBuffer(!logFull);
@@ -1432,6 +1443,23 @@ static void setLogEnabled(bool on) {
     out.captureToBuffer(false);
   }
   flushLog();
+}
+
+// 格式化掛載失敗的 FAT 分割區，flash 記錄、警示歷史、地點與巡查紀錄全部清掉，完成後重新開機。
+// 只在掛載失敗時可以用。面板要先短按 BOOT 確認，序列埠代表有實體接觸，不必
+static void formatFs() {
+  if (fsState != flashfs::FAILED) {
+    Serial.println("flash 記錄：FAT 分割區沒有掛載失敗，不格式化");
+    return;
+  }
+  out.printf("LOG,%lu,format\n", (unsigned long)scanCount);
+  if (!FFat.format()) {
+    out.printf("LOG,%lu,format_failed\n", (unsigned long)scanCount);
+    return;
+  }
+  prefs.putBool("fsfmt", true);  // 下次開機在新的記錄裡寫一行，之後看記錄才知道前面的資料去了哪裡
+  delay(1500);  // 讓面板先收到回應
+  ESP.restart();
 }
 
 static void setQuiet(bool quiet) {
@@ -2622,11 +2650,12 @@ static void otaRequestArm() {
   publishSnapshot();
 }
 
-// 面板要打開自動更新（what 1）或接收測試版（what 2），等使用者短按 BOOT 確認。關閉不必確認
+// 面板要打開自動更新（what 1）、接收測試版（what 2），或格式化記錄分割區（what 3），等使用者短按
+// BOOT 確認。關閉不必確認
 static void requestBootConfirm(uint8_t what) {
   otaWaitUntil = millis() + OTA_ARM_WAIT_MS;
   bootWhat = what;
-  out.printf("OTA,%lu,wait_button,%s\n", (unsigned long)scanCount, what == 1 ? "autoupd" : "testchan");
+  out.printf("OTA,%lu,wait_button,%s\n", (unsigned long)scanCount, what == 1 ? "autoupd" : what == 2 ? "testchan" : "format");
   publishSnapshot();
 }
 
@@ -2641,7 +2670,8 @@ static void bootConfirmed() {
   otaWaitUntil = 0;
   beep(40);
   if (what == 1) setAutoUpdate(true);
-  else setTestChannel(true);
+  else if (what == 2) setTestChannel(true);
+  else formatFs();
 }
 
 // 使用者在期限內短按了 BOOT，開放上傳
@@ -3121,6 +3151,7 @@ static void publishSnapshot() {
   s.timeKnown = timeKnown;
   s.epoch = timeKnown ? epochNow() : 0;
   s.logMounted = logMounted;
+  s.fsFailed = fsState == flashfs::FAILED;
   s.logOn = logReady;
   s.logFull = logFull;
   s.quiet = !buzzerOn;
@@ -3440,6 +3471,9 @@ static void pollWebEvents() {
       case webpanel::EV_LOG:
         setLogEnabled(e.value == 1);
         break;
+      case webpanel::EV_FS_FORMAT:
+        if (fsState == flashfs::FAILED) requestBootConfirm(3);
+        break;
       case webpanel::EV_QUIET:
         setQuiet(e.value == 1);
         break;
@@ -3620,6 +3654,7 @@ static String phoneStatus() {
   if (alert) r += TR("!!! 有未確認的警示，輸入 ack 確認\n");
   r += String(TR("統計模式：")) + (statsMode ? TR("開啟") : TR("關閉")) + "\n";
   if (logReady) r += TR("flash 記錄：") + String(logSize() / 1024) + " KB" + (logFull ? TR("（已滿）") : "") + "\n";
+  if (fsState == flashfs::FAILED) r += TR("!!! 記錄分割區無法讀取，記錄與警示歷史沒有存檔，到面板的「設定」處理\n");
   r += timeKnown ? TR("已對時\n") : TR("還沒對時，輸入 time 加上 Unix 秒數\n");
   return r;
 }
@@ -4306,11 +4341,17 @@ void setup() {
     blePin = 100000 + esp_random() % 900000;
     prefs.putUInt("blepin", blePin);
   }
+  mountFs();  // 警示歷史也存在同一個 FAT 分割區，記錄關著也要掛載
   setupFlashLog(prefs.getBool("log", LOG_TO_FLASH));
-  if (!logMounted) mountLog(true);  // 警示歷史也存在同一個 FAT 分割區，記錄關著也要掛載
   out.println("BLE 追蹤器偵測器啟動");
   if (logReady) {
     out.printf("flash 記錄：已有 %u bytes，新的紀錄接在後面\n", (unsigned)logSize());
+  }
+  // LOG,0,mount_failed：分割區在但讀不出來，沒有格式化。LOG,0,formatted：上次開機時由使用者格式化
+  if (fsState == flashfs::FAILED) out.println("LOG,0,mount_failed");
+  if (logMounted && prefs.getBool("fsfmt", false)) {
+    prefs.remove("fsfmt");
+    out.println("LOG,0,formatted");
   }
   statsMode = prefs.getBool("stats", STATS_MODE) && !CROWD_MODE;
   if (statsMode) {

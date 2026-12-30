@@ -3,10 +3,10 @@
 # requires-python = ">=3.11"
 # dependencies = ["jinja2>=3.1", "markdown>=3.5", "websockets>=13", "segno>=1.6"]
 # ///
-"""產生專案網頁 anoni.net/esp32/ 的 clearnet 與 onion 兩份靜態產物。
+"""產生專案網頁 anoni.net/esp32/ 的 clearnet、onion 與 ipfs 三份靜態產物。
 
-    uv run site/build.py                 # 產生到 site/public/clearnet 與 site/public/onion
-    uv run site/build.py --out DIR       # 產生到 DIR/clearnet 與 DIR/onion，主機部署時用
+    uv run site/build.py                 # 產生到 site/public/ 底下的 clearnet、onion 與 ipfs
+    uv run site/build.py --out DIR       # 產生到 DIR/ 底下的 clearnet、onion 與 ipfs，主機部署時用
     uv run site/build.py --check         # 產生到暫存目錄並檢查，CI 執行同一個指令
     uv run site/build.py --offline       # 不讀 assets.anoni.net 的版本資訊（CI 用）
     uv run site/build.py --check --pseudo  # 還沒翻譯的語系用正體中文的內容建置，檢查各語系的路徑與版面
@@ -40,6 +40,11 @@ audience = "dev" 的工具（例如示範韌體）不列在導覽列，首頁的
 不同的路徑也能用同一份。onion 那份把連到 anoni.net 的網址改成 onion 位址。頁面不載入任何
 JavaScript、外部字型與第三方資源。模擬面板是例外，放在 demo/<工具>/frame/，由主機另外設定 CSP，
 在 sandbox 的 iframe 裡執行，不能對外連線。
+
+ipfs 那份給 anoni.net 的 IPFS 鏡像用（anoni-net/ipfs-mirror），組裝時放在鏡像的 /esp32/。鏡像是備援，
+canonical、og 與 hreflang 指回 anoni.net，內文連到社群其他網站的連結改成鏡像裡的路徑。安裝頁與 ESP Web Tools
+不放進鏡像：志工 pin 過的內容收不回來，讀者可能裝到有問題的舊韌體，所以連到安裝頁的連結指回 anoni.net。
+閘道不送 CSP 標頭，這一份把 CSP 寫在頁面的 meta 裡。
 """
 import argparse
 import html
@@ -76,7 +81,16 @@ TARGETS = {
         ("https://form.anoni.net", f"http://form.{ONION}"),
         ("https://anoni.net", f"http://{ONION}"),
     ]},
+    "ipfs": {"base": "https://anoni.net/esp32/", "onion_location": f"http://esp32.{ONION}/", "rewrite": [], "mirror": True},
 }
+# IPFS 鏡像沒有收的網站，連結維持 clearnet（同 anoni-net/www 的 site.toml 的 [targets.ipfs]）
+MIRROR_KEEP = re.compile(r"https://anoni\.net/(?:(?:gears|api)(?:[/?#]|$)|esp32/(?:zh-cn/|en/)?install/)")
+# 鏡像的 CSP，對應 tools/nginx-esp32.conf 的兩組標頭。frame-ancestors 與 sandbox 寫在 meta 裡沒有作用，所以不列。
+# 頁面留著 script-src 'self'：Cloudflare 會把頁尾的 email 換成同站的 script 解碼，擋下的話 email 顯示不出來
+PAGE_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; "
+            "frame-src 'self'; base-uri 'none'; form-action 'none'")
+FRAME_CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
+             "connect-src 'none'; base-uri 'none'; form-action 'none'")
 UA = "anoni-esp32-site"
 # 語系（同 anoni-net/www 的 site.toml）：正體中文是預設語系，掛在根目錄。順序同時是語言切換的順序
 LANGS = [
@@ -475,10 +489,22 @@ class Site:
             repo=REPO_URL, target=target, nav_tools=self.user_tools(lang),
             shot_url=lambda t, key: self.shot_url(t, key, lang, root),
             asset=lambda name: f"{root}static/{name}?v={self.static_v(name)}",
-            og_image=self.og_image(cfg, lang), **ctx)
+            og_image=self.og_image(cfg, lang), csp=PAGE_CSP if cfg.get("mirror") else "", **ctx)
         for old, new in cfg["rewrite"]:
             page = page.replace(old, new)
+        if cfg.get("mirror"):
+            page = self.mirror_links(page, root, cfg["base"])
         return path, page
+
+    def mirror_links(self, page, root, base):
+        """IPFS 鏡像：<body> 裡連到 anoni.net 的連結改成鏡像根目錄的路徑，連到安裝頁的站內連結指回 anoni.net。
+        <head> 給搜尋引擎與社群平台讀的完整網址不動。"""
+        head, mark, body = page.partition("<body")
+        body = re.sub(r'\b(href|src)="(https://anoni\.net/[^"]*)"',
+                      lambda m: m[0] if MIRROR_KEEP.match(m[2]) else f'{m[1]}="{m[2].removeprefix("https://anoni.net")}"', body)
+        for L in self.langs:
+            body = body.replace(f'href="{root}{L["prefix"]}install/', f'href="{base}{L["prefix"]}install/')
+        return head + mark + body
 
     def build(self, out, target):
         cfg = TARGETS[target]
@@ -486,9 +512,11 @@ class Site:
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
-        shutil.copytree(SITE / "static", out / "static")
+        mirror = cfg.get("mirror", False)
+        shutil.copytree(SITE / "static", out / "static",
+                        ignore=shutil.ignore_patterns("esp-web-tools") if mirror else None)
         # ESP Web Tools：一般安裝不清除 flash、對話框翻成各語系（site/esp_web_tools_patch.py），每個語系一份
-        for L in self.langs:
+        for L in [] if mirror else self.langs:
             d = out / "static" / esp_web_tools_patch.out_name(L["code"])
             if not d.exists():
                 shutil.copytree(SITE / "static" / "esp-web-tools", d)
@@ -497,6 +525,8 @@ class Site:
                 raise SystemExit("\n".join(patch_problems))
         sitemap = []
         for L, rel, tpl, ctx in self.pages():
+            if mirror and rel.startswith("install/"):
+                continue
             path, page = self.render(tpl, L, rel, "../" * (L["prefix"] + rel).count("/"), cfg, target, **ctx)
             dest = out / path / "index.html"
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -511,9 +541,11 @@ class Site:
                               title=self.s_for(zh, prefix)("nf_title"), description=self.s_for(zh, prefix)("site_desc"),
                               messages=messages)
         (out / "404.html").write_text(page, encoding="utf-8")
-        (out / "sitemap.xml").write_text(
-            '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            + "".join(f"<url><loc>{html.escape(u)}</loc></url>\n" for u in sitemap) + "</urlset>\n", encoding="utf-8")
+        # 鏡像的 canonical 指回 anoni.net，不另外給 sitemap
+        if not mirror:
+            (out / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                + "".join(f"<url><loc>{html.escape(u)}</loc></url>\n" for u in sitemap) + "</urlset>\n", encoding="utf-8")
         # clearnet 的 robots.txt 在 anoni.net 的根目錄，由 anoni-net/www 產生，列出這裡的 sitemap。
         # onion 這側網站在子網域的根目錄，自己產生（同 anoni-net/news）
         if target == "onion":
@@ -525,11 +557,13 @@ class Site:
                     shutil.copytree(src, out / kind / t["slug"])
             if t["scenarios"]:
                 for L in self.langs:
-                    self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame", cfg["rewrite"])
+                    self.build_frames(t, L, out / L["prefix"] / "demo" / t["slug"] / "frame", cfg["rewrite"],
+                                      FRAME_CSP if mirror else "")
 
-    def build_frames(self, tool, lang, out, rewrite=()):
+    def build_frames(self, tool, lang, out, rewrite=(), csp=""):
         """模擬面板：這個語系的面板網頁，fetch 換成回傳情境的假資料。面板裡的網址（例如手機下載韌體的
-        assets.anoni.net）跟一般頁面一樣換成 onion 那側的網址，模擬面板本身不對外連線。"""
+        assets.anoni.net）跟一般頁面一樣換成 onion 那側的網址，模擬面板本身不對外連線。
+        主機用標頭送 CSP，IPFS 鏡像的閘道不送，csp 有值時寫在頁面的 meta 裡。"""
         out.mkdir(parents=True, exist_ok=True)
         panel = self.panel_page(tool, lang)
         marker = "<script>\nconst $"
@@ -538,7 +572,8 @@ class Site:
         for s in self.demo_scenarios(tool, lang):
             script = tool["scenarios"].demo_script(s) if lang["code"] == "zh-TW" else tool["scenarios"].demo_script(s, lang=lang["code"])
             page = panel.replace(marker, script + marker, 1)
-            page = page.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+            meta = f'\n<meta http-equiv="Content-Security-Policy" content="{csp}">' if csp else ""
+            page = page.replace("<head>", f'<head>{meta}\n<meta name="robots" content="noindex">', 1)
             for old, new in rewrite:
                 page = page.replace(old, new)
             (out / f"{s['key']}.html").write_text(page, encoding="utf-8")
@@ -557,8 +592,13 @@ def split_front(text, required=True):
 def check(out, target, langs, pseudo=False):
     """站內連結都要找得到檔案，onion 那份不能有 clearnet 的 anoni.net 網址，頁面不載入外部資源。
     譯文的頁面：英文不能有中文字，簡體中文不能有正體字（site/trad_chars.txt），標了 lang 的元素（語言切換、
-    韌體語系的名稱）不算。--pseudo 的語系內容是正體中文，不檢查用字。"""
+    韌體語系的名稱）不算。--pseudo 的語系內容是正體中文，不檢查用字。ipfs 那份另外檢查安裝頁沒有放進去、
+    連結都改寫過、每一頁都有 CSP、canonical 指回 anoni.net。"""
     problems = []
+    mirror = TARGETS[target].get("mirror", False)
+    if mirror:
+        problems += [f"{target}/{p.relative_to(out)}：安裝頁與 ESP Web Tools 不放進鏡像"
+                     for pattern in ("install", "*/install", "static/esp-web-tools*") for p in out.glob(pattern)]
     prefix = urlparse(TARGETS[target]["base"]).path
     by_prefix = {L["prefix"].rstrip("/"): L for L in langs if L["prefix"]}
     trad = set((SITE / "trad_chars.txt").read_text(encoding="utf-8").strip()) if (SITE / "trad_chars.txt").exists() else set()
@@ -578,6 +618,15 @@ def check(out, target, langs, pseudo=False):
                 problems.append(f"{target}/{rel}：英文頁面有中文字：{CJK.search(body).group(0)}")
             if lang["code"] == "zh-CN" and (bad := sorted({c for c in body if c in trad})):
                 problems.append(f"{target}/{rel}：簡體中文頁面有正體字：{''.join(bad)}")
+        if mirror:
+            head, _, body = text.partition("<body")
+            if f'http-equiv="Content-Security-Policy" content="{FRAME_CSP if frame else PAGE_CSP}"' not in head:
+                problems.append(f"{target}/{rel}：沒有 CSP")
+            if not frame:
+                if rel.name != "404.html" and f'rel="canonical" href="{TARGETS[target]["base"]}' not in head:
+                    problems.append(f"{target}/{rel}：canonical 沒有指向 {TARGETS[target]['base']}")
+                problems += [f"{target}/{rel}：連結沒有改寫 {url}"
+                             for url in re.findall(r'\b(?:href|src)="(https://anoni\.net[^"]*)"', body) if not MIRROR_KEEP.match(url)]
         if not frame:
             # 只允許安裝頁載入站內的 ESP Web Tools（CSP 是 script-src 'self'），不能有 inline 的 script、事件與 style
             scripts = re.findall(r"<script\b[^>]*>", text)
@@ -598,6 +647,8 @@ def check(out, target, langs, pseudo=False):
                     continue
                 if url.startswith("/"):
                     # 404 頁用絕對路徑，要在這個網站的路徑底下
+                    if mirror and not url.startswith(prefix):
+                        continue  # 鏡像裡的其他網站，組裝時才放在一起
                     if not url.startswith(prefix):
                         problems.append(f"{target}/{rel}：連到網站以外的路徑 {url}")
                         continue
@@ -643,7 +694,7 @@ def main():
         sys.exit(f"有 {len(problems)} 個問題")
     if notice:
         print(notice)
-    print(f"已產生 {base}/clearnet 與 {base}/onion")
+    print("已產生 " + "、".join(f"{base}/{target}" for target in TARGETS))
 
 
 if __name__ == "__main__":

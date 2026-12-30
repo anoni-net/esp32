@@ -9,7 +9,8 @@
 # 目錄結構：
 #   /srv/anoni-net-esp32/repo            anoni-net/esp32 的 clone，只拉 main
 #   /srv/anoni-net-esp32/releases/<key>  每次建置一份，保留最近 KEEP 份
-#   /srv/anoni-net-esp32/current         symlink，nginx 的 /esp32/ 讀 current/clearnet，esp32.<onion> 讀 current/onion
+#   /srv/anoni-net-esp32/current         symlink，nginx 的 /esp32/ 讀 current/clearnet，esp32.<onion> 讀 current/onion，
+#                                        IPFS 鏡像的組裝（anoni-net/ipfs-mirror）讀 current/ipfs
 #
 # 網頁寫出正式通道目前的版本（latest.json），所以版本換了也要重建：建置的鍵是 commit 加上
 # 各通道 latest.json 的雜湊。建置完成、檢查通過之後才切換 current，切換是原子操作，建置失敗時
@@ -54,10 +55,14 @@ need="index.html pocket-detector/index.html playground/index.html about-esp32/in
 zh-cn/index.html zh-cn/install/pocket-detector/index.html zh-cn/demo/pocket-detector/frame/alert.html
 en/index.html en/install/pocket-detector/index.html en/demo/pocket-detector/frame/alert.html
 shots/pocket-detector/en/alert.png static/og-en.png static/og-zh-cn.png"
+# ipfs 那份沒有安裝頁
+need_ipfs="index.html 404.html pocket-detector/index.html connect/index.html demo/pocket-detector/index.html demo/pocket-detector/frame/alert.html static/site.css shots/pocket-detector/alert.png
+zh-cn/index.html zh-cn/demo/pocket-detector/frame/alert.html en/index.html en/demo/pocket-detector/frame/alert.html"
 rm -rf "$dest.tmp"
 # build.py 本身會檢查站內連結、外部資源與 onion 版本裡的 clearnet 網址，失敗時回傳非零
 if ! (cd "$REPO" && "$UV" run -q --locked site/build.py --out "$dest.tmp" \
-        && for t in clearnet onion; do for f in $need; do test -s "$dest.tmp/$t/$f" || exit 1; done; done) \
+        && for t in clearnet onion; do for f in $need; do test -s "$dest.tmp/$t/$f" || exit 1; done; done \
+        && for f in $need_ipfs; do test -s "$dest.tmp/ipfs/$f" || exit 1; done) \
         >/dev/null 2>>"$LOG"; then
     echo "$(date -Iseconds) $key 建置或檢查失敗，線上維持 ${current:-（尚未發布）}" >>"$LOG"
     echo "$key" >"$BASE/failed"

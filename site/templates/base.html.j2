@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{# clearnet 與 onion 的 CSP 由主機的標頭送出，IPFS 鏡像的閘道不送，寫在這裡 #}
+{% if csp %}
+<meta http-equiv="Content-Security-Policy" content="{{ csp | safe }}">
+{% endif %}
 <title>{{ title }}{% if rel %} · {{ s('title_suffix') }}{% else %} · anoni.net{% endif %}</title>
 <meta name="description" content="{{ description }}">
 {# 分享卡照 anoni-net/www 的 _layout.html.j2，og.png 是 1200x630 #}
@@ -22,7 +26,7 @@
 <meta name="twitter:card" content="summary_large_image">
 {% if path == '404.html' %}
 <meta name="robots" content="noindex">
-{% elif target == 'clearnet' %}
+{% elif target != 'onion' %}
 <link rel="canonical" href="https://anoni.net/esp32/{{ path }}">
 <meta http-equiv="onion-location" content="{{ onion_location }}">
 {% endif %}

@@ -7,7 +7,7 @@
 # 虛構的狀態。欄位對應 webpanel.h 的 statusJson()
 BASE = {
     "scan": 412, "uptime": 7200, "trackers": 2, "alert": True, "marks": 1, "timeKnown": True, "epoch": 1795538292,
-    "logMounted": True, "logOn": True, "log": True, "logFull": False, "logKB": 812, "wifiNow": 0, "quiet": False,
+    "logMounted": True, "fsFailed": False, "logOn": True, "log": True, "logFull": False, "logKB": 812, "wifiNow": 0, "quiet": False,
     "captive": True, "stats": False, "statsOn": False, "statsAllowed": True, "statNow": 0, "statPersist": 0,
     "statTotal": 0, "bleOn": False, "bleConnected": False, "bleSecure": True, "bleBonds": 0, "blePin": 123456,
     "needSpan": 600, "needNear": 6, "needPresence": 70, "needRssi": -85, "needPlaces": 0, "placeId": 0, "placeName": "",

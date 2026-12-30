@@ -165,6 +165,7 @@ section[hidden]{display:none}
 
 <main class="wrap">
 <section id="t-scan" role="tabpanel" aria-labelledby="tab-scan">
+<div class="rows" id="fsNote" style="margin-top:16px" hidden><div class="row set"><div><div class="lbl danger">記錄沒有存檔</div><div class="mute">偵測器裡存記錄的分割區無法讀取，警示歷史、地點與巡查紀錄關機後就會消失。偵測與警示照常運作。</div></div><button class="b" onclick="showTab('set');$('fsBox').scrollIntoView()">處理</button></div></div>
 <div class="rows" style="margin-top:16px"><div class="row set"><div><div class="lbl" id="patrolLbl">巡查模式</div><div class="mute">帶著偵測器在路上檢查有沒有被放了追蹤器：每 15 秒掃描一次，看過的追蹤器都列出來並一直留著，可以按「讓它響」。不判斷是否跟著你，也不警示。關掉或重新開機就回到一般的偵測，每次巡查的清單保留在「歷史」分頁的巡查紀錄。</div></div><button class="sw" role="switch" id="sw_patrol" aria-labelledby="patrolLbl" onclick="tog('patrol')"></button></div>
 <div class="row set"><div><div class="lbl" id="psLbl">巡查時自動讓它響</div><div class="mute">巡查中新出現、響得起來的追蹤器，靠近到訊號強於 -80 dBm 時自動響一次，響完繼續巡查。重新開機後關閉。</div></div><button class="sw" role="switch" id="sw_patrolsound" aria-labelledby="psLbl" onclick="S.patrolsound?tog('patrolsound'):($('psBox').hidden=false)"></button></div>
 <div class="row" id="psBox" hidden><p class="mute" style="margin:0"><b>巡查時自動讓它響</b>：巡查中出現、響得起來的追蹤器（收過 DULT 廣播的、AirTag、Pebblebee），靠近到訊號強於 -80 dBm（大約幾公尺內）時讓它響一次，太遠的響了也分不出是哪一個，所以不響。每響一次巡查暫停約 5 到 20 秒。會響的都是主人手機不在旁邊的追蹤器，走在路上也包括路人包包裡的。聽到的人不一定知道原因，也可能只是借來的東西，或主人的手機剛好沒電。等於由你替旁人決定讓他的包包響起來，請確認了解再開啟。</p>
@@ -312,6 +313,8 @@ section[hidden]{display:none}
 
 <h2>flash 記錄</h2>
 <div class="rows">
+<div class="row" id="fsBox" hidden><div class="lbl danger">記錄分割區無法讀取</div><div class="mute">之前存的 flash 記錄、警示歷史、地點與巡查紀錄可能還在偵測器裡，偵測器沒有清掉它們。需要這些資料的話先不要格式化，接上電腦把整個分割區讀出來，做法在 README 的「記錄分割區無法讀取」。</div><div class="mute" style="margin-top:8px">格式化會永久清掉這些資料，完成後自動重新開機，之後可以重新開始記錄。設定不受影響。</div><div class="inline"><button class="b danger" id="fsBtn" onclick="twice(this,'格式化',()=>act('/api/log/format'))">格式化</button></div></div>
+<div class="note confirm" id="cf_fs" hidden></div>
 <div class="row set"><div><div class="lbl">寫入記錄</div><div class="mute" id="logInfo"></div></div><button class="sw" role="switch" id="sw_log" onclick="tog('log')"></button></div>
 <div class="row set"><div><div class="lbl">記錄基地台明細</div><div class="mute" id="apLogInfo"></div></div><button class="sw" role="switch" id="sw_aplog" onclick="tog('aplog')"></button></div>
 <div class="row" id="logBox"><div class="inline" style="margin-top:0"><button class="b main" onclick="location.href='/log.txt'">下載</button><button class="b" onclick="tail()">看最後幾行</button><button class="b danger" id="clearBtn" onclick="twice(this,'刪除',()=>{act('/api/clear');$('tail').hidden=true})">刪除</button></div>
@@ -679,8 +682,8 @@ function renderSettings(s){
   $('passInfo').textContent=s.defaultPass?'目前是預設密碼，README 公開寫著這組密碼，知道的人都能連上你的面板，建議修改':'已改成自訂密碼';
   $('blePin').textContent=s.blePin;$('bleBonds').textContent=s.bleBonds;
   $('apLogInfo').textContent=(s.wifiscan?'':'要先打開「移動判斷」。')+'移動判斷掃到的每個 Wi-Fi 基地台，名稱與位址都寫進記錄，研究用。基地台的位址查得到所在位置，記錄裡就有一份完整的行蹤。同樣的時間，記錄約是關閉時的 2.5 倍大，一般使用維持關閉';
-  $('logInfo').textContent=!s.logMounted?'FAT 分區無法使用':(s.logOn?(s.logFull?'已滿，停止寫入':'寫入中'):'暫停')+'，目前 '+s.logKB+' KB，上限 8 MB';
-  $('logBox').hidden=!s.logMounted;
+  $('logInfo').textContent=s.fsFailed?'分割區無法讀取，沒有寫入':!s.logMounted?'FAT 分區無法使用':(s.logOn?(s.logFull?'已滿，停止寫入':'寫入中'):'暫停')+'，目前 '+s.logKB+' KB，上限 8 MB';
+  $('logBox').hidden=!s.logMounted;$('fsBox').hidden=$('fsNote').hidden=!s.fsFailed;
   $('build').textContent=s.build;$('part').textContent=s.part;$('rev').textContent=s.rev;
   // 記憶體：網址更新的 TLS 交握要約 40 KB 的連續空間，排查更新失敗時看這一行
   const mm=s.mem||[];$('memInfo').textContent=mm.length?'記憶體：內部剩 '+Math.round(mm[0]/1024)+' KB（最大連續 '+Math.round(mm[1]/1024)+' KB，開機以來最低 '+Math.round(mm[2]/1024)+' KB），PSRAM 剩 '+(mm[3]/1048576).toFixed(1)+' MB'+(mm[4]||mm[5]?'。上次網址更新的加密連線用了 PSRAM '+Math.round(mm[4]/1024)+' KB、內部 '+Math.round(mm[5]/1024)+' KB':''):'';
@@ -691,7 +694,8 @@ function renderSettings(s){
 function renderUpdate(s){
   // 等 BOOT 確認打開自動更新或接收測試版時，提示顯示在那個開關下方，韌體更新那一列照常
   const otaSt=s.bootWhat?0:s.otaState,cf='請在 '+s.otaLeft+' 秒內短按一下偵測器的 BOOT 鍵確認，燈號正在快閃紫色。沒有按就維持關閉';
-  $('cf_autoupd').hidden=s.bootWhat!=1;$('cf_testchan').hidden=s.bootWhat!=2;if(s.bootWhat)$('cf_'+(s.bootWhat==1?'autoupd':'testchan')).textContent=cf;
+  $('cf_autoupd').hidden=s.bootWhat!=1;$('cf_testchan').hidden=s.bootWhat!=2;if(s.bootWhat==1||s.bootWhat==2)$('cf_'+(s.bootWhat==1?'autoupd':'testchan')).textContent=cf;
+  $('cf_fs').hidden=s.bootWhat!=3;if(s.bootWhat==3)$('cf_fs').textContent='請在 '+s.otaLeft+' 秒內短按一下偵測器的 BOOT 鍵，確認清掉所有記錄並格式化。沒有按就不會格式化';
   $('otaIdle').hidden=otaSt!=0;$('otaWait').hidden=otaSt!=1;
   // 用手機下載：檔案送出之後要留著看結果，只是查過版本（已經是最新版、連不上）的訊息在開放的時間結束時清掉，
   // 否則開放更新的區塊一直顯示，自動更新開著時「從網路更新」會出現兩次
